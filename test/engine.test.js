@@ -72,7 +72,7 @@ test('heads-up: dealer posts SB and acts first preflop, last postflop', () => {
 test('min-raise rules', () => {
   const { t, ps } = makeTable([100, 100, 100]);
   t.startHand();
-  assert.throws(() => t.act(ps[0].id, 'raise', 3), /Minimum is 4/);
+  assert.throws(() => t.act(ps[0].id, 'raise', 3), /Minimum is £0.04/);
   t.act(ps[0].id, 'raise', 10);              // raise of 8
   const legal = t.legalActions(ps[1].id);
   assert.strictEqual(legal.minRaiseTo, 18);  // must raise by at least 8 more
@@ -152,6 +152,53 @@ test('turn timer: checks if free, otherwise folds, then sits player out', () => 
   t.timeout(); // BB could check for free
   assert.ok(!t.hand.ps[ps[2].id].folded);
   assert.strictEqual(t.hand.street, 'flop');
+});
+
+test('money formatting', () => {
+  const { money } = require('../game');
+  assert.strictEqual(money(1), '£0.01');
+  assert.strictEqual(money(150), '£1.50');
+  assert.strictEqual(money(2500), '£25');
+  assert.strictEqual(money(123456789), '£1,234,567.89');
+});
+
+test('events tell the story of a hand in order, without leaking cards', () => {
+  const { t, ps } = makeTable([100, 100, 100]);
+  t.startHand();
+  t.act(ps[0].id, 'call'); t.act(ps[1].id, 'call'); t.act(ps[2].id, 'check');
+  const types = t.events.map(e => e.t);
+  assert.deepStrictEqual(types, ['start', 'blind', 'blind', 'deal', 'act', 'act', 'act', 'collect', 'board']);
+  assert.strictEqual(t.events.at(-1).cards.length, 3);
+  const json = JSON.stringify(t.events);
+  for (const p of ps) for (const c of t.hand.ps[p.id].cards) if (!t.hand.board.includes(c)) assert.ok(!json.includes(`"${c}"`));
+  assert.ok(t.hand.deadline > Date.now() + 30000, 'turn timer includes animation time');
+});
+
+test('all-in preflop reveals hands before the board runs out', () => {
+  const { t, ps } = makeTable([100, 100]);
+  t.startHand();
+  t.act(ps[0].id, 'allin'); t.act(ps[1].id, 'call');
+  const types = t.events.map(e => e.t);
+  assert.deepStrictEqual(types.slice(-6), ['collect', 'reveal', 'board', 'board', 'board', 'win']);
+  const i = types.indexOf('reveal');
+  assert.ok(i > 0 && i < types.indexOf('board'));
+  assert.ok(t.events.filter(e => e.t === 'board').every(e => e.runout));
+});
+
+test('uncalled part of a big all-in comes back before the board runs out', () => {
+  const { t, ps } = makeTable([300, 100]);
+  t.startHand();                       // P0 is dealer/SB heads-up
+  t.act(ps[0].id, 'allin');            // 300 in
+  t.act(ps[1].id, 'call');             // all-in for 100
+  const types = t.events.map(e => e.t);
+  const iRefund = types.indexOf('refund');
+  assert.ok(iRefund > 0 && iRefund < types.indexOf('collect') && iRefund < types.indexOf('board'), types.join());
+  const ref = t.events[iRefund];
+  assert.strictEqual(ref.amount, 200);
+  assert.ok(ref.fromBet);
+  assert.strictEqual(t.events.find(e => e.t === 'collect').collected, 200);
+  assert.strictEqual(types.filter(x => x === 'refund').length, 1);
+  assert.strictEqual(ps[0].stack + ps[1].stack, 400);
 });
 
 test('fuzz: thousands of random hands keep chips conserved', () => {

@@ -5,10 +5,11 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { Table } = require('./game');
+const { Table, money } = require('./game');
 
 const PORT = process.env.PORT || 3000;
-const HAND_PAUSE_MS = 5000;           // pause between hands so people can see who won
+const FIRST_HAND_DELAY_MS = 3000;     // once a second player sits down, deal after a short beat
+const HAND_PAUSE_MS = 4000;           // pause after the win animation so people can see who won
 const IDLE_TABLE_MS = 6 * 60 * 60e3;  // forget tables nobody has touched for 6 hours
 
 const tables = new Map();   // code -> { table, clients:Set, lastActive, nextHandTimer }
@@ -49,9 +50,9 @@ function cleanName(n) {
   return n;
 }
 
-function int(v, name, min, max) {
-  const n = Math.floor(Number(v));
-  if (!Number.isFinite(n) || n < min || n > max) throw new Error(`${name} must be between ${min} and ${max}`);
+function int(v, name, min, max, fmt = String) {
+  const n = Math.round(Number(v));
+  if (!Number.isFinite(n) || n < min || n > max) throw new Error(`${name} must be between ${fmt(min)} and ${fmt(max)}`);
   return n;
 }
 
@@ -80,12 +81,14 @@ function broadcast(entry) {
 
 function scheduleNextHand(entry) {
   const t = entry.table;
-  if (!t.started || t.handActive() || entry.nextHandTimer) return;
+  // Hands deal automatically whenever at least two players are sat in with chips.
+  if (t.handActive() || entry.nextHandTimer) return;
   if (t.eligible().length < 2) return;
+  const delay = t.hand ? HAND_PAUSE_MS + t.animMs : FIRST_HAND_DELAY_MS;
   entry.nextHandTimer = setTimeout(() => {
     entry.nextHandTimer = null;
     if (t.canStartHand()) { t.startHand(); broadcast(entry); }
-  }, HAND_PAUSE_MS);
+  }, delay);
 }
 
 // Turn timers and cleanup.
@@ -105,9 +108,10 @@ setInterval(() => {
 // ---------- API ----------
 const api = {
   async create(body) {
-    const sb = int(body.smallBlind, 'Small blind', 1, 1e6);
-    const bb = int(body.bigBlind, 'Big blind', sb, 2e6);
-    const buyIn = int(body.buyIn, 'Buy-in', bb * 10, bb * 1000);
+    // Amounts arrive in pence: 1 = £0.01.
+    const sb = int(body.smallBlind, 'Small blind', 1, 1e6, money);
+    const bb = int(body.bigBlind, 'Big blind', sb, 2e6, money);
+    const buyIn = int(body.buyIn, 'Buy-in', bb * 10, bb * 1000, money);
     const turnSeconds = int(body.turnSeconds || 30, 'Turn timer', 10, 120);
     const id = code();
     const table = new Table({ id, smallBlind: sb, bigBlind: bb, buyIn, turnSeconds });
@@ -147,10 +151,6 @@ const api = {
     const p = auth(entry, body.token);
     const t = entry.table;
     switch (body.type) {
-      case 'deal':
-        if (!p.isHost) throw new Error('Only the host can start the game');
-        t.startHand();
-        break;
       case 'fold': case 'check': case 'call': case 'raise': case 'allin':
         t.act(p.id, body.type, body.amount);
         break;

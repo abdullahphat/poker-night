@@ -89,6 +89,19 @@ function bestHand(cards) {
 
 const MAX_SEATS = 9;
 
+// All amounts are whole pence. money(150) -> "£1.50", money(2500) -> "£25".
+function money(p) {
+  const neg = p < 0; p = Math.abs(p);
+  const pounds = Math.floor(p / 100), pence = p % 100;
+  const s = '£' + pounds.toLocaleString('en-GB') + (pence ? '.' + String(pence).padStart(2, '0') : '');
+  return neg ? '-' + s : s;
+}
+
+// Rough length of each client animation (ms). The server adds these to turn
+// timers and the between-hands pause so nobody is rushed while animations play.
+const ANIM = { start: 300, blind: 580, dealBase: 800, dealCard: 170, fold: 500, check: 500, chips: 720,
+  collect: 850, flop: 2300, street: 1300, runoutPause: 800, reveal: 900, refund: 650, win: 2300 };
+
 class Table {
   constructor({ id, smallBlind, bigBlind, buyIn, turnSeconds = 30 }) {
     this.id = id;
@@ -104,6 +117,15 @@ class Table {
     this.log = [];
     this.lastResult = null;
     this.onHandEnd = () => {};
+    this.events = [];       // public, ordered list of things that happened (drives animations)
+    this.seq = 0;
+    this.animMs = 0;        // animation time queued by the current action
+  }
+
+  emit(t, data, ms = 0) {
+    this.events.push({ seq: ++this.seq, t, ...data });
+    if (this.events.length > 300) this.events.splice(0, this.events.length - 300);
+    this.animMs += ms;
   }
 
   // ---------- seating ----------
@@ -118,7 +140,7 @@ class Table {
       leaving: false, connected: 0, isHost: this.players.length === 0,
     };
     this.players.push(p);
-    this.addLog(`${name} sat down with ${this.buyIn}`);
+    this.addLog(`${name} sat down with ${money(this.buyIn)}`);
     return p;
   }
 
@@ -127,6 +149,7 @@ class Table {
   removePlayer(id) {
     const p = this.player(id);
     if (!p) return;
+    this.animMs = 0;
     const hp = this.hand && this.hand.ps[id];
     if (hp && !hp.folded && this.hand.street !== 'done') {
       p.leaving = true;
@@ -158,7 +181,7 @@ class Table {
     p.stack += add;
     p.bought += add;
     p.sittingOut = false;
-    this.addLog(`${p.name} topped up to ${this.buyIn}`);
+    this.addLog(`${p.name} topped up to ${money(this.buyIn)}`);
   }
 
   addLog(msg) {
@@ -182,6 +205,7 @@ class Table {
     this.started = true;
     this.handNo++;
     this.lastResult = null;
+    this.animMs = 0;
 
     // Move the button to the next eligible seat.
     let di = players.findIndex(p => p.seat > this.dealerSeat);
@@ -206,12 +230,16 @@ class Table {
     const bbId = n === 2 ? order[0] : order[1];
     h.sbId = sbId; h.bbId = bbId;
     this.addLog(`— Hand #${this.handNo} —`);
+    const stacks = {};
+    for (const id of order) stacks[id] = this.player(id).stack;
+    this.emit('start', { no: this.handNo, dealerId: dealer.id, order, stacks }, ANIM.start);
     this.postBlind(sbId, this.sb, 'SB');
     this.postBlind(bbId, this.bb, 'BB');
     h.currentBet = this.bb;
     h.minRaise = this.bb;
 
     for (let r = 0; r < 2; r++) for (const id of order) h.ps[id].cards.push(h.deck.pop());
+    this.emit('deal', { no: this.handNo, order }, ANIM.dealBase + ANIM.dealCard * order.length * 2);
 
     for (const id of order) if (!h.ps[id].allIn) h.needsToAct.add(id);
     // Preflop: heads-up the dealer (SB) acts first; otherwise the player after the BB.
@@ -225,7 +253,8 @@ class Table {
     p.stack -= pay; hp.bet += pay; hp.total += pay;
     if (p.stack === 0) hp.allIn = true;
     hp.last = label;
-    this.addLog(`${p.name} posts ${label} ${pay}`);
+    this.addLog(`${p.name} posts ${label} ${money(pay)}`);
+    this.emit('blind', { id, label, add: pay, bet: hp.bet, stack: p.stack, allIn: hp.allIn }, ANIM.blind);
   }
 
   // Find the next player (starting at order index i) who still needs to act.
@@ -236,7 +265,7 @@ class Table {
       const hp = h.ps[id];
       if (h.needsToAct.has(id) && !hp.folded && !hp.allIn) {
         h.toAct = id;
-        h.deadline = Date.now() + this.turnSeconds * 1000;
+        h.deadline = Date.now() + this.turnSeconds * 1000 + this.animMs;
         return;
       }
     }
@@ -272,6 +301,8 @@ class Table {
     const p = this.player(id), hp = h.ps[id];
     const legal = this.legalActions(id);
     const toCall = h.currentBet - hp.bet;
+    if (!this.inTimeout) this.animMs = 0;
+    const betBefore = hp.bet;
 
     if (type === 'call' && toCall <= 0) type = 'check';
     if (type === 'allin') {
@@ -282,21 +313,25 @@ class Table {
     if (type === 'fold') {
       hp.folded = true; hp.last = 'Fold';
       this.addLog(`${p.name} folds`);
+      this.emit('act', { id, action: 'fold', label: 'Fold', add: 0, bet: hp.bet, stack: p.stack }, ANIM.fold);
     } else if (type === 'check') {
       if (toCall > 0) throw new Error('You cannot check, there is a bet to call');
       hp.last = 'Check';
       this.addLog(`${p.name} checks`);
+      this.emit('act', { id, action: 'check', label: 'Check', add: 0, bet: hp.bet, stack: p.stack }, ANIM.check);
     } else if (type === 'call') {
       const pay = Math.min(toCall, p.stack);
       this.putIn(p, hp, pay);
-      hp.last = hp.allIn ? 'All-in' : `Call ${pay}`;
-      this.addLog(`${p.name} calls ${pay}${hp.allIn ? ' (all-in)' : ''}`);
+      hp.last = hp.allIn ? 'All-in' : `Call ${money(pay)}`;
+      this.addLog(`${p.name} calls ${money(pay)}${hp.allIn ? ' (all-in)' : ''}`);
+      this.emit('act', { id, action: hp.allIn ? 'allin' : 'call', label: hp.last, add: pay, bet: hp.bet,
+        stack: p.stack, allIn: hp.allIn }, ANIM.chips);
     } else if (type === 'raise') {
       if (!legal.canRaise) throw new Error('You cannot raise here');
       amount = Math.floor(Number(amount));
       if (!Number.isFinite(amount)) throw new Error('Enter an amount');
       if (amount > legal.maxRaiseTo) amount = legal.maxRaiseTo;
-      if (amount < legal.minRaiseTo) throw new Error(`Minimum is ${legal.minRaiseTo}`);
+      if (amount < legal.minRaiseTo) throw new Error(`Minimum is ${money(legal.minRaiseTo)}`);
       const prevBet = h.currentBet;
       const raiseSize = amount - prevBet;
       this.putIn(p, hp, amount - hp.bet);
@@ -308,8 +343,10 @@ class Table {
       h.currentBet = amount;
       h.needsToAct = new Set(h.order.filter(x => x !== id && !h.ps[x].folded && !h.ps[x].allIn));
       const verb = prevBet === 0 ? 'bets' : 'raises to';
-      hp.last = hp.allIn ? 'All-in' : `${prevBet === 0 ? 'Bet' : 'Raise'} ${amount}`;
-      this.addLog(`${p.name} ${verb} ${amount}${hp.allIn ? ' (all-in)' : ''}`);
+      hp.last = hp.allIn ? 'All-in' : `${prevBet === 0 ? 'Bet' : 'Raise'} ${money(amount)}`;
+      this.addLog(`${p.name} ${verb} ${money(amount)}${hp.allIn ? ' (all-in)' : ''}`);
+      this.emit('act', { id, action: hp.allIn ? 'allin' : (prevBet === 0 ? 'bet' : 'raise'), label: hp.last,
+        add: hp.bet - betBefore, bet: hp.bet, stack: p.stack, allIn: hp.allIn }, ANIM.chips);
     } else {
       throw new Error('Unknown action');
     }
@@ -329,6 +366,7 @@ class Table {
     hp.folded = true; hp.last = 'Fold';
     h.needsToAct.delete(id);
     this.addLog(`${this.player(id).name} folds`);
+    this.emit('act', { id, action: 'fold', label: 'Fold', add: 0, bet: hp.bet, stack: this.player(id).stack }, ANIM.fold);
     this.checkUncontested();
   }
 
@@ -347,12 +385,18 @@ class Table {
     const legal = this.legalActions(id);
     this.addLog(`${p.name} ran out of time`);
     p.sittingOut = true;
-    this.act(id, legal.canCheck ? 'check' : 'fold');
+    this.animMs = 0;
+    this.inTimeout = true;
+    try { this.act(id, legal.canCheck ? 'check' : 'fold'); } finally { this.inTimeout = false; }
     return true;
   }
 
   endStreet() {
     const h = this.hand;
+    // Betting is closed: hand back any part of the top bet nobody could match (e.g. the others are
+    // all-in for less) now, before the chips go to the middle and the board is run out.
+    this.returnUncalled();
+    if (h.order.some(id => h.ps[id].bet > 0)) this.emit('collect', { collected: this.potTotal() }, ANIM.collect);
     for (const id of h.order) {
       const hp = h.ps[id];
       hp.bet = 0;
@@ -360,21 +404,57 @@ class Table {
     }
     h.currentBet = 0; h.minRaise = this.bb; h.raiseLocked.clear();
     if (h.street === 'river') return this.finish(h.order.filter(id => !h.ps[id].folded));
+    if (!h.allInRunout && h.order.filter(id => !h.ps[id].folded && !h.ps[id].allIn).length <= 1) {
+      h.allInRunout = true;
+      this.revealLive();
+    }
 
     const deal = k => { h.deck.pop(); for (let i = 0; i < k; i++) h.board.push(h.deck.pop()); };
     if (h.street === 'preflop') { deal(3); h.street = 'flop'; }
     else if (h.street === 'flop') { deal(1); h.street = 'turn'; }
     else if (h.street === 'turn') { deal(1); h.street = 'river'; }
     this.addLog(`${h.street[0].toUpperCase() + h.street.slice(1)}: ${h.board.join(' ')}`);
+    this.emit('board', { street: h.street, cards: [...h.board], runout: !!h.allInRunout },
+      (h.street === 'flop' ? ANIM.flop : ANIM.street) + (h.allInRunout ? ANIM.runoutPause : 0));
 
     const canAct = h.order.filter(id => !h.ps[id].folded && !h.ps[id].allIn);
     if (canAct.length <= 1) {
-      // Everyone (or all but one) is all-in: no more betting, run the board out.
-      h.allInRunout = true;
+      // Everyone (or all but one) is all-in: no more betting. Turn the hands face up, run the board out.
+      if (!h.allInRunout) {
+        h.allInRunout = true;
+        this.revealLive();
+      }
       return this.endStreet();
     }
     h.needsToAct = new Set(canAct);
     this.advanceFrom(0);
+  }
+
+  revealLive() {
+    const h = this.hand;
+    if (h.revealed) return;
+    h.revealed = true;
+    const cards = {};
+    for (const id of h.order) if (!h.ps[id].folded) cards[id] = h.ps[id].cards;
+    this.emit('reveal', { cards }, ANIM.reveal);
+  }
+
+  // Return any uncalled part of the biggest bet (no-op if everything is matched).
+  returnUncalled() {
+    const h = this.hand, all = h.order;
+    const totals = all.map(id => h.ps[id].total).sort((a, b) => b - a);
+    if (!(totals[0] > (totals[1] || 0))) return;
+    const topId = all.find(id => h.ps[id].total === totals[0]);
+    const refund = totals[0] - (totals[1] || 0);
+    if (!this.player(topId)) return;
+    const hp = h.ps[topId];
+    const fromBet = hp.bet >= refund;
+    hp.total -= refund;
+    if (fromBet) hp.bet -= refund;
+    this.player(topId).stack += refund;
+    // They are no longer all-in if chips came back to them.
+    if (hp.allIn && this.player(topId).stack > 0) hp.allIn = false;
+    this.emit('refund', { id: topId, amount: refund, fromBet, stack: this.player(topId).stack }, ANIM.refund);
   }
 
   // Settle the hand: return uncalled chips, split into side pots, pay winners.
@@ -382,19 +462,13 @@ class Table {
     const h = this.hand;
     h.toAct = null;
     const all = h.order;
-    // Return any uncalled part of the biggest bet.
-    const totals = all.map(id => h.ps[id].total).sort((a, b) => b - a);
-    if (totals[0] > (totals[1] || 0)) {
-      const topId = all.find(id => h.ps[id].total === totals[0]);
-      const refund = totals[0] - (totals[1] || 0);
-      if (this.player(topId)) {
-        h.ps[topId].total -= refund;
-        this.player(topId).stack += refund;
-      }
-    }
+    this.returnUncalled();
 
+    if (all.some(id => h.ps[id].bet > 0)) this.emit('collect', { collected: this.potTotal() }, ANIM.collect);
+    for (const id of all) h.ps[id].bet = 0;
     const results = { winners: [], shown: {}, pots: [], board: [...h.board] };
     const showdown = live.length > 1;
+    if (showdown) this.revealLive();
     let hands = {};
     if (showdown) {
       for (const id of live) {
@@ -447,8 +521,11 @@ class Table {
       const p = this.player(id);
       const handName = showdown ? hands[id].name : null;
       results.winners.push({ id, name: p.name, amount, hand: handName });
-      this.addLog(`${p.name} wins ${amount}${handName ? ` with ${handName}` : ''}`);
+      this.addLog(`${p.name} wins ${money(amount)}${handName ? ` with ${handName}` : ''}`);
     }
+    const stacks = {};
+    for (const w of results.winners) stacks[w.id] = this.player(w.id).stack;
+    this.emit('win', { no: h.no, result: results, stacks }, ANIM.win);
     h.street = 'done';
     h.results = results;
     this.lastResult = results;
@@ -466,7 +543,7 @@ class Table {
       let cards = null;
       if (hp && !hp.folded) {
         if (p.id === forId) cards = hp.cards;
-        else if (h.results && h.results.shown[p.id]) cards = h.results.shown[p.id].cards;
+        else if ((h.results && h.results.shown[p.id]) || h.revealed) cards = hp.cards;
         else cards = ['??', '??'];
       } else if (hp && p.id === forId) cards = hp.cards; // you can still see your folded cards
       return {
@@ -487,9 +564,12 @@ class Table {
         inHand: !!(h && h.ps[forId] && this.handActive()) } : null,
       seats,
       hand: h ? {
-        no: h.no, street: h.street, board: h.board, pot: this.potTotal(),
+        no: h.no, street: h.street, board: h.board,
+        pot: this.handActive() ? this.potTotal() : 0,
+        collected: this.handActive() ? this.potTotal() - h.order.reduce((s, id) => s + h.ps[id].bet, 0) : 0,
         currentBet: h.currentBet, toAct: h.toAct, deadline: h.deadline,
       } : null,
+      events: this.events.slice(-150),
       actions: me ? this.legalActions(forId) : null,
       myHand,
       result: h && h.results ? h.results : null,
@@ -500,4 +580,4 @@ class Table {
   }
 }
 
-module.exports = { Table, bestHand, rank5, compareRanks, newDeck, MAX_SEATS };
+module.exports = { Table, bestHand, rank5, compareRanks, newDeck, money, MAX_SEATS, ANIM };
