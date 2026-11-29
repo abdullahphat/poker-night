@@ -201,6 +201,16 @@ test('uncalled part of a big all-in comes back before the board runs out', () =>
   assert.strictEqual(ps[0].stack + ps[1].stack, 400);
 });
 
+test('rebuy adds 100 big blinds between hands, not mid-hand', () => {
+  const { t, ps } = makeTable([100, 100], 1, 2);
+  t.startHand();
+  assert.throws(() => t.rebuy(ps[0].id), /once this hand is over/);
+  t.act(ps[0].id, 'fold');
+  t.rebuy(ps[1].id);           // hand over: allowed
+  assert.strictEqual(ps[1].stack, 101 + 200);
+  assert.strictEqual(ps[1].bought, 100 + 200);
+});
+
 test('fuzz: thousands of random hands keep chips conserved', () => {
   let hands = 0, sidePots = 0;
   for (let game = 0; game < 400; game++) {

@@ -1,0 +1,6 @@
+Recorded sound effects for Poker Night (short clips cut from the recordings supplied by the table owner).
+
+  chips.wav  - played when a player bets, calls, raises or goes all-in, for as long as the chips fly (~0.4-0.5 s).
+  check.wav  - a quiet double knock, played when a player checks.
+
+If a file is missing the game still works: chips are silent and check uses a soft built-in knock.

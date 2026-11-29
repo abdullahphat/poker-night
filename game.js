@@ -100,7 +100,7 @@ function money(p) {
 // Rough length of each client animation (ms). The server adds these to turn
 // timers and the between-hands pause so nobody is rushed while animations play.
 const ANIM = { start: 300, blind: 580, dealBase: 800, dealCard: 170, fold: 500, check: 500, chips: 720,
-  collect: 850, flop: 2300, street: 1300, runoutPause: 800, reveal: 900, refund: 650, win: 2300 };
+  collect: 850, flop: 2300, street: 1300, runoutPause: 800, reveal: 900, refund: 650, win: 1800, showdown: 3600 };
 
 class Table {
   constructor({ id, smallBlind, bigBlind, buyIn, turnSeconds = 30 }) {
@@ -117,6 +117,7 @@ class Table {
     this.log = [];
     this.lastResult = null;
     this.onHandEnd = () => {};
+    this.departed = [];     // results of players who have left
     this.events = [];       // public, ordered list of things that happened (drives animations)
     this.seq = 0;
     this.animMs = 0;        // animation time queued by the current action
@@ -162,6 +163,8 @@ class Table {
 
   dropPlayer(p) {
     this.players = this.players.filter(x => x !== p);
+    // keep their result so the results table still adds up for settling up
+    this.departed.push({ name: p.name, bought: p.bought, stack: p.stack, net: p.stack - p.bought });
     this.addLog(`${p.name} left the table`);
     if (p.isHost && this.players.length) this.players[0].isHost = true;
   }
@@ -171,17 +174,17 @@ class Table {
     if (p) p.sittingOut = !!value;
   }
 
+  // Rebuy: add 100 big blinds, any time you're not still playing a hand.
   rebuy(id) {
     const p = this.player(id);
     if (!p) throw new Error('Not at this table');
     const hp = this.hand && this.hand.ps[id];
-    if (hp && !hp.folded && this.hand.street !== 'done') throw new Error('Wait until this hand is over');
-    if (p.stack >= this.buyIn) throw new Error('You can only top up when below the buy-in');
-    const add = this.buyIn - p.stack;
+    if (hp && !hp.folded && this.hand.street !== 'done') throw new Error('You can rebuy once this hand is over (or after you fold)');
+    const add = this.bb * 100;
     p.stack += add;
     p.bought += add;
     p.sittingOut = false;
-    this.addLog(`${p.name} topped up to ${money(this.buyIn)}`);
+    this.addLog(`${p.name} rebought for ${money(add)}`);
   }
 
   addLog(msg) {
@@ -525,7 +528,7 @@ class Table {
     }
     const stacks = {};
     for (const w of results.winners) stacks[w.id] = this.player(w.id).stack;
-    this.emit('win', { no: h.no, result: results, stacks }, ANIM.win);
+    this.emit('win', { no: h.no, result: results, stacks }, showdown ? ANIM.showdown : ANIM.win);
     h.street = 'done';
     h.results = results;
     this.lastResult = results;
@@ -547,7 +550,8 @@ class Table {
         else cards = ['??', '??'];
       } else if (hp && p.id === forId) cards = hp.cards; // you can still see your folded cards
       return {
-        id: p.id, name: p.name, seat: p.seat, stack: p.stack, net: p.stack + (hp && this.handActive() ? hp.total : 0) - p.bought,
+        id: p.id, name: p.name, seat: p.seat, stack: p.stack, bought: p.bought,
+        net: p.stack + (hp && this.handActive() ? hp.total : 0) - p.bought,
         sittingOut: p.sittingOut, connected: p.connected > 0, isHost: p.isHost,
         inHand: !!hp, folded: hp ? hp.folded : false, allIn: hp ? hp.allIn : false,
         bet: hp ? hp.bet : 0, last: hp ? hp.last : '', cards,
@@ -575,6 +579,7 @@ class Table {
       result: h && h.results ? h.results : null,
       canDeal: !!(me && me.isHost && !this.handActive() && this.eligible().length >= 2),
       log: this.log.slice(-15),
+      departed: this.departed,
       now: Date.now(),
     };
   }

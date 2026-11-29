@@ -4,7 +4,7 @@ No-limit Texas Hold'em for you and your friends, played online in the browser an
 
 - Create a table and choose the stakes, from 1p/2p up to £25/£50 or any custom blinds. Then choose the buy-in and the time per move.
 - Send the invite link. Friends tap it, enter a name and sit down, with no app to install and no account needed.
-- Hands deal automatically whenever at least two players are sat in with chips.
+- Hands deal automatically whenever at least two players are sat in with chips, and the next hand starts 1 second after the last one finishes.
 - Up to 9 players. The server shuffles with a cryptographically secure shuffle, and nobody's phone ever receives anyone else's hidden cards.
 - Full no-limit rules: blinds, minimum raises, all-ins, side pots, split pots, uncalled bets returned, and heads-up blind rules.
 - **Chips:** 10 colour-coded denominations (1p, 5p, 25p, £1, £5, £25, £100, £500, £1k, £5k). Every bet and the pot are drawn as real chip stacks, with the amount shown. The menu has a colour key.
@@ -14,8 +14,18 @@ No-limit Texas Hold'em for you and your friends, played online in the browser an
   - Bets fly in front of each player, then slide together into the pot before the next street is dealt.
   - Folded cards go to the muck, and the pot slides to the winner(s).
   - Between hands the table is swept and the dealer button moves on.
-- **Sound effects:** check, fold, call, bet, raise, all-in, blinds, dealing, card flips, chips into the pot, refunds, winning, and a your-turn chime. All of them are generated in the browser, with no audio files. There's a mute button in the top bar. On iPhone, the silent switch also mutes them.
-- Turn timer (a player who times out is checked or folded and sat out). Players reconnect after a refresh or phone lock. Also rebuys, sitting out, and chip counts with +/− for settling up.
+- **Sound effects:**
+  - A recorded chip sound plays only when someone bets, calls, raises or goes all-in, cut to the length of the chip animation.
+  - A quiet recorded double knock plays for a check.
+  - The other sounds (dealing, card flips, folding, the winner flourish and the your-turn chime) are generated in the browser.
+  - The recordings are in `public/sounds/`.
+  - There's a mute button in the top bar. On iPhone, the silent switch also mutes them.
+- **Betting:** after the flop, there are presets for 33%, 50%, 75% and Pot. Before the flop, the presets are 2x, 2.5x, 3x and Pot. Each preset shows its amount, and there's a slider and an All-in button.
+- **Winner animation:** the winning five cards lift one by one with a gold glow, the rest dim, and a WINNER banner shows the hand and amount.
+- **Results table:** tap the small chart button for live buy-ins, stacks and win/loss for every player, including anyone who has left.
+- **Rebuy:** adds 100 big blinds any time you're not playing a hand.
+- **Board size:** the board grows as large as the table allows.
+- Turn timer (a player who times out is checked or folded and sat out). Players reconnect after a refresh or phone lock. Also sitting out.
 - Add it to the iPhone home screen and it opens full-screen like an app.
 
 Chips are play chips. If you play for anything real, settle up between yourselves: running real-money games through an app needs a gambling licence.
@@ -72,6 +82,7 @@ To try it with your phone on the same Wi-Fi, open `http://<your-computer's-IP>:3
 |---|---|
 | `game.js` | The poker engine: deck, betting rules, side pots, hand ranking, and the per-player view that hides other players' cards. It also records a public list of events (deal, bet, collect, flop, etc.) that every phone plays back as animations. All amounts are whole pence. |
 | `server.js` | Web server with no dependencies. Serves the page, handles join/create/actions (`POST /api/...`) and pushes live table updates to each phone over Server-Sent Events (`/api/stream`). |
+| `public/sounds/` | The two recorded sound clips (`chips.wav`, `check.wav`). |
 | `public/index.html` | The whole iPhone-friendly front end: lobby, table, chips, animations, sound effects, action buttons, raise slider and menu. |
 | `test/engine.test.js` | Rule tests plus a fuzz test that plays thousands of random hands and checks no chips are created or lost. |
 | `render.yaml` | Optional Render config (Render can also be set up by hand as above). |
@@ -79,6 +90,5 @@ To try it with your phone on the same Wi-Fi, open `http://<your-computer's-IP>:3
 ### Ideas for next steps
 - Save tables to a database so they survive restarts.
 - Chat or emoji reactions at the table.
-- Recorded chip and card sounds to replace the generated ones.
 - Pre-action buttons (check/fold, call any).
 - A native iPhone wrapper (e.g. Capacitor) if you ever want it in the App Store.

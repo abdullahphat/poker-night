@@ -9,7 +9,7 @@ const { Table, money } = require('./game');
 
 const PORT = process.env.PORT || 3000;
 const FIRST_HAND_DELAY_MS = 3000;     // once a second player sits down, deal after a short beat
-const HAND_PAUSE_MS = 4000;           // pause after the win animation so people can see who won
+const HAND_PAUSE_MS = 1000;           // next hand starts 1 s after the win animation finishes
 const IDLE_TABLE_MS = 6 * 60 * 60e3;  // forget tables nobody has touched for 6 hours
 
 const tables = new Map();   // code -> { table, clients:Set, lastActive, nextHandTimer }
@@ -168,6 +168,7 @@ const api = {
 // ---------- static files ----------
 const PUBLIC = path.join(__dirname, 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png',
+  '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.wav': 'audio/wav', '.txt': 'text/plain; charset=utf-8',
   '.webmanifest': 'application/manifest+json', '.js': 'text/javascript', '.css': 'text/css' };
 
 function serveStatic(req, res, urlPath) {
