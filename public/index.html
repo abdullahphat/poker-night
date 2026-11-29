@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Poker Night">
+<meta name="theme-color" content="#0b1f17">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<title>Poker Night</title>
+<style>
+  :root {
+    --bg: #0b1f17; --felt: #14583c; --felt-dark: #0e3f2b; --rail: #2a1a10;
+    --text: #f3efe4; --muted: #a9b8ae; --gold: #e8b84a; --gold-dark: #b98a24;
+    --red: #c8453b; --panel: #10291f; --line: rgba(255,255,255,.1);
+    --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    overscroll-behavior: none; }
+  body { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+  input, select { font-size: 16px; font-family: inherit; }
+  .hidden { display: none !important; }
+
+  /* ---------- home ---------- */
+  #home { min-height: 100%; padding: calc(28px + var(--safe-t)) 20px calc(28px + var(--safe-b));
+    max-width: 440px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand h1 { font-size: 28px; margin: 0; letter-spacing: -.5px; }
+  .brand p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+  .chip-logo { width: 48px; height: 48px; flex: none; }
+  .card-box { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 18px; }
+  .card-box h2 { font-size: 17px; margin: 0 0 14px; }
+  label.f { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 6px; }
+  .input { width: 100%; padding: 13px 14px; border-radius: 12px; border: 1px solid var(--line);
+    background: #0a1b14; color: var(--text); outline: none; -webkit-user-select: text; user-select: text; }
+  .input:focus { border-color: var(--gold); }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill { padding: 9px 13px; border-radius: 999px; background: #0a1b14; border: 1px solid var(--line);
+    font-size: 14px; font-weight: 600; }
+  .pill.on { background: var(--gold); color: #1b1305; border-color: var(--gold); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn { width: 100%; padding: 15px; border-radius: 14px; font-weight: 700; font-size: 17px; margin-top: 16px; }
+  .btn-gold { background: linear-gradient(#f0c75e, var(--gold-dark)); color: #1b1305; }
+  .btn-dark { background: #1d3a2e; }
+  .hint { color: var(--muted); font-size: 13px; margin: 10px 0 0; line-height: 1.4; }
+  .err { color: #ff9b91; font-size: 14px; margin-top: 10px; min-height: 1em; }
+  .join-code { text-transform: uppercase; letter-spacing: 4px; font-weight: 700; text-align: center; }
+
+  /* ---------- game ---------- */
+  #game { position: fixed; inset: 0; display: flex; flex-direction: column;
+    padding-top: var(--safe-t); background: radial-gradient(120% 80% at 50% 40%, #12382a, var(--bg)); }
+  .topbar { height: 46px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; }
+  .topbar .info { font-size: 13px; color: var(--muted); line-height: 1.2; }
+  .topbar .info b { color: var(--text); font-size: 15px; letter-spacing: 1px; }
+  .icon-btn { width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,.07);
+    display: grid; place-items: center; font-size: 18px; }
+  .top-actions { display: flex; gap: 8px; }
+  .conn { font-size: 12px; color: #ffcf7a; text-align: center; height: 0; overflow: visible; position: relative; top: -2px; }
+
+  .felt-wrap { flex: 1; position: relative; min-height: 0; margin: 4px 6px 0; }
+  .felt { position: absolute; inset: 34px 26px 44px; border-radius: 46% / 32%;
+    background: radial-gradient(ellipse at 50% 40%, #1b7350, var(--felt) 55%, var(--felt-dark));
+    box-shadow: 0 0 0 10px var(--rail), 0 0 0 12px #4a3020, 0 18px 40px rgba(0,0,0,.6), inset 0 0 40px rgba(0,0,0,.35); }
+  .center { position: absolute; left: 50%; top: 47%; transform: translate(-50%, -50%);
+    display: flex; flex-direction: column; align-items: center; gap: 10px; width: calc(100% - 150px); }
+  .board { display: flex; gap: 5px; min-height: 60px; }
+  .pot { font-weight: 700; font-size: 15px; background: rgba(0,0,0,.3); padding: 5px 12px; border-radius: 999px; }
+  .result { text-align: center; font-size: 14px; line-height: 1.35; background: rgba(0,0,0,.42);
+    padding: 8px 12px; border-radius: 12px; max-width: 100%; }
+  .result b { color: var(--gold); }
+  .waiting { text-align: center; color: var(--muted); font-size: 14px; line-height: 1.5; }
+
+  /* cards */
+  .c { width: 42px; height: 60px; border-radius: 6px; background: #fbfaf6; color: #1a1a1a;
+    position: relative; box-shadow: 0 2px 5px rgba(0,0,0,.45); flex: none; }
+  .c.deal { animation: deal .25s ease-out; }
+  .c .r { position: absolute; top: 3px; left: 5px; font-weight: 800; font-size: 19px; line-height: 1; letter-spacing: -1px; }
+  .c .s { position: absolute; bottom: 3px; right: 5px; font-size: 22px; line-height: 1; }
+  .c.red { color: #c8261d; }
+  .c.back { background: repeating-linear-gradient(45deg, #9c2a24 0 4px, #b8382f 4px 8px); border: 2px solid #fbfaf6; }
+  .c.empty { background: rgba(0,0,0,.18); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.12); }
+  .c.dim { filter: brightness(.55); }
+  .c.hl { box-shadow: 0 0 0 2px var(--gold), 0 2px 6px rgba(0,0,0,.5); }
+  .c.sm { width: 26px; height: 37px; border-radius: 4px; }
+  .c.sm .r { font-size: 13px; top: 2px; left: 3px; }
+  .c.sm .s { font-size: 13px; bottom: 2px; right: 3px; }
+  .c.lg { width: 62px; height: 88px; border-radius: 8px; }
+  .c.lg .r { font-size: 28px; top: 5px; left: 7px; }
+  .c.lg .s { font-size: 32px; bottom: 5px; right: 7px; }
+  @keyframes deal { from { transform: translateY(-8px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  /* seats */
+  .seat { position: absolute; width: 74px; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; z-index: 2; }
+  .seat .hole { display: flex; gap: 2px; height: 37px; margin-bottom: -8px; z-index: 1; }
+  .plate { width: 100%; background: #0c1913; border: 1.5px solid rgba(255,255,255,.14); border-radius: 12px;
+    padding: 5px 4px 4px; text-align: center; position: relative; z-index: 2; }
+  .plate .nm { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .plate .st { font-size: 13px; font-weight: 800; color: var(--gold); }
+  .seat.turn .plate { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(232,184,74,.35), 0 0 18px rgba(232,184,74,.35); }
+  .seat.folded { opacity: .45; }
+  .seat.out .plate .st { color: var(--muted); font-weight: 600; font-size: 11px; }
+  .seat.win .plate { border-color: #7be08f; box-shadow: 0 0 16px rgba(123,224,143,.55); }
+  .seat.me .plate { background: #13261d; }
+  .tag { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); font-size: 10px; font-weight: 800;
+    background: #2b4a3c; padding: 1px 6px; border-radius: 6px; white-space: nowrap; z-index: 3; text-transform: uppercase; letter-spacing: .3px; }
+  .tag.allin { background: var(--red); }
+  .dealer { position: absolute; right: -6px; top: 30px; width: 20px; height: 20px; border-radius: 50%; background: #fff; color: #111;
+    font-size: 11px; font-weight: 900; display: grid; place-items: center; box-shadow: 0 1px 3px rgba(0,0,0,.6); z-index: 4; }
+  .timer { height: 3px; border-radius: 2px; background: var(--gold); margin-top: 3px; transform-origin: left; }
+  .offline { position: absolute; left: -4px; top: 30px; width: 10px; height: 10px; border-radius: 50%; background: #777; z-index: 4; border: 2px solid #0c1913; }
+  .bet { position: absolute; transform: translate(-50%, -50%); font-size: 12px; font-weight: 800; z-index: 1;
+    background: rgba(0,0,0,.45); padding: 2px 7px 2px 3px; border-radius: 999px; display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .bet i { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle, #fff 0 28%, var(--red) 30%); display: inline-block; box-shadow: 0 0 0 1.5px #fff inset; }
+
+  /* my hand + actions */
+  .me-area { flex: none; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 4px 14px 6px; min-height: 96px; }
+  .me-area .cards { display: flex; gap: 6px; }
+  .me-area .meta { font-size: 13px; color: var(--muted); max-width: 150px; line-height: 1.35; }
+  .me-area .meta b { color: var(--text); font-size: 15px; display: block; }
+  .actions { flex: none; padding: 8px 12px calc(10px + var(--safe-b)); background: rgba(5,15,11,.85);
+    border-top: 1px solid var(--line); min-height: 78px; }
+  .act-row { display: grid; grid-template-columns: 1fr 1.2fr 1.2fr; gap: 8px; }
+  .act { padding: 15px 6px; border-radius: 14px; font-weight: 800; font-size: 16px; line-height: 1.1; }
+  .act small { display: block; font-size: 12px; font-weight: 600; opacity: .85; margin-top: 2px; }
+  .act:active { transform: scale(.97); }
+  .a-fold { background: #4a2420; color: #ffd6d1; }
+  .a-call { background: #24493a; }
+  .a-raise { background: linear-gradient(#f0c75e, var(--gold-dark)); color: #1b1305; }
+  .act[disabled] { opacity: .35; }
+  .status { text-align: center; color: var(--muted); font-size: 15px; padding: 6px 0; }
+  .status .btn { margin-top: 8px; }
+  .raise-panel .presets { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 10px; }
+  .raise-panel .presets button { padding: 9px 0; border-radius: 10px; background: #1d3a2e; font-size: 13px; font-weight: 700; }
+  .amt-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .amt-row .step { width: 44px; height: 44px; border-radius: 12px; background: #1d3a2e; font-size: 22px; font-weight: 700; flex: none; }
+  .amt-row input[type=range] { flex: 1; accent-color: var(--gold); height: 30px; }
+  .amt { font-size: 22px; font-weight: 800; text-align: center; color: var(--gold); margin-bottom: 8px; }
+  .raise-btns { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+
+  /* sheet */
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 20; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; background: var(--panel); border-radius: 20px 20px 0 0;
+    padding: 10px 16px calc(18px + var(--safe-b)); max-height: 82vh; overflow-y: auto; border-top: 1px solid var(--line); }
+  .grab { width: 40px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.25); margin: 0 auto 12px; }
+  .sheet h3 { margin: 16px 0 8px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  .menu-btn { display: block; width: 100%; text-align: left; padding: 14px; border-radius: 12px; background: #183327; margin-bottom: 8px; font-weight: 600; font-size: 16px; }
+  .menu-btn.danger { color: #ff9b91; }
+  table.counts { width: 100%; border-collapse: collapse; font-size: 15px; }
+  table.counts td { padding: 8px 4px; border-bottom: 1px solid var(--line); }
+  table.counts td:not(:first-child) { text-align: right; }
+  .pos { color: #7be08f; } .neg { color: #ff9b91; }
+  .log { font-size: 13px; color: var(--muted); line-height: 1.6; font-family: ui-monospace, Menlo, monospace; }
+  .toast { position: fixed; left: 50%; top: calc(56px + var(--safe-t)); transform: translateX(-50%); z-index: 30;
+    background: #f3efe4; color: #111; padding: 10px 16px; border-radius: 12px; font-weight: 600; font-size: 14px;
+    box-shadow: 0 6px 20px rgba(0,0,0,.4); max-width: 90%; text-align: center; }
+
+  @media (min-width: 700px) {
+    .felt-wrap { max-width: 760px; margin-left: auto; margin-right: auto; width: 100%; }
+    .actions > * { max-width: 560px; margin-left: auto; margin-right: auto; }
+  }
+  @media (max-width: 440px) {
+    .board .c { width: 36px; height: 52px; }
+    .board .c .r { font-size: 17px; } .board .c .s { font-size: 19px; }
+    .board { gap: 4px; min-height: 52px; }
+    .result { font-size: 13px; }
+  }
+  @media (max-height: 640px) {
+    .me-area { min-height: 72px; }
+    .c.lg { width: 48px; height: 68px; }
+    .c.lg .r { font-size: 22px; } .c.lg .s { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ HOME ============ -->
+<div id="home">
+  <div class="brand">
+    <svg class="chip-logo" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#c8453b"/><circle cx="24" cy="24" r="22" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="8 9.27"/><circle cx="24" cy="24" r="13" fill="#fbfaf6"/><text x="24" y="29.5" text-anchor="middle" font-size="15" font-weight="800" fill="#c8453b" font-family="-apple-system,sans-serif">♠</text></svg>
+    <div><h1>Poker Night</h1><p>No-limit hold'em with friends</p></div>
+  </div>
+
+  <!-- Join an existing table (shown when opening an invite link) -->
+  <div id="join-box" class="card-box hidden">
+    <h2 id="join-title">Join table</h2>
+    <div id="join-info" class="hint" style="margin-top:-6px"></div>
+    <label class="f" for="join-name">Your name</label>
+    <input id="join-name" class="input" maxlength="16" autocomplete="nickname" placeholder="e.g. Sam">
+    <button id="join-btn" class="btn btn-gold">Take a seat</button>
+    <div id="join-err" class="err"></div>
+    <button id="join-other" class="btn btn-dark" style="margin-top:6px">Start my own table instead</button>
+  </div>
+
+  <!-- Create a new table -->
+  <div id="create-box" class="card-box">
+    <h2>Start a table</h2>
+    <label class="f" for="c-name">Your name</label>
+    <input id="c-name" class="input" maxlength="16" autocomplete="nickname" placeholder="e.g. Alex">
+    <label class="f">Stakes (small / big blind)</label>
+    <div class="pills" id="stakes">
+      <button class="pill" data-sb="1" data-bb="2">1 / 2</button>
+      <button class="pill" data-sb="2" data-bb="5">2 / 5</button>
+      <button class="pill" data-sb="5" data-bb="10">5 / 10</button>
+      <button class="pill" data-sb="25" data-bb="50">25 / 50</button>
+      <button class="pill" data-custom="1">Custom</button>
+    </div>
+    <div id="custom-stakes" class="row2 hidden" style="margin-top:10px">
+      <input id="c-sb" class="input" type="number" inputmode="numeric" placeholder="Small blind" min="1">
+      <input id="c-bb" class="input" type="number" inputmode="numeric" placeholder="Big blind" min="1">
+    </div>
+    <label class="f">Buy-in</label>
+    <div class="pills" id="buyins">
+      <button class="pill" data-x="50">50 BB</button>
+      <button class="pill" data-x="100">100 BB</button>
+      <button class="pill" data-x="200">200 BB</button>
+    </div>
+    <label class="f">Time per move</label>
+    <div class="pills" id="timers">
+      <button class="pill" data-s="20">20s</button>
+      <button class="pill" data-s="30">30s</button>
+      <button class="pill" data-s="60">60s</button>
+    </div>
+    <button id="create-btn" class="btn btn-gold">Create table</button>
+    <div id="create-err" class="err"></div>
+    <p class="hint">You'll get a link to send to friends. Everyone plays with chips. Up to 9 players.</p>
+  </div>
+
+  <div class="card-box">
+    <h2>Have a table code?</h2>
+    <div class="row2">
+      <input id="code-input" class="input join-code" maxlength="5" placeholder="CODE" autocapitalize="characters" autocomplete="off">
+      <button id="code-btn" class="btn btn-dark" style="margin:0">Join</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ GAME ============ -->
+<div id="game" class="hidden">
+  <div class="topbar">
+    <div class="info"><b id="t-code"></b><br><span id="t-stakes"></span></div>
+    <div class="top-actions">
+      <button class="icon-btn" id="share-btn" aria-label="Invite friends">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
+      </button>
+      <button class="icon-btn" id="menu-btn" aria-label="Menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="conn hidden" id="conn">Reconnecting…</div>
+  <div class="felt-wrap" id="felt-wrap">
+    <div class="felt"></div>
+    <div class="center" id="center"></div>
+    <div id="seats"></div>
+  </div>
+  <div class="me-area" id="me-area"></div>
+  <div class="actions" id="actions"></div>
+</div>
+
+<div id="sheet-root"></div>
+<div id="toast" class="toast hidden"></div>
+
+<script>
+'use strict';
+// ---------- small helpers ----------
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = n => Number(n).toLocaleString('en-GB');
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+  del(k) { try { localStorage.removeItem(k); } catch {} },
+};
+async function post(path, body) {
+  const res = await fetch('/api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({ error: 'Network error' }));
+  if (!res.ok) throw new Error(data.error || 'Something went wrong');
+  return data;
+}
+let toastTimer;
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.remove('hidden');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
+}
+
+const SUIT = { s: '♠', h: '♥', d: '♦', c: '♣' };
+let seen = new Set(), seenNext = new Set();
+function cardHtml(c, cls = '', key = '') {
+  if (!c) return `<div class="c empty ${cls}"></div>`;
+  const k = key + c;
+  seenNext.add(k);
+  if (!seen.has(k)) cls += ' deal';
+  if (c === '??') return `<div class="c back ${cls}"></div>`;
+  const r = c[0] === 'T' ? '10' : c[0];
+  const red = c[1] === 'h' || c[1] === 'd';
+  return `<div class="c ${red ? 'red' : ''} ${cls}"><span class="r">${r}</span><span class="s">${SUIT[c[1]]}</span></div>`;
+}
+
+// ---------- home screen ----------
+let choice = { sb: 1, bb: 2, x: 100, s: 30, custom: false };
+function setupPills(id, key, onPick) {
+  const box = $(id);
+  box.addEventListener('click', e => {
+    const b = e.target.closest('.pill'); if (!b) return;
+    box.querySelectorAll('.pill').forEach(p => p.classList.toggle('on', p === b));
+    onPick(b.dataset);
+  });
+}
+setupPills('stakes', 'stakes', d => {
+  choice.custom = !!d.custom;
+  $('custom-stakes').classList.toggle('hidden', !choice.custom);
+  if (!d.custom) { choice.sb = +d.sb; choice.bb = +d.bb; }
+});
+setupPills('buyins', 'buyin', d => { choice.x = +d.x; });
+setupPills('timers', 'timer', d => { choice.s = +d.s; });
+document.querySelector('#stakes .pill').classList.add('on');
+document.querySelector('#buyins [data-x="100"]').classList.add('on');
+document.querySelector('#timers [data-s="30"]').classList.add('on');
+const savedName = store.get('poker:name') || '';
+$('c-name').value = savedName; $('join-name').value = savedName;
+
+$('create-btn').onclick = async () => {
+  $('create-err').textContent = '';
+  try {
+    let sb = choice.sb, bb = choice.bb;
+    if (choice.custom) { sb = +$('c-sb').value; bb = +$('c-bb').value; }
+    const name = $('c-name').value.trim();
+    store.set('poker:name', name);
+    const r = await post('create', { name, smallBlind: sb, bigBlind: bb, buyIn: bb * choice.x, turnSeconds: choice.s });
+    enterTable(r.tableId, r.token);
+  } catch (e) { $('create-err').textContent = e.message; }
+};
+
+$('code-btn').onclick = () => {
+  const c = $('code-input').value.trim().toUpperCase();
+  if (c.length === 5) location.href = '/t/' + c;
+};
+
+async function showJoin(code) {
+  $('join-box').classList.remove('hidden');
+  $('create-box').classList.add('hidden');
+  $('join-title').textContent = 'Join table ' + code;
+  try {
+    const info = await post('info', { tableId: code });
+    $('join-info').textContent = `Blinds ${fmt(info.sb)}/${fmt(info.bb)} · Buy-in ${fmt(info.buyIn)} · ${info.players} seated`;
+    if (info.full) { $('join-err').textContent = 'This table is full (9 players).'; $('join-btn').disabled = true; }
+  } catch (e) { $('join-info').textContent = ''; $('join-err').textContent = e.message; $('join-btn').disabled = true; }
+  $('join-btn').onclick = async () => {
+    $('join-err').textContent = '';
+    try {
+      const name = $('join-name').value.trim();
+      store.set('poker:name', name);
+      const r = await post('join', { tableId: code, name });
+      enterTable(r.tableId, r.token);
+    } catch (e) { $('join-err').textContent = e.message; }
+  };
+  $('join-other').onclick = () => { history.replaceState(null, '', '/'); location.reload(); };
+}
+
+// ---------- game ----------
+let S = null;            // latest state from the server
+let me = { table: null, token: null };
+let es = null, clockSkew = 0, raiseOpen = false, raiseAmt = 0, lastHandNo = 0, sheet = null;
+
+function enterTable(tableId, token) {
+  me = { table: tableId, token };
+  store.set('poker:t:' + tableId, token);
+  history.replaceState(null, '', '/t/' + tableId);
+  $('home').classList.add('hidden');
+  $('game').classList.remove('hidden');
+  connect();
+}
+
+function connect() {
+  if (es) es.close();
+  es = new EventSource(`/api/stream?table=${encodeURIComponent(me.table)}&token=${encodeURIComponent(me.token)}`);
+  es.onmessage = ev => {
+    $('conn').classList.add('hidden');
+    const st = JSON.parse(ev.data);
+    if (st.gone) return leftTable('You left the table.');
+    clockSkew = st.now - Date.now();
+    if (st.hand && st.hand.no !== lastHandNo) { raiseOpen = false; lastHandNo = st.hand.no; }
+    if (!st.actions) raiseOpen = false;
+    S = st; render();
+  };
+  es.onerror = async () => {
+    $('conn').classList.remove('hidden');
+    // If the table is gone (server restarted), stop retrying.
+    try { await post('whoami', { tableId: me.table, token: me.token }); }
+    catch (e) {
+      if (/not found/i.test(e.message)) leftTable('That table has closed.');
+      else if (/not seated/i.test(e.message)) leftTable('You are no longer seated at that table.');
+    }
+  };
+}
+
+function leftTable(msg) {
+  if (es) es.close(); es = null;
+  store.del('poker:t:' + me.table);
+  history.replaceState(null, '', '/');
+  $('game').classList.add('hidden'); $('home').classList.remove('hidden');
+  $('join-box').classList.add('hidden'); $('create-box').classList.remove('hidden');
+  closeSheet();
+  toast(msg);
+}
+
+async function send(type, amount) {
+  try { await post('action', { tableId: me.table, token: me.token, type, amount }); }
+  catch (e) { toast(e.message); }
+}
+
+// Seat positions: spread players evenly around the oval, you at the bottom.
+function seatPos(i, n) {
+  const a = Math.PI / 2 + (i / n) * Math.PI * 2;
+  const w = $('felt-wrap').clientWidth || 360;
+  const rx = Math.max(30, 50 - (40 * 100) / w); // keep the seat plate on screen
+  return { x: 50 + rx * Math.cos(a), y: 47 + 45 * Math.sin(a) };
+}
+
+function render() {
+  if (!S) return;
+  const t = S.table, h = S.hand, you = S.you;
+  $('t-code').textContent = t.id;
+  $('t-stakes').textContent = `Blinds ${fmt(t.sb)}/${fmt(t.bb)}`;
+
+  // --- seats ---
+  const seats = [...S.seats].sort((a, b) => ((a.seat - you.seat + 9) % 9) - ((b.seat - you.seat + 9) % 9));
+  const n = Math.max(seats.length, 2);
+  const live = h && h.street !== 'done';
+  const winners = new Set(S.result ? S.result.winners.map(w => w.id) : []);
+  const best = new Set();
+  let html = '';
+  seats.forEach((p, i) => {
+    const pos = seatPos(i, n);
+    const isMe = p.id === you.id;
+    const cls = ['seat', isMe && 'me', p.isTurn && live && 'turn', p.folded && 'folded', winners.has(p.id) && 'win',
+      (p.sittingOut || !p.inHand) && 'out'].filter(Boolean).join(' ');
+    let hole = '';
+    if (p.cards && !isMe) {
+      const shown = S.result && S.result.shown[p.id];
+      hole = p.cards.map((c, j) => cardHtml(c, 'sm' + (shown && !shown.best.includes(c) ? ' dim' : ''), `${h ? h.no : 0}:${p.id}:${j}:`)).join('');
+    }
+    let tag = '';
+    if (p.allIn && live) tag = '<span class="tag allin">All-in</span>';
+    else if (p.last && live) tag = `<span class="tag">${esc(p.last)}</span>`;
+    else if (S.result && winners.has(p.id)) tag = '<span class="tag" style="background:#2f7a43">Winner</span>';
+    let stackLine = fmt(p.stack);
+    if (p.sittingOut) stackLine = 'Sitting out · ' + fmt(p.stack);
+    else if (p.stack === 0 && !p.inHand) stackLine = 'Busted';
+    else if (!p.inHand && live) stackLine = 'Next hand · ' + fmt(p.stack);
+    let timer = '';
+    if (p.isTurn && live) {
+      const left = Math.max(0, h.deadline - (Date.now() + clockSkew));
+      const frac = left / (t.turnSeconds * 1000);
+      timer = `<div class="timer" style="transform:scaleX(${frac});transition:transform ${left}ms linear" data-left="${left}"></div>`;
+    }
+    html += `<div class="${cls}" style="left:${pos.x}%;top:${pos.y}%">
+      <div class="hole">${hole}</div>
+      <div class="plate">${tag}<div class="nm">${esc(p.name)}${isMe ? ' (you)' : ''}</div><div class="st">${stackLine}</div>${timer}</div>
+      ${p.isDealer && h ? '<div class="dealer">D</div>' : ''}
+      ${!p.connected ? '<div class="offline" title="Offline"></div>' : ''}
+    </div>`;
+    if (p.bet > 0 && live) {
+      const bx = pos.x + (50 - pos.x) * 0.42, by = pos.y + (47 - pos.y) * 0.42 + (pos.y > 60 ? -6 : 6);
+      html += `<div class="bet" style="left:${bx}%;top:${by}%"><i></i>${fmt(p.bet)}</div>`;
+    }
+  });
+  $('seats').innerHTML = html;
+  // start timer animations
+  requestAnimationFrame(() => document.querySelectorAll('.timer').forEach(el => { el.style.transform = 'scaleX(0)'; }));
+
+  // --- centre: board, pot, result ---
+  let center = '';
+  if (h) {
+    const shownBest = S.result ? new Set(Object.values(S.result.shown).filter(s => S.result.winners.some(w => S.result.shown[w.id] === s)).flatMap(s => s.best)) : new Set();
+    const board = [0, 1, 2, 3, 4].map(i => cardHtml(h.board[i], shownBest.has(h.board[i]) ? 'hl' : '', `${h.no}:b:`)).join('');
+    center += `<div class="board">${board}</div>`;
+    if (S.result) {
+      const lines = S.result.winners.map(w => `<b>${esc(w.name)}</b> wins ${fmt(w.amount)}${w.hand ? ' · ' + esc(w.hand) : ''}`);
+      center += `<div class="result">${lines.join('<br>')}</div>`;
+    } else {
+      center += `<div class="pot">Pot ${fmt(h.pot)}</div>`;
+    }
+  } else {
+    const others = S.seats.length - 1;
+    center += `<div class="waiting">${others === 0 ? 'Waiting for friends to join…<br>Tap the share button to invite them.' :
+      `${S.seats.length} players seated.<br>${you.isHost ? 'Deal when everyone is here.' : 'Waiting for the host to deal.'}`}</div>`;
+  }
+  $('center').innerHTML = center;
+
+  // --- my hand ---
+  const mine = S.seats.find(p => p.id === you.id);
+  let meHtml = '';
+  if (mine && mine.cards && h) {
+    const myShown = S.result && S.result.winners.some(w => w.id === you.id) && S.result.shown[you.id];
+    meHtml += `<div class="cards">${mine.cards.map(c => cardHtml(c, 'lg' + (mine.folded ? ' dim' : '') + (myShown && myShown.best.includes(c) ? ' hl' : ''), `${h.no}:me:`)).join('')}</div>`;
+    meHtml += `<div class="meta"><b>${fmt(mine.stack)}</b>${mine.folded ? 'Folded' : (S.myHand ? esc(S.myHand) : 'Your stack')}</div>`;
+  } else if (mine) {
+    meHtml += `<div class="meta" style="text-align:center;max-width:none"><b>${fmt(mine.stack)}</b>Your stack</div>`;
+  }
+  $('me-area').innerHTML = meHtml;
+
+  seen = seenNext; seenNext = new Set();
+  renderActions();
+  if (sheet) renderSheet();
+}
+
+function renderActions() {
+  const box = $('actions');
+  const A = S.actions, you = S.you, h = S.hand, t = S.table;
+  const mine = S.seats.find(p => p.id === you.id);
+
+  if (A && raiseOpen) {
+    const min = A.minRaiseTo, max = A.maxRaiseTo;
+    raiseAmt = Math.min(Math.max(raiseAmt || min, min), max);
+    const potRaise = f => Math.round(A.currentBet + f * (A.pot + A.toCall));
+    const presets = [['Min', min], ['½ Pot', potRaise(0.5)], ['¾ Pot', potRaise(0.75)], ['Pot', potRaise(1)], ['All-in', max]];
+    const step = Math.max(t.bb, 1);
+    box.innerHTML = `<div class="raise-panel">
+      <div class="presets">${presets.map(([l, v]) => `<button data-v="${Math.min(Math.max(v, min), max)}">${l}</button>`).join('')}</div>
+      <div class="amt" id="amt">${raiseAmt >= max ? 'All-in ' : ''}${fmt(raiseAmt)}</div>
+      <div class="amt-row">
+        <button class="step" id="minus">−</button>
+        <input type="range" id="slider" min="${min}" max="${max}" step="1" value="${raiseAmt}">
+        <button class="step" id="plus">+</button>
+      </div>
+      <div class="raise-btns">
+        <button class="act a-call" id="r-back">Back</button>
+        <button class="act a-raise" id="r-go">${A.isBet ? 'Bet' : 'Raise to'} ${fmt(raiseAmt)}</button>
+      </div></div>`;
+    const update = v => {
+      raiseAmt = Math.min(Math.max(Math.round(v), min), max);
+      $('amt').textContent = (raiseAmt >= max ? 'All-in ' : '') + fmt(raiseAmt);
+      $('slider').value = raiseAmt;
+      $('r-go').textContent = `${A.isBet ? 'Bet' : 'Raise to'} ${fmt(raiseAmt)}`;
+    };
+    box.querySelectorAll('.presets button').forEach(b => b.onclick = () => update(+b.dataset.v));
+    $('slider').oninput = e => update(+e.target.value);
+    $('minus').onclick = () => update(raiseAmt - step);
+    $('plus').onclick = () => update(raiseAmt + step);
+    $('r-back').onclick = () => { raiseOpen = false; renderActions(); };
+    $('r-go').onclick = () => { raiseOpen = false; send(raiseAmt >= max ? 'allin' : 'raise', raiseAmt); };
+    return;
+  }
+
+  if (A) {
+    const callLabel = A.canCheck ? 'Check' : (A.toCall >= mine.stack ? `All-in<small>${fmt(A.toCall)}</small>` : `Call<small>${fmt(A.toCall)}</small>`);
+    const raiseLabel = A.canRaise ? (A.isBet ? 'Bet' : 'Raise') : 'Raise';
+    box.innerHTML = `<div class="act-row">
+      <button class="act a-fold" id="b-fold">Fold</button>
+      <button class="act a-call" id="b-call">${callLabel}</button>
+      <button class="act a-raise" id="b-raise" ${A.canRaise ? '' : 'disabled'}>${raiseLabel}</button></div>`;
+    $('b-fold').onclick = () => {
+      if (A.canCheck) { if (!confirmFold()) return; }
+      send('fold');
+    };
+    $('b-call').onclick = () => send(A.canCheck ? 'check' : 'call');
+    $('b-raise').onclick = () => { if (!A.canRaise) return; raiseOpen = true; raiseAmt = A.minRaiseTo; renderActions(); };
+    return;
+  }
+
+  // Not my turn
+  let msg = '', btn = '';
+  const live = h && h.street !== 'done';
+  if (S.canDeal && !t.started) {
+    msg = `${S.seats.length} players at the table`;
+    btn = `<button class="btn btn-gold" id="b-deal">Deal first hand</button>`;
+  } else if (S.seats.length < 2) {
+    msg = 'Waiting for players… tap ⇪ to invite friends';
+  } else if (mine && mine.sittingOut) {
+    msg = "You're sitting out";
+    btn = `<button class="btn btn-gold" id="b-sitin">I'm back — deal me in</button>`;
+  } else if (mine && mine.stack === 0 && !(live && mine.inHand && !mine.folded)) {
+    msg = "You're out of chips";
+    btn = `<button class="btn btn-gold" id="b-rebuy">Rebuy ${fmt(t.buyIn)}</button>`;
+  } else {
+    msg = waitingMsg();
+  }
+  if (S.canDeal && t.started) btn += `<button class="btn btn-dark" id="b-deal">Deal next hand</button>`;
+  box.innerHTML = `<div class="status">${esc(msg)}${btn}</div>`;
+  if ($('b-deal')) $('b-deal').onclick = () => send('deal');
+  if ($('b-sitin')) $('b-sitin').onclick = () => send('sitin');
+  if ($('b-rebuy')) $('b-rebuy').onclick = () => send('rebuy');
+}
+
+function waitingMsg() {
+  const h = S.hand;
+  if (!h) return 'Waiting for the next hand…';
+  if (h.street === 'done') return S.seats.filter(p => !p.sittingOut && p.stack > 0).length >= 2 ? 'Next hand starting…' : 'Waiting for players…';
+  const turn = S.seats.find(p => p.id === h.toAct);
+  const mine = S.seats.find(p => p.id === S.you.id);
+  if (mine && !mine.inHand) return `You'll be dealt in next hand`;
+  return turn ? `Waiting for ${turn.name}…` : '';
+}
+
+let foldWarned = 0;
+function confirmFold() {
+  // Folding when you could check for free is almost always a misclick: ask once.
+  if (Date.now() - foldWarned < 3000) return true;
+  foldWarned = Date.now();
+  toast('You can check for free. Tap Fold again to fold anyway.');
+  return false;
+}
+
+// ---------- share + menu ----------
+$('share-btn').onclick = async () => {
+  const url = `${location.origin}/t/${me.table}`;
+  const text = `Join my poker table (${fmt(S.table.sb)}/${fmt(S.table.bb)})`;
+  try {
+    if (navigator.share) { await navigator.share({ title: 'Poker Night', text, url }); return; }
+  } catch (e) { if (e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); toast('Invite link copied'); }
+  catch { prompt('Copy this link and send it to your friends:', url); }
+};
+
+$('menu-btn').onclick = () => { sheet = 'menu'; renderSheet(); };
+
+function closeSheet() { sheet = null; $('sheet-root').innerHTML = ''; }
+
+function renderSheet() {
+  if (!S) return;
+  const mine = S.seats.find(p => p.id === S.you.id);
+  const t = S.table;
+  const rows = [...S.seats].sort((a, b) => b.net - a.net).map(p =>
+    `<tr><td>${esc(p.name)}${p.isHost ? ' ★' : ''}</td><td>${fmt(p.stack)}</td><td class="${p.net > 0 ? 'pos' : p.net < 0 ? 'neg' : ''}">${p.net > 0 ? '+' : ''}${fmt(p.net)}</td></tr>`).join('');
+  const scroll = $('sheet-root').querySelector('.sheet')?.scrollTop || 0;
+  $('sheet-root').innerHTML = `<div class="sheet-bg" id="sh-bg"></div>
+    <div class="sheet"><div class="grab"></div>
+      ${mine.sittingOut ? `<button class="menu-btn" id="m-sitin">Sit back in</button>` : `<button class="menu-btn" id="m-sitout">Sit out from next hand</button>`}
+      ${mine.stack < t.buyIn ? `<button class="menu-btn" id="m-rebuy">Top up to ${fmt(t.buyIn)}</button>` : ''}
+      <button class="menu-btn" id="m-share">Invite friends</button>
+      <button class="menu-btn danger" id="m-leave">Leave table</button>
+      <h3>Chip counts</h3>
+      <table class="counts"><tr><td style="color:var(--muted)">Player</td><td style="color:var(--muted)">Chips</td><td style="color:var(--muted)">+/−</td></tr>${rows}</table>
+      <p class="hint">Buy-in ${fmt(t.buyIn)} · ${t.turnSeconds}s per move · Hand #${t.handNo}</p>
+      <h3>Hand history</h3>
+      <div class="log">${S.log.slice().reverse().map(esc).join('<br>')}</div>
+    </div>`;
+  $('sheet-root').querySelector('.sheet').scrollTop = scroll;
+  $('sh-bg').onclick = closeSheet;
+  const on = (id, fn) => { const el = $(id); if (el) el.onclick = fn; };
+  on('m-sitout', () => { send('sitout'); closeSheet(); });
+  on('m-sitin', () => { send('sitin'); closeSheet(); });
+  on('m-rebuy', () => { send('rebuy'); closeSheet(); });
+  on('m-share', () => { closeSheet(); $('share-btn').click(); });
+  on('m-leave', () => {
+    if (confirm('Leave the table? Your chips will be lost and any hand you are in will be folded.')) send('leave');
+  });
+}
+
+// ---------- boot ----------
+(function boot() {
+  const m = location.pathname.match(/^\/t\/([A-Za-z0-9]{5})$/);
+  if (m) {
+    const code = m[1].toUpperCase();
+    const token = store.get('poker:t:' + code);
+    if (token) return enterTable(code, token);
+    showJoin(code);
+  }
+})();
+
+// Free hosting sleeps after 15 minutes without incoming requests, so ping while the game is open.
+setInterval(() => {
+  if (me.token && document.visibilityState === 'visible') post('whoami', { tableId: me.table, token: me.token }).catch(() => {});
+}, 4 * 60 * 1000);
+
+// Reconnect promptly when the phone wakes up or the app comes back to the foreground.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && me.token && (!es || es.readyState === 2)) connect();
+});
+</script>
+</body>
+</html>

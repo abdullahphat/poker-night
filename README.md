@@ -1,0 +1,75 @@
+# Poker Night
+
+No-limit Texas Hold'em for you and your friends, played online in the browser and designed for iPhone.
+
+- Create a table, choose the stakes (1/2, 2/5, 5/10, 25/50 or custom), buy-in and time per move.
+- Send the invite link. Friends tap it, enter a name and sit down. There's no app to install and no account to create.
+- Up to 9 players. The server deals with a cryptographically secure shuffle, and nobody's phone ever receives anyone else's cards.
+- Full no-limit rules: blinds, minimum raises, all-ins, side pots and split pots, plus the heads-up blind rules.
+- Turn timer (a player who times out is checked or folded and sat out), reconnect after a refresh or phone lock, rebuys, sit out, and chip counts with +/− for settling up.
+- Add it to the iPhone home screen and it opens full-screen like an app.
+
+Chips are play chips. If you play for anything real, settle up between yourselves: running real-money games through an app needs a gambling licence.
+
+---
+
+## Put it online (about 15 minutes, free)
+
+You need a free **GitHub** account to hold the code and a free **Render** account to run it.
+
+### 1. Put the code on GitHub
+1. Sign up at https://github.com and click **New repository**. Name it `poker-night` and click **Create repository**.
+2. On the new repository page, click **uploading an existing file**.
+3. Unzip `poker-app.zip` on your computer. Open the folder and drag **everything inside it** (`server.js`, `game.js`, `package.json`, `render.yaml`, the `public` and `test` folders and so on) into the upload box. Click **Commit changes**.
+
+### 2. Run it on Render
+1. Sign up at https://render.com using **Sign in with GitHub**.
+2. Click **New → Web Service** and pick your `poker-night` repository.
+3. Check the settings:
+   - **Runtime / Language:** Node
+   - **Build command:** leave it as Render suggests (or `npm install`). There's nothing to install.
+   - **Start command:** `node server.js`
+   - **Instance type:** Free
+4. Click **Create Web Service**. After a minute or two you'll get an address like `https://poker-night-abcd.onrender.com`. That's your poker site.
+
+### 3. Play
+- Open the address on your iPhone in Safari, create a table and tap the **share** button to send the link to the group chat.
+- To make it feel like an app, tap Safari's **Share → Add to Home Screen**.
+
+### Things to know about the free plan
+- When nobody has used it for 15 minutes, Render puts the server to sleep. The first person to open it afterwards waits about a minute while it wakes up. While a game is open, the phones keep it awake automatically.
+- Tables live in the server's memory. If the server restarts (after you update the code, when it wakes from sleep, or occasionally because Render restarts free servers), open tables are closed and you start a fresh one. Hands are short, so this rarely matters.
+- For an always-on server with no wake-up wait, switch the service to Render's paid **Starter** plan (about $7/month).
+
+### Updating
+Edit or upload changed files on GitHub. Render redeploys automatically within a minute or two.
+
+---
+
+## Run it on your own computer
+
+You need Node.js 18 or newer (https://nodejs.org). No other packages are needed.
+
+```bash
+npm start          # then open http://localhost:3000
+npm test           # rules tests + 15,000 simulated hands
+```
+
+To try it with your phone on the same Wi-Fi, open `http://<your-computer's-IP>:3000` on the phone.
+
+## How it fits together
+
+| File | What it does |
+|---|---|
+| `game.js` | The poker engine: deck, betting rules, side pots, hand ranking, and the per-player view that hides other players' cards. |
+| `server.js` | Web server with no dependencies. Serves the page, handles join/create/actions (`POST /api/...`) and pushes live table updates to each phone over Server-Sent Events (`/api/stream`). |
+| `public/index.html` | The whole iPhone-friendly front end: lobby, table, action buttons, raise slider and menu. |
+| `test/engine.test.js` | Rule tests plus a fuzz test that plays thousands of random hands and checks no chips are created or lost. |
+| `render.yaml` | Optional Render config (Render can also be set up by hand as above). |
+
+### Ideas for next steps
+- Save tables to a database so they survive restarts.
+- Chat or emoji reactions at the table.
+- Sound and a "your turn" notification.
+- Pre-action buttons (check/fold, call any).
+- A native iPhone wrapper (e.g. Capacitor) if you ever want it in the App Store.

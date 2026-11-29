@@ -1,0 +1,189 @@
+'use strict';
+// Run with: node test/engine.test.js
+const assert = require('assert');
+const { Table, bestHand, compareRanks } = require('../game');
+
+let passed = 0;
+function test(name, fn) { fn(); passed++; console.log('ok -', name); }
+
+const H = cards => bestHand(cards.split(' '));
+
+test('hand names', () => {
+  assert.strictEqual(H('Ah Kh Qh Jh Th 2c 3d').name, 'Royal flush');
+  assert.strictEqual(H('5h 4h 3h 2h Ah Kc Kd').name, 'Straight flush, Five high');
+  assert.strictEqual(H('9c 9d 9h 9s 2c 3d 4h').name, 'Four Nines');
+  assert.strictEqual(H('Kc Kd Kh 2s 2c 3d 4h').name, 'Full house, Kings full of Twos');
+  assert.strictEqual(H('Ac 9c 7c 4c 2c Kd Qh').name, 'Flush, Ace high');
+  assert.strictEqual(H('Ac 2d 3h 4s 5c Kd Kh').name, 'Straight, Five high');
+  assert.strictEqual(H('Tc Jd Qh Ks Ac 2d 2h').name, 'Straight, Ace high');
+  assert.strictEqual(H('7c 7d 7h As Kc 2d 3h').name, 'Three Sevens');
+  assert.strictEqual(H('Jc Jd 4h 4s Ac 2d 3h').name, 'Two pair, Jacks and Fours');
+  assert.strictEqual(H('Qc Qd 9h 7s 5c 3d 2h').name, 'Pair of Queens');
+  assert.strictEqual(H('Ac Jd 9h 7s 5c 3d 2h').name, 'Ace high');
+});
+
+test('hand comparisons and kickers', () => {
+  const c = (a, b) => Math.sign(compareRanks(H(a).rank, H(b).rank));
+  assert.strictEqual(c('Ac Ad Kh 7s 5c 3d 2h', 'As Ah Qh 7s 5c 3d 2h'), 1);  // kicker
+  assert.strictEqual(c('Ac Ad Kh Ks 5c 3d 2h', 'As Ah Kc Kd 4c 3d 2h'), 1);  // 5th card
+  assert.strictEqual(c('6c 2d 3h 4s 5c Kd Kh', 'Ac 2d 3h 4s 5c Kd Kh'), 1);  // 6-high beats wheel
+  assert.strictEqual(c('Ac Kc 2h 3s 9d 9h 9s', 'Ad Kd 2c 3c 9d 9h 9s'), 0);  // split
+  assert.strictEqual(c('2c 2d 2h 3s 3c Ad Kh', 'Ac Ad Ah Ks Qc 3d 2h'), 1);  // boat > trips
+});
+
+function makeTable(stacks, sb = 1, bb = 2) {
+  const t = new Table({ id: 'TEST', smallBlind: sb, bigBlind: bb, buyIn: 100 });
+  const ps = stacks.map((s, i) => { const p = t.addPlayer('P' + i, 'tok' + i); p.stack = s; p.bought = s; return p; });
+  return { t, ps };
+}
+const chips = t => t.players.reduce((s, p) => s + p.stack, 0) + (t.handActive() ? t.potTotal() : 0);
+
+test('blinds and action order, 3 players', () => {
+  const { t, ps } = makeTable([100, 100, 100]);
+  t.startHand();
+  const h = t.hand;
+  // Dealer is seat 0, SB seat 1, BB seat 2, first to act is the dealer.
+  assert.strictEqual(h.dealerId, ps[0].id);
+  assert.strictEqual(h.ps[ps[1].id].bet, 1);
+  assert.strictEqual(h.ps[ps[2].id].bet, 2);
+  assert.strictEqual(h.toAct, ps[0].id);
+  t.act(ps[0].id, 'call');
+  t.act(ps[1].id, 'call');
+  assert.strictEqual(h.toAct, ps[2].id); // big blind gets the option
+  t.act(ps[2].id, 'check');
+  assert.strictEqual(h.street, 'flop');
+  assert.strictEqual(h.board.length, 3);
+  assert.strictEqual(h.toAct, ps[1].id); // SB acts first post-flop
+});
+
+test('heads-up: dealer posts SB and acts first preflop, last postflop', () => {
+  const { t, ps } = makeTable([100, 100]);
+  t.startHand();
+  const h = t.hand;
+  assert.strictEqual(h.dealerId, ps[0].id);
+  assert.strictEqual(h.ps[ps[0].id].bet, 1);
+  assert.strictEqual(h.toAct, ps[0].id);
+  t.act(ps[0].id, 'call');
+  t.act(ps[1].id, 'check');
+  assert.strictEqual(h.street, 'flop');
+  assert.strictEqual(h.toAct, ps[1].id);
+});
+
+test('min-raise rules', () => {
+  const { t, ps } = makeTable([100, 100, 100]);
+  t.startHand();
+  assert.throws(() => t.act(ps[0].id, 'raise', 3), /Minimum is 4/);
+  t.act(ps[0].id, 'raise', 10);              // raise of 8
+  const legal = t.legalActions(ps[1].id);
+  assert.strictEqual(legal.minRaiseTo, 18);  // must raise by at least 8 more
+  assert.strictEqual(legal.toCall, 9);
+});
+
+test('fold to a raise wins uncontested and returns uncalled bet', () => {
+  const { t, ps } = makeTable([100, 100, 100]);
+  t.startHand();
+  t.act(ps[0].id, 'raise', 20);
+  t.act(ps[1].id, 'fold');
+  t.act(ps[2].id, 'fold');
+  assert.strictEqual(t.hand.street, 'done');
+  assert.strictEqual(ps[0].stack, 103);
+  assert.strictEqual(chips(t), 300);
+});
+
+test('side pots with three all-ins', () => {
+  // P0 has 20, P1 has 50, P2 has 100. All go all-in preflop.
+  const { t, ps } = makeTable([20, 50, 100]);
+  t.startHand();
+  const h = t.hand;
+  // Rig the cards: P0 best, P1 second, P2 worst.
+  h.ps[ps[0].id].cards = ['Ah', 'Ad'];
+  h.ps[ps[1].id].cards = ['Kh', 'Kd'];
+  h.ps[ps[2].id].cards = ['7c', '2d'];
+  h.deck = h.deck.filter(c => !['Ah', 'Ad', 'Kh', 'Kd', '7c', '2d', 'As', 'Ks', 'Ac', 'Kc'].includes(c));
+  h.deck.push('3s', '9c', '8h', 'Jd', 'Qs', '4c', '5d', '6h', 'Td'); // burns + board from the end
+  t.act(ps[0].id, 'allin');
+  t.act(ps[1].id, 'allin');
+  t.act(ps[2].id, 'call');
+  assert.strictEqual(h.street, 'done');
+  const r = h.results;
+  assert.strictEqual(r.pots.length, 2);
+  assert.strictEqual(r.pots[0].amount, 60);  // 20 x 3
+  assert.strictEqual(r.pots[1].amount, 60);  // 30 x 2
+  assert.strictEqual(ps[0].stack, 60);
+  assert.strictEqual(ps[1].stack, 60);
+  assert.strictEqual(ps[2].stack, 50);       // uncalled 50 returned
+  assert.strictEqual(chips(t), 170);
+});
+
+test('view never leaks other players cards', () => {
+  const { t, ps } = makeTable([100, 100, 100]);
+  t.startHand();
+  const v = t.view(ps[0].id);
+  for (const s of v.seats) {
+    if (s.id === ps[0].id) assert.notDeepStrictEqual(s.cards, ['??', '??']);
+    else assert.deepStrictEqual(s.cards, ['??', '??']);
+  }
+  const json = JSON.stringify(v);
+  for (const p of ps.slice(1)) for (const c of t.hand.ps[p.id].cards) {
+    assert.ok(!json.includes(`"${c}"`) || t.hand.ps[ps[0].id].cards.includes(c), 'leaked ' + c);
+  }
+  assert.ok(!json.includes('deck'));
+});
+
+test('player leaving mid-hand folds them', () => {
+  const { t, ps } = makeTable([100, 100, 100]);
+  t.startHand();
+  t.removePlayer(ps[2].id); // BB leaves while it's P0's turn
+  t.act(ps[0].id, 'call');
+  t.act(ps[1].id, 'fold');
+  assert.strictEqual(t.hand.street, 'done');
+  assert.strictEqual(t.players.length, 2);
+});
+
+test('turn timer: checks if free, otherwise folds, then sits player out', () => {
+  const { t, ps } = makeTable([100, 100, 100]);
+  t.startHand();
+  t.hand.deadline = Date.now() - 1;
+  assert.ok(t.timeout());
+  assert.ok(t.hand.ps[ps[0].id].folded);
+  assert.ok(ps[0].sittingOut);
+  t.act(ps[1].id, 'call');
+  t.hand.deadline = Date.now() - 1;
+  t.timeout(); // BB could check for free
+  assert.ok(!t.hand.ps[ps[2].id].folded);
+  assert.strictEqual(t.hand.street, 'flop');
+});
+
+test('fuzz: thousands of random hands keep chips conserved', () => {
+  let hands = 0, sidePots = 0;
+  for (let game = 0; game < 400; game++) {
+    const n = 2 + Math.floor(Math.random() * 8);
+    const { t } = makeTable(Array.from({ length: n }, () => 20 + Math.floor(Math.random() * 300)), 1, 2);
+    let total = chips(t);
+    for (let k = 0; k < 50 && t.canStartHand(); k++) {
+      t.startHand(); hands++;
+      let guard = 0;
+      while (t.handActive()) {
+        assert.ok(guard++ < 500, 'hand did not finish');
+        const id = t.hand.toAct;
+        const L = t.legalActions(id);
+        const r = Math.random();
+        if (r < 0.15) t.act(id, 'fold');
+        else if (r < 0.6) t.act(id, L.canCheck ? 'check' : 'call');
+        else if (r < 0.9 && L.canRaise) t.act(id, 'raise', L.minRaiseTo + Math.floor(Math.random() * (L.maxRaiseTo - L.minRaiseTo + 1)));
+        else if (L.canRaise) t.act(id, 'allin');
+        else t.act(id, L.canCheck ? 'check' : 'call');
+        assert.strictEqual(chips(t), total, 'chips changed mid-hand');
+      }
+      assert.strictEqual(chips(t), total, 'chips changed after hand');
+      assert.ok(t.players.every(p => p.stack >= 0 && Number.isInteger(p.stack)));
+      if (Object.keys(t.hand.results.shown).length > 1) assert.strictEqual(t.hand.board.length, 5);
+      if (t.hand.results.pots.length > 1) sidePots++;
+      for (const p of t.players) if (p.stack === 0 && Math.random() < 0.5) t.rebuy(p.id);
+      total = chips(t); // rebuys add chips on purpose
+    }
+  }
+  console.log(`   simulated ${hands} hands (${sidePots} with side pots)`);
+});
+
+console.log(`\n${passed} tests passed`);
