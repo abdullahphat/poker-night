@@ -174,20 +174,21 @@ function money(p) {
 // Rough length of each client animation (ms). The server adds these to turn
 // timers and the between-hands pause so nobody is rushed while animations play.
 const ANIM = { start: 650, blind: 580, dealBase: 800, dealCard: 170, fold: 550, check: 500, chips: 720,
-  collect: 850, flop: 2300, street: 1300, runoutPause: 800, reveal: 900, refund: 650, win: 1800, showdown: 3600, show: 1100, rabbit: 2200 };
+  collect: 850, flop: 2300, street: 1300, runoutPause: 800, reveal: 900, refund: 650, win: 1800, showdown: 3600, show: 1100, rabbit: 2200, bounty: 2600, peel: 7500 };
 
 // End-of-hand emotes (key -> emoji). One per player per hand.
 const EMOTES = { confused: '😕', angry: '😡', laughing: '😂', freezing: '🥶', fire: '🔥', exploding: '🤯', fighting: '🥊',
   middlefinger: '🖕', vomit: '🤮', shock: '😲', thinking: '🤔' };
 
 class Table {
-  constructor({ id, smallBlind, bigBlind, buyIn, turnSeconds = 30, showEquity = true }) {
+  constructor({ id, smallBlind, bigBlind, buyIn, turnSeconds = 30, showEquity = true, sevenTwo = false }) {
     this.id = id;
     this.sb = smallBlind;
     this.bb = bigBlind;
     this.buyIn = buyIn;
     this.turnSeconds = turnSeconds;
     this.showEquity = showEquity;
+    this.sevenTwo = !!sevenTwo;     // 7-2 game: winning a hand with 7-2 collects a 4 BB bounty from everyone dealt in
     this.players = [];      // seated players
     this.hand = null;       // current hand, null between hands
     this.dealerSeat = -1;
@@ -303,7 +304,7 @@ class Table {
     h.rabbit = cards;
     this.addLog(`${p.name} looked at the rest of the board: ${cards.join(' ')}`);
     this.animMs = 0;
-    this.emit('rabbit', { cards, by: id }, 450 + cards.length * 760);   // ~0.75 s per card dealt and turned over
+    this.emit('rabbit', { cards, by: id }, 300 + cards.length * 340);   // quick: ~1/3 s per card
   }
 
   say(id, text) {
@@ -570,9 +571,11 @@ class Table {
     else if (h.street === 'flop') { deal(1); h.street = 'turn'; }
     else if (h.street === 'turn') { deal(1); h.street = 'river'; }
     this.addLog(`${h.street[0].toUpperCase() + h.street.slice(1)}: ${h.board.join(' ')}`);
-    this.emit('board', { street: h.street, cards: [...h.board], runout: !!h.allInRunout,
+    const peel = !!h.allInRunout && h.street === 'river';
+    this.emit('board', { street: h.street, cards: [...h.board], runout: !!h.allInRunout, peel,
       equity: this.showEquity && h.allInRunout && h.liveCards ? equity(h.liveCards, h.board) : null },
-      (h.street === 'flop' ? ANIM.flop : ANIM.street) + (h.allInRunout ? ANIM.runoutPause : 0));
+      (h.street === 'flop' ? ANIM.flop : ANIM.street) + (h.allInRunout ? ANIM.runoutPause : 0) + (peel ? ANIM.peel : 0));
+    if (peel) { h.peelPending = true; h.peeled = new Set(); h.animAtPeel = this.animMs; }
 
     const canAct = h.order.filter(id => !h.ps[id].folded && !h.ps[id].allIn);
     if (canAct.length <= 1) {
@@ -585,6 +588,45 @@ class Table {
     }
     h.needsToAct = new Set(canAct);
     this.advanceFrom(0);
+  }
+
+  // 7-2 game: a winner holding seven-deuce (suited or not) turns it face up and every other player dealt in
+  // pays them 4 big blinds (or whatever they have left).
+  payBounties(results) {
+    const h = this.hand;
+    for (const w of results.winners) {
+      const cards = h.ps[w.id].cards;
+      const ranks = cards.map(c => c[0]).sort().join('');
+      if (ranks !== '27') continue;
+      const winner = this.player(w.id);
+      if (!winner) continue;
+      const payments = [];
+      for (const id of h.order) {
+        if (id === w.id) continue;
+        const p = this.player(id);
+        if (!p) continue;
+        const amt = Math.min(this.bb * 4, p.stack);
+        if (amt <= 0) continue;
+        p.stack -= amt; winner.stack += amt;
+        payments.push({ id, amount: amt, stack: p.stack });
+      }
+      h.shownAfter = h.shownAfter || {};
+      h.shownAfter[w.id] = cards;
+      const total = payments.reduce((a, x) => a + x.amount, 0);
+      this.addLog(`${winner.name} wins with 7-2: bounty ${money(total)}`);
+      this.emit('bounty', { id: w.id, cards, payments, stack: winner.stack, total }, ANIM.bounty);
+    }
+  }
+
+  // A player has peeled the river. Returns true when everyone still in the hand (and online) has.
+  peeled(id) {
+    const h = this.hand;
+    if (!h || !h.peelPending || !h.ps[id]) return false;
+    h.peeled.add(id);
+    const waiting = h.order.filter(x => !h.ps[x].folded && this.player(x) && this.player(x).connected > 0 && !h.peeled.has(x));
+    if (waiting.length) return false;
+    h.peelPending = false;
+    return true;
   }
 
   revealLive() {
@@ -684,6 +726,8 @@ class Table {
     const stacks = {};
     for (const w of results.winners) stacks[w.id] = this.player(w.id).stack;
     this.emit('win', { no: h.no, result: results, stacks }, showdown ? ANIM.showdown : ANIM.win);
+    if (this.sevenTwo) this.payBounties(results);
+    if (h.peelPending) h.afterPeelMs = this.animMs - h.animAtPeel + 700;
     h.street = 'done';
     h.results = results;
     this.lastResult = results;
@@ -719,7 +763,7 @@ class Table {
     if (h && h.ps[forId] && h.board.length >= 3) myHand = bestHand([...h.ps[forId].cards, ...h.board]).name;
     return {
       table: { id: this.id, sb: this.sb, bb: this.bb, buyIn: this.buyIn, started: this.started,
-        handNo: this.handNo, turnSeconds: this.turnSeconds, maxSeats: MAX_SEATS },
+        handNo: this.handNo, turnSeconds: this.turnSeconds, maxSeats: MAX_SEATS, sevenTwo: this.sevenTwo },
       you: me ? { id: me.id, seat: me.seat, isHost: me.isHost, stack: me.stack, sittingOut: me.sittingOut, straddle: !!me.straddle,
         inHand: !!(h && h.ps[forId] && this.handActive()) } : null,
       seats,

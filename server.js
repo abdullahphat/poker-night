@@ -121,7 +121,7 @@ const api = {
     const buyIn = int(body.buyIn, 'Buy-in', bb * 10, bb * 1000, money);
     const turnSeconds = int(body.turnSeconds || 30, 'Turn timer', 10, 120);
     const id = code();
-    const table = new Table({ id, smallBlind: sb, bigBlind: bb, buyIn, turnSeconds });
+    const table = new Table({ id, smallBlind: sb, bigBlind: bb, buyIn, turnSeconds, sevenTwo: !!body.sevenTwo });
     const entry = { table, clients: new Set(), lastActive: Date.now(), nextHandTimer: null };
     tables.set(id, entry);
     const token = crypto.randomBytes(16).toString('hex');
@@ -144,7 +144,7 @@ const api = {
   async info(body) {
     const entry = getEntry(body.tableId);
     const t = entry.table;
-    return { tableId: t.id, sb: t.sb, bb: t.bb, buyIn: t.buyIn, players: t.players.length, full: t.players.length >= 9 };
+    return { tableId: t.id, sb: t.sb, bb: t.bb, buyIn: t.buyIn, players: t.players.length, full: t.players.length >= 9, sevenTwo: t.sevenTwo };
   },
 
   async whoami(body) {
@@ -177,6 +177,12 @@ const api = {
         if (entry.nextHandTimer) startNextHandIn(entry, Math.max(entry.nextHandAt - Date.now(), t.animMs + 1500));
         break;
       case 'say': t.say(p.id, body.text); break;
+      case 'peeled':
+        // everyone still in the hand has turned the river over: no need to wait out the peel time limit
+        if (t.peeled(p.id) && entry.nextHandTimer && t.hand.afterPeelMs != null) {
+          startNextHandIn(entry, Math.min(entry.nextHandAt - Date.now(), t.hand.afterPeelMs + HAND_PAUSE_MS));
+        }
+        return { ok: true };
       default: throw new Error('Unknown action');
     }
     broadcast(entry);

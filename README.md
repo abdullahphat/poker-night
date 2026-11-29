@@ -35,10 +35,17 @@ No-limit Texas Hold'em for you and your friends, played online in the browser an
   - **Privacy:** this only ever shows on your own phone, so nobody can tell what you hold.
 - **Straddle:** a toggle in the bottom bar (and in the menu), for tables of 3+ players. When it's on and you're next after the big blind, you post 2 BB before the cards. Action starts with the player after you, you act last pre-flop, and the minimum raise is to twice the straddle. It stays on until you turn it off.
 - **Sit out:** a one-tap toggle in the bottom bar (also in the menu). You sit out from the next hand; tap "I'm back" to be dealt in again.
- when players are all-in and the hands are turned face up, each player's chance of winning shows by their cards. It updates as the flop, turn and river land; the leader is in green.
-- **See the rest of the board:** if a hand ends before the river, anyone can tap the board to see what the remaining cards would have been. These are the real next cards from the deck, shown dashed.
+- **Peel the river:** when players are all-in, the river arrives as a big face-down card over the table.
+  - **How it works:** drag its corner to bend it up and sneak a look (the big pip shows first). Pull far enough and it flips; let go early and it springs back.
+  - **If nobody peels:** it peels itself after 6 s. Players not in the hand watch it peel.
+  - **Next hand:** starts as soon as everyone in the hand has peeled.
+- **7-2 game:** pick "7-2 game" when you create a table.
+  - **Bounty:** win a hand with 7-2 (suited or not) and your cards are turned face up automatically. Every other player dealt in pays you 4 big blinds (or whatever they have left), with a "7-2 bounty!" banner and their chips sliding to you.
+  - **Shine:** at a 7-2 table, being dealt 7-2 gets the premium-hand shine.
+- **All-in equity:** when players are all-in and the hands are turned face up, each player's chance of winning shows by their cards. It updates as the flop, turn and river land; the leader is in green.
+- **See the rest of the board:** if a hand ends before the river, anyone can tap the board to quickly see what the remaining cards would have been. These are the real next cards from the deck, shown dashed.
 - **Chat:** tap the speech-bubble button to type messages. Each message pops up above the sender's seat, and unread messages show a red badge. Emoji suggestions sit under the text box, ranked by what you type (e.g. "lol" → 😂, "wtf" → 😲, "hmm" → 🤔).
- when a hand ends, anyone whose cards weren't shown can tap Show cards. Their cards flip face up for everyone and the table flashes.
+- **Show cards:** when a hand ends, anyone whose cards weren't shown can tap Show cards. Their cards flip face up for everyone and the table flashes.
 - **Emotes:** at the end of each hand you get 3 emotes that fit how it went. There are 11 in total: 😕 confused, 😡 angry, 😂 laughing, 🥶 freezing, 🔥 on fire, 🤯 head exploding, 🥊 fighting, 🖕 middle finger, 🤮 vomit, 😲 shock and 🤔 thinking. Each pops up animated above your seat, one per hand.
 - **Board size:** the board grows as large as the table allows.
 - Turn timer (a player who times out is checked or folded and sat out). Players reconnect after a refresh or phone lock. Also sitting out.

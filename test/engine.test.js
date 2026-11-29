@@ -281,11 +281,49 @@ test('no straddle heads-up', () => {
   assert.strictEqual(t.hand.currentBet, 2);
 });
 
+test('7-2 game: winning with seven-deuce collects 4 BB from everyone dealt in', () => {
+  const { t, ps } = makeTable([100, 100, 100], 1, 2, { sevenTwo: true });
+  t.startHand();
+  const h = t.hand;
+  h.ps[ps[1].id].cards = ['7c', '2d'];                    // SB holds 7-2
+  t.act(ps[0].id, 'fold');
+  t.act(ps[1].id, 'raise', 10);
+  t.act(ps[2].id, 'fold');                                 // SB wins uncontested
+  const b = t.events.find(e => e.t === 'bounty');
+  assert.ok(b, 'bounty paid');
+  assert.strictEqual(b.total, 16);                         // 2 players x 4 BB
+  assert.strictEqual(ps[0].stack, 100 - 8);
+  assert.strictEqual(ps[2].stack, 100 - 2 - 8);
+  assert.strictEqual(ps[1].stack, 100 + 2 + 16);
+  assert.deepStrictEqual(t.view(ps[0].id).seats.find(x => x.id === ps[1].id).cards, ['7c', '2d']);   // shown to all
+  assert.strictEqual(ps.reduce((a, p) => a + p.stack, 0), 300);
+});
+
+test('no bounty without the 7-2 option', () => {
+  const { t, ps } = makeTable([100, 100, 100]);
+  t.startHand();
+  t.hand.ps[ps[1].id].cards = ['7c', '2d'];
+  t.act(ps[0].id, 'fold'); t.act(ps[1].id, 'raise', 10); t.act(ps[2].id, 'fold');
+  assert.ok(!t.events.some(e => e.t === 'bounty'));
+});
+
+test('all-in run-out: the river is peeled and the server knows when everyone has', () => {
+  const { t, ps } = makeTable([100, 100]);
+  ps.forEach(p => { p.connected = 1; });
+  t.startHand();
+  t.act(ps[0].id, 'allin'); t.act(ps[1].id, 'call');
+  const river = t.events.filter(e => e.t === 'board').at(-1);
+  assert.ok(river.peel && river.street === 'river');
+  assert.strictEqual(t.peeled(ps[0].id), false);
+  assert.strictEqual(t.peeled(ps[1].id), true);
+  assert.ok(t.hand.afterPeelMs > 0);
+});
+
 test('fuzz: thousands of random hands keep chips conserved', () => {
   let hands = 0, sidePots = 0;
   for (let game = 0; game < 400; game++) {
     const n = 2 + Math.floor(Math.random() * 8);
-    const { t } = makeTable(Array.from({ length: n }, () => 20 + Math.floor(Math.random() * 300)), 1, 2, { showEquity: false });
+    const { t } = makeTable(Array.from({ length: n }, () => 20 + Math.floor(Math.random() * 300)), 1, 2, { showEquity: false, sevenTwo: Math.random() < 0.5 });
     let total = chips(t);
     for (let k = 0; k < 50 && t.canStartHand(); k++) {
       for (const p of t.players) p.straddle = Math.random() < 0.3;
