@@ -162,6 +162,7 @@ const api = {
         t.act(p.id, body.type, body.amount);
         break;
       case 'sitout': t.setSittingOut(p.id, true); break;
+      case 'straddle': t.setStraddle(p.id, !!body.on); break;
       case 'sitin': t.setSittingOut(p.id, false); break;
       case 'rebuy': t.rebuy(p.id); break;
       case 'leave': t.removePlayer(p.id); break;
@@ -171,6 +172,11 @@ const api = {
         if (entry.nextHandTimer) startNextHandIn(entry, Math.max(entry.nextHandAt - Date.now(), t.animMs + 1200));
         break;
       case 'emote': t.emote(p.id, String(body.emote || '')); break;
+      case 'rabbit':
+        t.rabbit(p.id);
+        if (entry.nextHandTimer) startNextHandIn(entry, Math.max(entry.nextHandAt - Date.now(), t.animMs + 1500));
+        break;
+      case 'say': t.say(p.id, body.text); break;
       default: throw new Error('Unknown action');
     }
     broadcast(entry);

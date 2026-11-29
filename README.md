@@ -19,7 +19,7 @@ No-limit Texas Hold'em for you and your friends, played online in the browser an
   - A quiet recorded double knock plays for a check.
   - The flop, turn and river use a recorded card-draw sound (three takes, so it varies).
   - Each hole card dealt uses a short version of the fold swish.
-  - When someone goes all-in, a few seconds of music swell in and slowly fade. The music fades out quickly as soon as an opponent acts. It also stops at the next hand, at the win, when you mute and when you leave the page.
+  - When someone goes all-in, a few seconds of music ease in softly (at half volume) and slowly fade. The music fades out quickly as soon as an opponent acts. It also stops at the next hand, at the win, when you mute and when you leave the page.
   - Folding, the winner flourish and the your-turn chime are generated in the browser.
   - Every sound is mixed soft and at the same loudness as the chips, never louder.
   - The recordings are in `public/sounds/`.
@@ -28,8 +28,18 @@ No-limit Texas Hold'em for you and your friends, played online in the browser an
 - **Winner animation:** the winning five cards lift one by one with a gold glow, the rest dim, and a WINNER banner shows the hand and amount.
 - **Results table:** tap the small chart button for live buy-ins, stacks and win/loss for every player, including anyone who has left.
 - **Rebuy:** adds 100 big blinds any time you're not playing a hand.
-- **Show cards:** when a hand ends, anyone whose cards weren't shown can tap Show cards. Their cards flip face up for everyone and the table flashes.
-- **Emotes:** at the end of each hand you get 3 emotes that fit how it went. There are 7 in total: 😕 confused, 😡 angry, 😂 laughing, 🥶 freezing, 🔥 on fire, 🤯 head exploding and 🥊 fighting. Each pops up animated above your seat, one per hand.
+- **Shine:**
+  - **Premium hand:** if you're dealt TT or better, or AQ/AK, your two cards glow with a light sweep, sparkles and a "Premium hand" tag.
+  - **The nuts:** when the flop, turn or river gives you the best possible hand (and your cards are part of it), the five cards that make it shine with "The nuts".
+  - **Sound:** both come with a quiet shimmer (under 3 s, fading out).
+  - **Privacy:** this only ever shows on your own phone, so nobody can tell what you hold.
+- **Straddle:** a toggle in the bottom bar (and in the menu), for tables of 3+ players. When it's on and you're next after the big blind, you post 2 BB before the cards. Action starts with the player after you, you act last pre-flop, and the minimum raise is to twice the straddle. It stays on until you turn it off.
+- **Sit out:** a one-tap toggle in the bottom bar (also in the menu). You sit out from the next hand; tap "I'm back" to be dealt in again.
+ when players are all-in and the hands are turned face up, each player's chance of winning shows by their cards. It updates as the flop, turn and river land; the leader is in green.
+- **See the rest of the board:** if a hand ends before the river, anyone can tap the board to see what the remaining cards would have been. These are the real next cards from the deck, shown dashed.
+- **Chat:** tap the speech-bubble button to type messages. Each message pops up above the sender's seat, and unread messages show a red badge. Emoji suggestions sit under the text box, ranked by what you type (e.g. "lol" → 😂, "wtf" → 😲, "hmm" → 🤔).
+ when a hand ends, anyone whose cards weren't shown can tap Show cards. Their cards flip face up for everyone and the table flashes.
+- **Emotes:** at the end of each hand you get 3 emotes that fit how it went. There are 11 in total: 😕 confused, 😡 angry, 😂 laughing, 🥶 freezing, 🔥 on fire, 🤯 head exploding, 🥊 fighting, 🖕 middle finger, 🤮 vomit, 😲 shock and 🤔 thinking. Each pops up animated above your seat, one per hand.
 - **Board size:** the board grows as large as the table allows.
 - Turn timer (a player who times out is checked or folded and sat out). Players reconnect after a refresh or phone lock. Also sitting out.
 - Add it to the iPhone home screen and it opens full-screen like an app.

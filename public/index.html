@@ -246,6 +246,84 @@
   .sheet h3 { margin: 16px 0 8px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
   .menu-btn { display: block; width: 100%; text-align: left; padding: 14px; border-radius: 12px; background: #183327; margin-bottom: 8px; font-weight: 600; font-size: 16px; }
   .menu-btn.danger { color: #ff9b91; }
+  /* waiting-bar toggles */
+  .toggles { display: flex; gap: 8px; flex: none; }
+  .tgl { display: flex; align-items: center; gap: 7px; padding: 10px 12px; border-radius: 12px; background: #183327; font-weight: 700; font-size: 14px;
+    border: 1px solid rgba(255,255,255,.1); color: var(--muted); }
+  .tgl i { width: 26px; height: 15px; border-radius: 8px; background: #2a3d34; position: relative; flex: none; transition: background .15s; }
+  .tgl i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 11px; height: 11px; border-radius: 50%; background: #9fb1a7; transition: transform .15s, background .15s; }
+  .tgl.on { color: var(--text); border-color: rgba(240,199,94,.5); }
+  .tgl.on i { background: var(--gold-dark); }
+  .tgl.on i::after { transform: translateX(11px); background: #fff3c4; }
+  .status.row > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 360px) { .tgl { padding: 9px 8px; font-size: 13px; gap: 5px; } .tgl i { width: 22px; } .tgl.on i::after { transform: translateX(7px); } }
+  /* shine (premium hand / the nuts) */
+  .shine-fx { position: absolute; pointer-events: none; z-index: 18; overflow: hidden;
+    animation: shine-glow 2.6s ease-out var(--sd, 0ms) both; }
+  .shine-fx::before { content: ''; position: absolute; inset: -20%; background: linear-gradient(115deg, transparent 38%, rgba(255,255,255,.85) 50%, transparent 62%);
+    transform: translateX(-120%); animation: shine-sweep 1.1s ease-in-out calc(var(--sd, 0ms) + .15s) 2 both; }
+  @keyframes shine-glow {
+    0% { box-shadow: 0 0 0 0 rgba(255,215,110,0); }
+    15% { box-shadow: 0 0 0 2.5px #ffd76e, 0 0 26px 6px rgba(255,205,90,.75); }
+    70% { box-shadow: 0 0 0 2px #ffd76e, 0 0 18px 3px rgba(255,205,90,.55); }
+    100% { box-shadow: 0 0 0 0 rgba(255,215,110,0); }
+  }
+  @keyframes shine-sweep { to { transform: translateX(120%); } }
+  .sparkle { position: absolute; z-index: 19; pointer-events: none; color: #fff3c4; text-shadow: 0 0 8px #ffd76e, 0 0 14px #ffbf3a;
+    transform: translate(-50%, -50%) scale(0); animation: twinkle 1.1s ease-in-out both; }
+  @keyframes twinkle { 0% { transform: translate(-50%, -50%) scale(0) rotate(0); opacity: 0; } 40% { transform: translate(-50%, -50%) scale(1.2) rotate(90deg); opacity: 1; }
+    100% { transform: translate(-50%, -50%) scale(0) rotate(180deg); opacity: 0; } }
+  .shine-label { position: absolute; z-index: 20; transform: translate(-50%, -100%); pointer-events: none; white-space: nowrap;
+    font-size: 12px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; color: #1b1305; padding: 2px 10px; border-radius: 999px;
+    background: linear-gradient(90deg, #f6d77c, #fff3c4, #e8b84a); box-shadow: 0 0 14px rgba(255,205,90,.6); animation: label-life 2.6s ease-out both; }
+  @keyframes label-life { 0% { opacity: 0; transform: translate(-50%, -60%) scale(.6); } 12% { opacity: 1; transform: translate(-50%, -100%) scale(1.08); }
+    18% { transform: translate(-50%, -100%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -130%); } }
+  /* chat */
+  .chat-btn { position: relative; }
+  .badge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--red);
+    color: #fff; font-size: 11px; font-weight: 800; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--bg); }
+  .chat-sheet { display: flex; flex-direction: column; height: min(70vh, 560px); max-height: none; padding-bottom: calc(10px + var(--safe-b)); }
+  .chat-log { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 4px 2px 8px; -webkit-overflow-scrolling: touch;
+    -webkit-user-select: text; user-select: text; }
+  .msg { max-width: 82%; align-self: flex-start; background: #1d3a2e; padding: 7px 11px; border-radius: 14px 14px 14px 4px; font-size: 15px; line-height: 1.3; word-wrap: break-word; }
+  .msg.mine { align-self: flex-end; background: #2c5a42; border-radius: 14px 14px 4px 14px; }
+  .msg .who { display: block; font-size: 11.5px; font-weight: 800; color: var(--gold); margin-bottom: 1px; }
+  .msg.emo .txt { font-size: 30px; line-height: 1.1; }
+  .chat-empty { color: var(--muted); text-align: center; margin-top: 30px; font-size: 14px; }
+  .emoji-row { display: flex; gap: 6px; overflow-x: auto; padding: 6px 0 8px; scrollbar-width: none; }
+  .emoji-row::-webkit-scrollbar { display: none; }
+  .emoji-row button { flex: none; width: 44px; height: 44px; border-radius: 12px; background: #183327; font-size: 24px; line-height: 1; border: 1.5px solid transparent; }
+  .emoji-row button.hit { border-color: var(--gold); background: #2c4a32; }
+  .chat-input { display: flex; gap: 8px; }
+  .chat-input .input { flex: 1; padding: 12px 14px; }
+  .send-btn { width: 48px; border-radius: 12px; background: linear-gradient(#f0c75e, var(--gold-dark)); color: #1b1305; display: grid; place-items: center; }
+  .bubble { position: absolute; transform: translate(-50%, -100%); max-width: 200px; background: #f7f4ec; color: #142019; font-size: 13.5px;
+    font-weight: 600; line-height: 1.25; padding: 6px 10px; border-radius: 12px; z-index: 21; box-shadow: 0 6px 16px rgba(0,0,0,.45);
+    animation: bubble-life 4.2s ease-out forwards; word-wrap: break-word; }
+  .bubble::after { content: ''; position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); border: 6px solid transparent; border-bottom: 0; border-top-color: #f7f4ec; }
+  .bubble.big { font-size: 34px; padding: 2px 8px; background: transparent; box-shadow: none; filter: drop-shadow(0 4px 10px rgba(0,0,0,.55)); }
+  .bubble.big::after { display: none; }
+  @keyframes bubble-life { 0% { opacity: 0; transform: translate(-50%, -80%) scale(.6); } 8% { opacity: 1; transform: translate(-50%, -100%) scale(1.05); }
+    12% { transform: translate(-50%, -100%) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -115%); } }
+  @media (max-width: 360px) { .top-actions { gap: 5px; } .top-actions .icon-btn { width: 34px; } }
+  /* all-in equity */
+  .seat .hole { position: relative; }
+  .eqb { position: absolute; left: 50%; top: -15px; transform: translateX(-50%); z-index: 4; font-size: 11.5px; font-weight: 900;
+    padding: 1px 7px; border-radius: 999px; background: #3a2b2b; color: #ffd6d1; box-shadow: 0 2px 6px rgba(0,0,0,.5); white-space: nowrap;
+    font-variant-numeric: tabular-nums; }
+  .eqb.lead { background: #2f7a43; color: #eaffef; }
+  .eqme { margin-top: 3px; display: inline-block; font-size: 13px; font-weight: 900; padding: 2px 9px; border-radius: 999px;
+    background: #3a2b2b; color: #ffd6d1; font-variant-numeric: tabular-nums; }
+  .eqme.lead { background: #2f7a43; color: #eaffef; }
+  /* rabbit hunt */
+  .board { position: relative; }
+  .board.can-rabbit { cursor: pointer; }
+  .board .c.empty.tap { box-shadow: inset 0 0 0 1.5px rgba(240,199,94,.55); animation: tapglow 1.6s ease-in-out infinite; }
+  @keyframes tapglow { 50% { box-shadow: inset 0 0 0 1.5px rgba(240,199,94,.95), 0 0 10px rgba(240,199,94,.35); } }
+  .c.rabbit { filter: saturate(.55) brightness(.92); opacity: .82; outline: 2px dashed rgba(170,210,255,.75); outline-offset: -3px; }
+  .rabbit-tag { position: absolute; left: 50%; top: -20px; transform: translateX(-50%); font-size: 11px; font-weight: 700; white-space: nowrap;
+    color: #cfe3ff; background: rgba(10,25,40,.7); padding: 2px 8px; border-radius: 999px; pointer-events: none; }
+  .rabbit-tag.hint { color: #f6d77c; background: rgba(0,0,0,.45); animation: tapglow 1.6s ease-in-out infinite; }
   /* end-of-hand bar */
   .endbar { display: flex; align-items: center; gap: 10px; min-height: 56px; animation: slideup .2s ease-out; }
   .show-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 10px; border-radius: 14px;
@@ -278,6 +356,14 @@
   .em-fire { animation: em-flicker .25s ease-in-out .25s 7; filter: drop-shadow(0 0 12px rgba(255,140,40,.9)); }
   .em-exploding { animation: em-burst .7s cubic-bezier(.2,1.6,.4,1) .3s 2; }
   .em-fighting { animation: em-punch .3s ease-in .3s 4; }
+  .em-middlefinger { animation: em-jab .22s ease-out .3s 6; }
+  .em-vomit { animation: em-retch .45s ease-in-out .3s 4; filter: drop-shadow(0 0 10px rgba(120,220,90,.8)); }
+  .em-shock { animation: em-jolt .5s cubic-bezier(.2,1.8,.4,1) .3s 2; }
+  .em-thinking { animation: em-ponder 1.2s ease-in-out .3s 2; }
+  @keyframes em-jab { 0%,100% { transform: translateY(0); } 40% { transform: translateY(-10px) scale(1.15); } }
+  @keyframes em-retch { 0%,100% { transform: none; } 40% { transform: translateY(3px) scaleY(.88) scaleX(1.08); } 70% { transform: translateY(-3px) rotate(-6deg); } }
+  @keyframes em-jolt { 0% { transform: scale(1); } 30% { transform: scale(1.45) translateY(-6px); } 100% { transform: scale(1); } }
+  @keyframes em-ponder { 0%,100% { transform: rotate(0); } 50% { transform: rotate(-14deg) translateX(-3px); } }
   @keyframes em-tilt { 0%,100% { transform: rotate(0); } 30% { transform: rotate(-18deg); } 70% { transform: rotate(14deg); } }
   @keyframes em-shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-4px) rotate(-6deg); } 75% { transform: translateX(4px) rotate(6deg); } }
   @keyframes em-bounce { 0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-9px) rotate(8deg); } }
@@ -401,6 +487,10 @@
   <div class="topbar">
     <div class="info"><b id="t-code"></b><br><span id="t-stakes"></span></div>
     <div class="top-actions">
+      <button class="icon-btn chat-btn" id="chat-btn" aria-label="Chat">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.3A8 8 0 1 1 21 12z"/></svg>
+        <span class="badge hidden" id="chat-badge"></span>
+      </button>
       <button class="icon-btn results-btn" id="results-btn" aria-label="Results">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V11M12 20V5M19 20v-7"/></svg>
       </button>
@@ -468,7 +558,7 @@ const Sound = (() => {
   let ctx = null, master = null, noiseBuf = null;
   let on = store.get('poker:sound') !== 'off';
   // Mix: every sound is matched (phone-speaker band, gated loudness) to the chips, never above them.
-  const MIX = { chips: 0.54, check: 0.445, draw: 0.42, drawSoft: 0.376, fold: 0.75, dealOne: 1.217, win: 0.2215, turn: 0.277, allin: 1.32 };
+  const MIX = { chips: 0.54, check: 0.3, draw: 0.37, drawSoft: 0.33, fold: 0.75, dealOne: 1.217, win: 0.165, turn: 0.235, allin: 0.66, shine: 0.3 };   // all-in music at half its old level
   // master gain -> gentle low-pass (takes the edge off every sound) -> soft peak limiter -> speakers.
   // The limiter only catches overlapping peaks; single sounds pass through it almost untouched.
   function build(c) {
@@ -537,7 +627,7 @@ const Sound = (() => {
   // ---- recorded sounds (public/sounds), decoded once and played as short segments ----
   // If a file is missing that sound stays silent (chips, draws, all-in music) or falls back to a soft synthesised knock (check).
   const SAMPLE_FILES = { chips: '/sounds/chips.wav', check: '/sounds/check.wav',
-    draw1: '/sounds/draw1.wav', draw2: '/sounds/draw2.wav', draw3: '/sounds/draw3.wav', allin: '/sounds/allin.mp3' };
+    draw1: '/sounds/draw1.wav', draw2: '/sounds/draw2.wav', draw3: '/sounds/draw3.wav', allin: '/sounds/allin.mp3', shine: '/sounds/shine.mp3' };
   const samples = {};
   function loadSamples(c) {
     for (const [name, url] of Object.entries(SAMPLE_FILES)) {
@@ -566,12 +656,16 @@ const Sound = (() => {
   }
   // ---- all-in music: one instance at a time, faded out (never cut) when it stops ----
   let music = null;   // { src, fade, owner, end }
+  const MUSIC_IN = 0.6;   // the all-in music eases in over 0.6 s instead of hitting at full volume
   function stopMusic(fadeLen = 0.2, at = null) {
     if (!music || !ctx) return;
-    const { src, fade } = music; music = null;
+    const { src, fade, start } = music; music = null;
     const t = at == null ? ctx.currentTime + 0.01 : at;
     try {
-      fade.gain.setValueAtTime(1, t);
+      // fade from wherever the soft start has got to, so stopping early never jumps up first
+      const level = Math.max(0, Math.min(1, (t - start) / MUSIC_IN));
+      fade.gain.cancelScheduledValues(t);
+      fade.gain.setValueAtTime(level, t);
       fade.gain.linearRampToValueAtTime(0, t + fadeLen);
       src.stop(t + fadeLen + 0.03);
     } catch (e) {}
@@ -622,14 +716,18 @@ const Sound = (() => {
       tone(t + 0.13, { freq: 1320, dur: 0.24, gain: MIX.turn * 0.85, attack: 0.014 });
     },
     // all-in: a few seconds of music whose fade is baked into the clip. Replaces any music already playing.
+    // a soft shimmer for a premium starting hand or the nuts (quiet, under 3 s, fades out)
+    shine(t) { sample('shine', t, { gain: MIX.shine }); },
     allin(t, owner = null) {
       if (music) stopMusic(0.2, t - 0.12);   // an earlier all-in's music starts fading with the new chip push
       const b = samples.allin;
       if (!b) return;
       const fade = ctx.createGain();
+      fade.gain.setValueAtTime(0, t);
+      fade.gain.linearRampToValueAtTime(1, t + MUSIC_IN);   // soft start
       fade.connect(master);
       const src = sample('allin', t, { gain: MIX.allin, out: fade });
-      music = { src, fade, owner, end: t + b.duration };
+      music = { src, fade, owner, start: t, end: t + b.duration };
       src.onended = () => { if (music && music.src === src) music = null; };
     },
   };
@@ -710,7 +808,7 @@ function cardHtml(c, cls = '', style = '') {
   if (c === '??') return `<div class="c back ${cls}"></div>`;
   const r = c[0] === 'T' ? '10' : c[0];
   const red = c[1] === 'h' || c[1] === 'd';
-  return `<div class="c ${red ? 'red' : ''} ${cls}"${style ? ` style="${style}"` : ''}><span class="r">${r}</span><span class="s">${SUIT[c[1]]}</span></div>`;
+  return `<div class="c ${red ? 'red' : ''} ${cls}" data-c="${c}"${style ? ` style="${style}"` : ''}><span class="r">${r}</span><span class="s">${SUIT[c[1]]}</span></div>`;
 }
 
 // =====================================================================
@@ -839,6 +937,9 @@ function receive(st) {
   const em = st.emotes || [];
   if (lastEmoteSeq !== null) em.filter(e => e.seq > lastEmoteSeq).forEach(e => setTimeout(() => showEmote(e), 0));
   lastEmoteSeq = em.reduce((m, e) => Math.max(m, e.seq), lastEmoteSeq || 0);
+  const ch = st.chat || [];
+  if (lastChatSeq !== null) { const fresh = ch.filter(m => m.seq > lastChatSeq); if (fresh.length) onNewChat(fresh); }
+  lastChatSeq = ch.reduce((m, x) => Math.max(m, x.seq), lastChatSeq || 0);
   const evs = (st.events || []).filter(e => lastSeq !== null && e.seq > lastSeq);
   const maxSeq = (st.events || []).reduce((m, e) => Math.max(m, e.seq), lastSeq || 0);
   const firstLoad = lastSeq === null;
@@ -880,7 +981,7 @@ function presFromState(st) {
     no: h ? h.no : 0, dealerId: null, inHand: {}, stacks: {}, bets: {}, folded: {}, last: {}, allIn: {},
     holes: {}, reveal: {}, board: h ? h.board.slice() : [], boardShown: h ? h.board.length : 0,
     collected: h ? h.collected || 0 : 0, result: st.result || null, toAct: h && h.street !== 'done' ? h.toAct : null,
-    myCards: null, shown: {},
+    myCards: null, shown: {}, equity: null, rabbit: h ? h.rabbit || null : null,
   };
   for (const id of st.shownAfter || []) M.shown[id] = true;
   for (const s of st.seats) {
@@ -936,6 +1037,119 @@ function patchKeyed(box, items) {
   while (box.children.length > i) box.lastElementChild.remove();
 }
 function patchHtml(el, markup) { if (el._html !== markup) { el.innerHTML = markup; el._html = markup; } }
+// ---------- shine: premium starting hands and the nuts (only ever on your own phone, about your own cards) ----------
+const RANKS = '23456789TJQKA';
+const cInt = c => (RANKS.indexOf(c[0]) + 2) * 4 + 'shdc'.indexOf(c[1]);
+function eval7(cards) {   // same evaluator as the server: bigger number = better hand
+  const rc = new Array(15).fill(0), sc = [0, 0, 0, 0], sm = [0, 0, 0, 0];
+  let mask = 0;
+  for (const c of cards) { const r = c >> 2, su = c & 3; rc[r]++; sc[su]++; sm[su] |= 1 << r; mask |= 1 << r; }
+  const straightHigh = m => { if (m & (1 << 14)) m |= 2; for (let r = 14; r >= 5; r--) if (((m >> (r - 4)) & 31) === 31) return r; return 0; };
+  const pack = (cat, ks) => { let v = cat; for (let i = 0; i < 5; i++) v = v * 16 + (ks[i] || 0); return v; };
+  let flush = 0;
+  for (let su = 0; su < 4; su++) if (sc[su] >= 5) {
+    const sf = straightHigh(sm[su]); if (sf) return pack(8, [sf]);
+    const ks = []; for (let r = 14; r >= 2 && ks.length < 5; r--) if (sm[su] & (1 << r)) ks.push(r);
+    flush = pack(5, ks);
+  }
+  const q = [], t3 = [], p2 = [], s1 = [];
+  for (let r = 14; r >= 2; r--) (rc[r] === 4 ? q : rc[r] === 3 ? t3 : rc[r] === 2 ? p2 : rc[r] === 1 ? s1 : []).push(r);
+  if (q.length) return pack(7, [q[0], [...t3, ...p2, ...s1].sort((a, b) => b - a)[0]]);
+  if (t3.length && (t3.length > 1 || p2.length)) return pack(6, [t3[0], Math.max(t3[1] || 0, p2[0] || 0)]);
+  if (flush) return flush;
+  const st = straightHigh(mask); if (st) return pack(4, [st]);
+  if (t3.length) return pack(3, [t3[0], ...s1.slice(0, 2)]);
+  if (p2.length >= 2) return pack(2, [p2[0], p2[1], [...p2.slice(2), ...s1].sort((a, b) => b - a)[0]]);
+  if (p2.length) return pack(1, [p2[0], ...s1.slice(0, 3)]);
+  return pack(0, s1.slice(0, 5));
+}
+// Tens or better, or AQ / AK (suited or not).
+function isPremium(cards) {
+  if (!cards || cards.length !== 2 || cards[0] === '??') return false;
+  const [a, b] = cards.map(c => RANKS.indexOf(c[0]) + 2).sort((x, y) => y - x);
+  return (a === b && a >= 10) || (a === 14 && b >= 12);
+}
+// Do you hold the best possible hand on this board (and does it actually use your cards)?
+function nutsInfo(mine, board) {
+  if (!mine || mine.length !== 2 || mine[0] === '??' || board.length < 3) return null;
+  const used = new Set([...mine, ...board]);
+  const deck = [];
+  for (const r of RANKS) for (const su of 'shdc') if (!used.has(r + su)) deck.push(cInt(r + su));
+  const B = board.map(cInt), myv = eval7([...mine.map(cInt), ...B]);
+  let someoneWorse = false;
+  for (let i = 0; i < deck.length; i++) for (let j = i + 1; j < deck.length; j++) {
+    const v = eval7([deck[i], deck[j], ...B]);
+    if (v > myv) return null;
+    if (v < myv) someoneWorse = true;
+  }
+  if (!someoneWorse) return null;                 // the board itself is the nuts: nothing special about your cards
+  // the five cards that make the hand, to light up
+  const all = [...mine, ...board];
+  let best = null, bestV = -1;
+  const pick = (start, combo) => {
+    if (combo.length === 5) { const v = eval7(combo.map(cInt)); if (v > bestV) { bestV = v; best = combo.slice(); } return; }
+    for (let i = start; i < all.length; i++) { combo.push(all[i]); pick(i + 1, combo); combo.pop(); }
+  };
+  pick(0, []);
+  return { value: myv, cards: best };
+}
+let nutsSeen = { no: -1, value: -1 };
+function checkNuts() {
+  const M = model();
+  if (!M.inHand[S.you.id] || M.folded[S.you.id] || !M.myCards || M.result) return;
+  const info = nutsInfo(M.myCards, M.board.slice(0, M.boardShown));
+  if (!info) return;
+  if (nutsSeen.no === M.no && Math.floor(info.value / 16 ** 5) <= Math.floor(nutsSeen.value / 16 ** 5)) return;  // only when it's new (or a bigger nut)
+  nutsSeen = { no: M.no, value: info.value };
+  const els = [...myCardEls().filter(el => info.cards.includes(el.dataset.c)),
+    ...[...document.querySelectorAll('.board .slot .c:not(.empty)')].filter(el => info.cards.includes(el.dataset.c))];
+  shineCards(els, 'The nuts');
+}
+const myCardEls = () => [...document.querySelectorAll('#me-area .slot .c:not(.ghost):not(.back)')];
+// Gold glow + light sweep over the cards, a few sparkles, a small label and the shine sound. Drawn on the effects
+// layer above the cards, so the table redrawing underneath never cuts it short.
+function shineCards(els, label) {
+  els = els.filter(Boolean);
+  if (!els.length) return;
+  Sound.play('shine');
+  const rects = els.map(el => el.getBoundingClientRect());
+  rects.forEach((r, i) => {
+    const o = document.createElement('div');
+    o.className = 'shine-fx';
+    Object.assign(o.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px',
+      borderRadius: getComputedStyle(els[i]).borderRadius, animationDelay: i * 70 + 'ms' });
+    o.style.setProperty('--sd', i * 70 + 'ms');
+    fx.appendChild(o);
+    setTimeout(() => o.remove(), 2700 + i * 70);
+  });
+  const L = Math.min(...rects.map(r => r.left)), R = Math.max(...rects.map(r => r.right));
+  const T = Math.min(...rects.map(r => r.top)), Bm = Math.max(...rects.map(r => r.bottom));
+  for (let k = 0; k < 9; k++) {
+    const sp = document.createElement('div');
+    sp.className = 'sparkle';
+    sp.textContent = '✦';
+    Object.assign(sp.style, { left: L - 8 + Math.random() * (R - L + 16) + 'px', top: T - 10 + Math.random() * (Bm - T + 20) + 'px',
+      fontSize: 9 + Math.random() * 10 + 'px', animationDelay: Math.round(Math.random() * 1100) + 'ms' });
+    fx.appendChild(sp);
+    setTimeout(() => sp.remove(), 2700);
+  }
+  if (label) {
+    const tag = document.createElement('div');
+    tag.className = 'shine-label';
+    tag.textContent = label;
+    tag.style.left = (L + R) / 2 + 'px';
+    tag.style.top = T - 6 + 'px';
+    fx.appendChild(tag);
+    setTimeout(() => tag.remove(), 2600);
+  }
+}
+
+const fmtEq = v => (v >= 99.95 ? '100' : v <= 0.05 ? '0' : v.toFixed(v >= 10 ? 0 : 1)) + '%';
+// After a hand that ended before the river, anyone can tap the board to see what was still to come.
+const rabbitAvailable = M => !!(M && M.result && M.no && M.boardShown < 5 && !M.rabbit && !rabbitAsked[M.no] && !animatingRabbit);
+const rabbitAsked = {};
+let animatingRabbit = false;
+
 function render() {
   if (!S) return;
   const t = S.table, you = S.you, M = model();
@@ -999,8 +1213,10 @@ function render() {
       const frac = Math.min(1, left / (t.turnSeconds * 1000));
       timer = `<div class="timer" style="transform:scaleX(${frac});transition:transform ${left}ms linear"></div>`;
     }
+    const eq = M.equity && !M.result && inHand && !folded && M.equity[p.id] != null && !isMe ? M.equity[p.id] : null;
+    const eqLead = eq != null && Math.max(...Object.values(M.equity)) === eq;
     items.push(['s' + p.id, `<div class="${cls}" data-id="${p.id}" style="left:${pos.x}%;top:${pos.y}%">
-      <div class="hole">${hole}</div>
+      <div class="hole">${hole}${eq != null ? `<div class="eqb${eqLead ? ' lead' : ''}">${fmtEq(eq)}</div>` : ''}</div>
       <div class="plate">${tag}<div class="nm">${esc(p.name)}${isMe ? ' (you)' : ''}</div><div class="st">${stackLine}</div>${timer}</div>
       ${M.dealerId === p.id && M.no ? '<div class="dealer">D</div>' : ''}
       ${!p.connected ? '<div class="offline" title="Offline"></div>' : ''}
@@ -1015,11 +1231,15 @@ function render() {
   // --- centre: board, pot, result ---
   // (patched part by part, so the pot updating doesn't redraw the board or the result banner)
   if (M.no) {
+    const canRabbit = rabbitAvailable(M);
     const board = [0, 1, 2, 3, 4].map(i => {
       const c = i < M.boardShown ? M.board[i] : null;
-      return `<div class="slot" data-i="${i}">${cardHtml(c, winCls(c), winStyle(c))}</div>`;
+      const r = !c && M.rabbit && M.result ? M.rabbit[i - M.boardShown] : null;
+      if (r) return `<div class="slot" data-i="${i}">${cardHtml(r, 'rabbit')}</div>`;
+      return `<div class="slot" data-i="${i}">${cardHtml(c, winCls(c) + (!c && canRabbit ? ' tap' : ''), winStyle(c))}</div>`;
     }).join('');
-    patchKeyed($('center'), [['board', `<div class="board">${board}</div>`], ['pa', '<div class="pot-area"></div>']]);
+    const rabbitTag = M.rabbit && M.result ? '<div class="rabbit-tag">🐇 Rest of the board</div>' : canRabbit ? '<div class="rabbit-tag hint">Tap the board to see the rest</div>' : '';
+    patchKeyed($('center'), [['board', `<div class="board${canRabbit ? ' can-rabbit' : ''}">${board}${rabbitTag}</div>`], ['pa', '<div class="pot-area"></div>']]);
     const total = M.collected + (M.inFlight || 0) + Object.values(M.bets).reduce((a, b) => a + (b || 0), 0);
     let potLine;
     if (M.result) {
@@ -1062,7 +1282,10 @@ function render() {
     let desc = 'Your stack';
     if (M.folded[you.id]) desc = 'Folded';
     else if (holes === 2 && mine.length === 2 && M.boardShown >= 3) desc = handName([...mine, ...M.board.slice(0, M.boardShown)]);
-    meHtml = `<div class="cards${M.folded[you.id] ? ' folded' : ''}">${cards}</div><div class="meta"><b>${money(myStack)}</b>${esc(desc)}</div>`;
+    const myEq = M.equity && !M.result && !M.folded[you.id] && M.equity[you.id] != null ? M.equity[you.id] : null;
+    const myLead = myEq != null && Math.max(...Object.values(M.equity)) === myEq;
+    meHtml = `<div class="cards${M.folded[you.id] ? ' folded' : ''}">${cards}</div><div class="meta"><b>${money(myStack)}</b>${esc(desc)}${
+      myEq != null ? `<div class="eqme${myLead ? ' lead' : ''}">${fmtEq(myEq)} to win</div>` : ''}</div>`;
   } else {
     meHtml = `<div class="meta" style="text-align:center;max-width:none"><b>${money(myStack)}</b>Your stack</div>`;
   }
@@ -1070,7 +1293,7 @@ function render() {
   renderActions();
   fitBoard();
   nudgeBets();
-  if (sheet) renderSheet();
+  if (sheet === 'chat') updateChat(); else if (sheet) renderSheet();
 }
 
 // With 6+ players on a narrow phone the upper side seats can cover the ends of the board. Shrink the board
@@ -1192,6 +1415,7 @@ function handName(cards) {
 
 function renderActions() {
   const box = $('actions');
+  if (!box.querySelector('.status')) box._statusHtml = '';
   const you = S.you, t = S.table, h = S.hand;
   const A = animating || pending ? null : S.actions;
   const mine = S.seats.find(p => p.id === you.id);
@@ -1274,28 +1498,59 @@ function renderActions() {
   else if (S.seats.length < 2) {
     msg = 'Waiting for players… tap ⇪ to invite friends';
   } else if (mine && mine.sittingOut) {
-    msg = "You're sitting out";
+    msg = live && mine.inHand && !mine.folded ? "You'll sit out after this hand" : "You're sitting out";
     btn = `<button class="btn btn-gold" id="b-sitin">I'm back, deal me in</button>`;
   } else if (mine && mine.stack === 0 && !(live && mine.inHand && !mine.folded)) {
     msg = "You're out of chips";
     btn = `<button class="btn btn-gold" id="b-rebuy">Rebuy 100 BB · ${money(t.bb * 100)}</button>`;
   } else msg = waitingMsg();
-  box.innerHTML = `<div class="status${btn ? ' row' : ''}"><span>${esc(msg) || '&nbsp;'}</span>${btn}</div>`;
+  // one-tap toggles while you wait: straddle (3+ players) and sit out
+  let toggles = '';
+  if (!btn && mine && S.seats.length >= 2) {
+    const sitPending = !!S.you.sittingOut;
+    toggles = `<div class="toggles">
+      ${S.seats.length >= 3 ? `<button class="tgl${S.you.straddle ? ' on' : ''}" id="t-straddle" aria-pressed="${!!S.you.straddle}">
+        <i></i>Straddle</button>` : ''}
+      <button class="tgl${sitPending ? ' on' : ''}" id="t-sitout"><i></i>Sit out</button></div>`;
+  }
+  const html = `<div class="status${btn || toggles ? ' row' : ''}"><span>${esc(msg) || '&nbsp;'}</span>${btn}${toggles}</div>`;
+  if (box._statusHtml === html && box.querySelector('.status')) return;   // don't rebuild under a finger
+  box._statusHtml = html;
+  box.innerHTML = html;
   if ($('b-sitin')) $('b-sitin').onclick = () => send('sitin');
   if ($('b-rebuy')) $('b-rebuy').onclick = () => send('rebuy');
+  if ($('t-straddle')) $('t-straddle').onclick = () => {
+    const on = !S.you.straddle;
+    post('action', { tableId: me.table, token: me.token, type: 'straddle', on }).catch(e => toast(e.message));
+    toast(on ? 'Straddle on: you\'ll post 2 BB when you\'re next after the big blind' : 'Straddle off');
+  };
+  if ($('t-sitout')) $('t-sitout').onclick = () => { send('sitout'); toast('You\'ll sit out from the next hand'); };
 }
 
 const activePlayers = () => S.seats.filter(p => !p.sittingOut && p.stack > 0).length;
 // ---------- end of hand: show your cards, send an emote ----------
-const EMOTES = { confused: '😕', angry: '😡', laughing: '😂', freezing: '🥶', fire: '🔥', exploding: '🤯', fighting: '🥊' };
+const EMOTES = { confused: '😕', angry: '😡', laughing: '😂', freezing: '🥶', fire: '🔥', exploding: '🤯', fighting: '🥊',
+  middlefinger: '🖕', vomit: '🤮', shock: '😲', thinking: '🤔' };
+// words that suggest each emote while you type a chat message
+const EMOTE_WORDS = {
+  laughing: ['lol', 'haha', 'lmao', 'funny', 'ha', 'lul', 'rofl'], angry: ['angry', 'mad', 'rage', 'ffs', 'annoyed', 'rigged'],
+  confused: ['what', 'huh', 'confused', 'why', 'how', '?'], freezing: ['cold', 'freeze', 'frozen', 'ice', 'card dead', 'brr'],
+  fire: ['fire', 'hot', 'heater', 'lit', 'running', 'gg', 'nice', 'win'], exploding: ['omg', 'mind', 'boom', 'crazy', 'insane', 'unreal'],
+  fighting: ['fight', 'come on', 'bring', 'lets go', "let's go", 'war', 'battle', 'allin', 'all in'],
+  middlefinger: ['f off', 'screw', 'up yours', 'jog on', 'whatever', 'stfu', 'idc'],
+  vomit: ['sick', 'gross', 'vomit', 'bad beat', 'yuck', 'puke', 'disgusting', 'beat'],
+  shock: ['wtf', 'shock', 'no way', 'what the', 'wow', 'seriously', 'unbelievable'],
+  thinking: ['hmm', 'think', 'thinking', 'tank', 'sure', 'maybe', 'tough', 'hmmm'],
+};
 let endBarKey = '', emotedHand = -1, showSentHand = -1;
 // Three emotes that fit how your hand went (they rotate from hand to hand).
 function emoteChoices(M) {
   const me = S.you.id, alt = (a, b) => (M.no % 2 ? a : b);
   const won = M.result.winners.some(w => w.id === me);
-  if (won) return ['laughing', 'fire', alt('exploding', 'fighting')];
-  if (M.result.shown && M.result.shown[me]) return ['angry', 'exploding', alt('confused', 'freezing')];
-  return ['confused', 'freezing', alt('fighting', 'laughing')];
+  const alt3 = (a, b, c) => [a, b, c][M.no % 3];
+  if (won) return ['laughing', 'fire', alt3('exploding', 'fighting', 'middlefinger')];
+  if (M.result.shown && M.result.shown[me]) return [alt('angry', 'vomit'), alt3('exploding', 'shock', 'middlefinger'), alt('confused', 'freezing')];
+  return [alt('thinking', 'confused'), alt('freezing', 'shock'), alt3('fighting', 'laughing', 'vomit')];
 }
 function endOfHandBar(box) {
   const M = model();
@@ -1499,7 +1754,7 @@ const PLAY = {
     const myCards = S.hand && S.hand.no === ev.no ? (S.seats.find(p => p.id === S.you.id) || {}).cards : null;
     const stacks = { ...(P ? P.stacks : {}), ...ev.stacks };
     P = { no: ev.no, dealerId: ev.dealerId, inHand: {}, stacks, bets: {}, folded: {}, last: {}, allIn: {}, holes: {}, reveal: {},
-      board: [], boardShown: 0, collected: 0, result: null, toAct: null, myCards, shown: {} };
+      board: [], boardShown: 0, collected: 0, result: null, toAct: null, myCards, shown: {}, equity: null, rabbit: null };
     endBarKey = '';
     ev.order.forEach(id => { P.inHand[id] = true; P.holes[id] = 0; });
     fx.querySelectorAll('.fly').forEach(e => e.remove());
@@ -1566,6 +1821,7 @@ const PLAY = {
       document.querySelectorAll('#me-area .slot .c').forEach(c => c.getAnimations().forEach(a => a.cancel()));
     }
     P.myFaceDown = false;
+    if (P.myCards && isPremium(P.myCards)) shineCards(myCardEls(), 'Premium hand');
     await sleep(160);
   },
 
@@ -1663,11 +1919,39 @@ const PLAY = {
         await sleep(90);
         await flipTo(el, cardHtml(fresh[i], size));
         P.boardShown = start + i + 1;
+        if (ev.equity) P.equity = ev.equity;
         render();
         el.remove();
         await sleep(280);
       }
     }
+    if (ev.equity && P.equity !== ev.equity) { P.equity = ev.equity; render(); }
+    if (ev.equity) document.querySelectorAll('.eqb, .eqme').forEach(e => e.animate([{ transform: 'scale(1.35)' }, { transform: 'none' }], { duration: 350, easing: 'cubic-bezier(.3,1.6,.5,1)' }));
+    checkNuts();
+  },
+
+  // Rabbit hunt: the rest of the board, dealt face down onto the empty spots and turned over.
+  async rabbit(ev) {
+    animatingRabbit = true;
+    try {
+      const start = P.boardShown, size = boardSize();
+      P.rabbit = [];
+      render();
+      for (let i = 0; i < ev.cards.length; i++) {
+        const slot = qs(`.board .slot[data-i="${start + i}"]`);
+        if (!slot) break;
+        const el = makeFly(cardHtml('??', size), boardTop());
+        Sound.play('draw', 0, 0.6);
+        await move(el, center(slot), { dur: 280, s0: 0.7, o0: 0, rot: -12 });
+        await flipTo(el, cardHtml(ev.cards[i], size + ' rabbit'), 300);
+        P.rabbit = ev.cards.slice(0, i + 1);
+        render();
+        el.remove();
+        await sleep(140);
+      }
+    } finally { animatingRabbit = false; }
+    render();
+    await sleep(400);
   },
 
   async show(ev) {
@@ -1691,6 +1975,7 @@ const PLAY = {
 
   async reveal(ev) {
     for (const [id, cards] of Object.entries(ev.cards)) if (id !== S.you.id) P.reveal[id] = cards;
+    if (ev.equity) P.equity = ev.equity;   // all-in: everyone's chance of winning, shown by their cards
     render();
     const shown = [...document.querySelectorAll('#seats .hole .c:not(.back):not(.ghost)')];
     const step = Math.min(40, 280 / Math.max(1, shown.length - 1));
@@ -1721,6 +2006,7 @@ const PLAY = {
 
   async win(ev) {
     Sound.stopMusic();
+    P.equity = null;
     P.result = ev.result;
     for (const [id, s] of Object.entries(ev.result.shown || {})) if (id !== S.you.id) P.reveal[id] = s.cards;
     render();                      // winning five cards lift one by one, WINNER banner pops
@@ -1806,10 +2092,120 @@ $('share-btn').onclick = async () => {
 };
 $('menu-btn').onclick = () => { sheet = 'menu'; renderSheet(); };
 $('results-btn').onclick = () => { sheet = 'results'; renderSheet(); };
+$('center').addEventListener('click', e => {
+  if (!e.target.closest('.board') || !S) return;
+  const M = model();
+  if (!rabbitAvailable(M)) return;
+  rabbitAsked[M.no] = true;
+  render();
+  post('action', { tableId: me.table, token: me.token, type: 'rabbit' }).catch(err => { if (!/Already/.test(err.message)) toast(err.message); });
+});
 const rebuyAmount = () => S.table.bb * 100;
 // You can rebuy any time you're not still playing a hand.
 const canRebuy = () => { const m = S.seats.find(p => p.id === S.you.id); return m && !(S.hand && S.hand.street !== 'done' && m.inHand && !m.folded); };
-function closeSheet() { sheet = null; $('sheet-root').innerHTML = ''; }
+function closeSheet() { sheet = null; $('sheet-root').innerHTML = ''; chatBuilt = false; }
+
+// =====================================================================
+// chat
+// =====================================================================
+let lastChatSeq = null, unread = 0, chatBuilt = false;
+function chatMsgs() { return (S && S.chat) || []; }
+function onNewChat(msgs) {
+  for (const m of msgs) {
+    setTimeout(() => showBubble(m), 0);
+    if (sheet !== 'chat' && m.id !== S.you.id) unread++;
+  }
+  renderBadge();
+}
+function renderBadge() {
+  const b = $('chat-badge');
+  b.textContent = unread > 9 ? '9+' : unread;
+  b.classList.toggle('hidden', !unread);
+}
+const onlyEmoji = t => /^(\p{Extended_Pictographic}|\p{Emoji_Component}|\u200d|\ufe0f|\s)+$/u.test(t) && !/^[\d#*\s]+$/.test(t);
+// The message pops up above the sender's seat for a few seconds (emoji-only messages show big).
+function showBubble(m) {
+  const plate = plateOf(m.id);
+  if (!plate) return;
+  document.querySelectorAll(`.bubble[data-id="${m.id}"]`).forEach(b => b.remove());
+  const at = center(plate);
+  const el = document.createElement('div');
+  el.className = 'bubble' + (onlyEmoji(m.text) ? ' big' : '');
+  el.dataset.id = m.id;
+  el.textContent = m.text.length > 70 ? m.text.slice(0, 68) + '…' : m.text;
+  fx.appendChild(el);
+  const w = el.offsetWidth;
+  el.style.left = Math.min(Math.max(at.x, w / 2 + 6), innerWidth - w / 2 - 6) + 'px';
+  el.style.top = (at.y - 34) + 'px';
+  setTimeout(() => el.remove(), 4200);
+}
+function suggestEmotes(text) {
+  const t = text.toLowerCase();
+  const last = t.split(/\s+/).filter(Boolean).slice(-2).join(' ');
+  const score = k => EMOTE_WORDS[k].some(w => last.endsWith(w) || last.split(' ').pop() === w) ? 2 : EMOTE_WORDS[k].some(w => t.includes(w)) ? 1 : 0;
+  return Object.keys(EMOTES).map(k => [k, score(k)]).sort((a, b) => b[1] - a[1]);
+}
+function renderChat() {
+  $('sheet-root').innerHTML = `<div class="sheet-bg" id="sh-bg"></div>
+    <div class="sheet chat-sheet" id="chat-sheet"><div class="grab"></div>
+      <div class="sheet-head"><h2>Chat</h2><button class="icon-btn" id="sh-x" aria-label="Close">✕</button></div>
+      <div class="chat-log" id="chat-log"></div>
+      <div class="emoji-row" id="emoji-row"></div>
+      <form class="chat-input" id="chat-form" autocomplete="off">
+        <input id="chat-text" class="input" maxlength="140" placeholder="Say something…" enterkeyhint="send">
+        <button class="send-btn" type="submit" aria-label="Send"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </form>
+    </div>`;
+  chatBuilt = true; unread = 0; renderBadge();
+  $('sh-bg').onclick = $('sh-x').onclick = closeSheet;
+  const input = $('chat-text');
+  const drawEmoji = () => {
+    $('emoji-row').innerHTML = suggestEmotes(input.value).map(([k, sc]) =>
+      `<button type="button" class="${sc ? 'hit' : ''}" data-k="${k}" aria-label="${k}">${EMOTES[k]}</button>`).join('');
+  };
+  drawEmoji();
+  input.oninput = drawEmoji;
+  // tap an emoji: it goes into your message (sent straight away if the box was empty)
+  $('emoji-row').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const em = EMOTES[b.dataset.k];
+    if (!input.value.trim()) { sendChat(em); return; }
+    input.value = (input.value.replace(/\s+$/, '') + ' ' + em + ' ').slice(0, 140);
+    input.focus(); drawEmoji();
+  };
+  $('chat-form').onsubmit = e => { e.preventDefault(); const v = input.value.trim(); if (v) { sendChat(v); input.value = ''; drawEmoji(); } };
+  updateChat(true);
+  keepAboveKeyboard();
+}
+async function sendChat(text) {
+  try { await post('action', { tableId: me.table, token: me.token, type: 'say', text }); }
+  catch (e) { toast(e.message); }
+}
+function updateChat(force) {
+  const log = $('chat-log');
+  if (!log) return;
+  const msgs = chatMsgs();
+  const key = msgs.length ? msgs[msgs.length - 1].seq : 0;
+  if (!force && log._k === key) return;
+  log._k = key;
+  const nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 60;
+  log.innerHTML = msgs.length ? msgs.map(m => `<div class="msg${m.id === S.you.id ? ' mine' : ''}${onlyEmoji(m.text) ? ' emo' : ''}">
+      ${m.id === S.you.id ? '' : `<span class="who">${esc(m.name)}</span>`}<span class="txt">${esc(m.text)}</span></div>`).join('')
+    : '<div class="chat-empty">No messages yet. Say hi 👋</div>';
+  if (force || nearBottom) log.scrollTop = log.scrollHeight;
+}
+// iPhone keyboard: keep the chat box sitting just above it
+function keepAboveKeyboard() {
+  const vv = window.visualViewport;
+  if (!vv || keepAboveKeyboard.on) return;
+  keepAboveKeyboard.on = true;
+  const fit = () => {
+    const sh = $('chat-sheet');
+    if (sh) sh.style.bottom = Math.max(0, innerHeight - vv.height - vv.offsetTop) + 'px';
+  };
+  vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit);
+}
+$('chat-btn').onclick = () => { sheet = 'chat'; renderChat(); };
 
 function resultsHtml() {
   const t = S.table;
@@ -1854,6 +2250,7 @@ function renderSheet() {
   $('sheet-root').innerHTML = `<div class="sheet-bg" id="sh-bg"></div>
     <div class="sheet"><div class="grab"></div>
       ${mine.sittingOut ? `<button class="menu-btn" id="m-sitin">Sit back in</button>` : `<button class="menu-btn" id="m-sitout">Sit out from next hand</button>`}
+      ${S.seats.length >= 3 ? `<button class="menu-btn" id="m-straddle">Straddle: ${S.you.straddle ? 'On' : 'Off'}</button>` : ''}
       <button class="menu-btn" id="m-results">Results</button>
       ${canRebuy() ? `<button class="menu-btn" id="m-rebuy">Rebuy 100 BB · ${money(rebuyAmount())}</button>` : ''}
       <button class="menu-btn" id="m-sound">Sound: ${Sound.on ? 'On' : 'Off'}</button>
@@ -1870,6 +2267,7 @@ function renderSheet() {
   const on = (id, fn) => { const el = $(id); if (el) el.onclick = fn; };
   on('m-sitout', () => { send('sitout'); closeSheet(); });
   on('m-sitin', () => { send('sitin'); closeSheet(); });
+  on('m-straddle', () => { post('action', { tableId: me.table, token: me.token, type: 'straddle', on: !S.you.straddle }).catch(e => toast(e.message)); closeSheet(); });
   on('m-rebuy', () => { send('rebuy'); closeSheet(); toast(`Rebought ${money(rebuyAmount())}`); });
   on('m-results', () => { sheet = 'results'; renderSheet(); });
   on('m-sound', () => { Sound.toggle(); renderSoundBtn(); renderSheet(); });

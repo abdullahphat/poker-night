@@ -87,6 +87,80 @@ function bestHand(cards) {
   return { rank: best, cards: bestCards, name: describe(best), category: HAND_NAMES[best[0]] };
 }
 
+// ---------- fast 7-card evaluator + all-in equity ----------
+// Cards become ints (rank 2..14, suit 0..3). eval7 returns a single number; bigger is better.
+const SUIT_IX = { s: 0, h: 1, d: 2, c: 3 };
+const toInt = c => (RANKS.indexOf(c[0]) + 2) * 4 + SUIT_IX[c[1]];
+function eval7(cards) {          // cards: array of ints (5-7)
+  const rc = new Array(15).fill(0), sc = [0, 0, 0, 0], sm = [0, 0, 0, 0];
+  let mask = 0;
+  for (const c of cards) { const r = c >> 2, su = c & 3; rc[r]++; sc[su]++; sm[su] |= 1 << r; mask |= 1 << r; }
+  const straightHigh = m => {
+    if (m & (1 << 14)) m |= 2;                       // ace plays low in the wheel
+    for (let r = 14; r >= 5; r--) if (((m >> (r - 4)) & 31) === 31) return r;
+    return 0;
+  };
+  const pack = (cat, ks) => { let v = cat; for (let i = 0; i < 5; i++) v = v * 16 + (ks[i] || 0); return v; };
+  for (let su = 0; su < 4; su++) if (sc[su] >= 5) {
+    const sf = straightHigh(sm[su]);
+    if (sf) return pack(8, [sf]);
+    const ks = []; for (let r = 14; r >= 2 && ks.length < 5; r--) if (sm[su] & (1 << r)) ks.push(r);
+    var flush = pack(5, ks);
+  }
+  const quads = [], trips = [], pairs = [], singles = [];
+  for (let r = 14; r >= 2; r--) {
+    if (rc[r] === 4) quads.push(r); else if (rc[r] === 3) trips.push(r); else if (rc[r] === 2) pairs.push(r); else if (rc[r] === 1) singles.push(r);
+  }
+  if (quads.length) { const k = [...trips, ...pairs, ...singles].sort((a, b) => b - a)[0]; return pack(7, [quads[0], k]); }
+  if (trips.length && (trips.length > 1 || pairs.length)) {
+    const pr = Math.max(trips[1] || 0, pairs[0] || 0);
+    return pack(6, [trips[0], pr]);
+  }
+  if (flush) return flush;
+  const st = straightHigh(mask);
+  if (st) return pack(4, [st]);
+  if (trips.length) return pack(3, [trips[0], ...singles.slice(0, 2)]);
+  if (pairs.length >= 2) { const k = [...pairs.slice(2), ...singles].sort((a, b) => b - a)[0]; return pack(2, [pairs[0], pairs[1], k]); }
+  if (pairs.length) return pack(1, [pairs[0], ...singles.slice(0, 3)]);
+  return pack(0, singles.slice(0, 5));
+}
+
+// Each player's chance (in %) of winning the pot from here; ties are shared. Exact when 1-2 cards are to come,
+// a quick simulation when more are.
+function equity(holes, board) {
+  const ids = Object.keys(holes);
+  const used = new Set([...board, ...ids.flatMap(id => holes[id])]);
+  const deck = [];
+  for (const r of RANKS) for (const su of SUITS) if (!used.has(r + su)) deck.push(toInt(r + su));
+  const B = board.map(toInt), H = ids.map(id => holes[id].map(toInt));
+  const win = ids.map(() => 0);
+  const need = 5 - B.length;
+  let total = 0;
+  const score = extra => {
+    const full = B.concat(extra);
+    let best = -1, who = [];
+    for (let i = 0; i < ids.length; i++) {
+      const v = eval7(H[i].concat(full));
+      if (v > best) { best = v; who = [i]; } else if (v === best) who.push(i);
+    }
+    for (const i of who) win[i] += 1 / who.length;
+    total++;
+  };
+  if (need === 0) score([]);
+  else if (need === 1) for (const a of deck) score([a]);
+  else if (need === 2) for (let i = 0; i < deck.length; i++) for (let j = i + 1; j < deck.length; j++) score([deck[i], deck[j]]);
+  else {
+    const n = 6000, d = deck.slice();
+    for (let k = 0; k < n; k++) {
+      for (let i = 0; i < need; i++) { const j = i + crypto.randomInt(d.length - i); [d[i], d[j]] = [d[j], d[i]]; }
+      score(d.slice(0, need));
+    }
+  }
+  const out = {};
+  ids.forEach((id, i) => { out[id] = Math.round((win[i] / total) * 1000) / 10; });
+  return out;
+}
+
 const MAX_SEATS = 9;
 
 // All amounts are whole pence. money(150) -> "£1.50", money(2500) -> "£25".
@@ -100,18 +174,20 @@ function money(p) {
 // Rough length of each client animation (ms). The server adds these to turn
 // timers and the between-hands pause so nobody is rushed while animations play.
 const ANIM = { start: 650, blind: 580, dealBase: 800, dealCard: 170, fold: 550, check: 500, chips: 720,
-  collect: 850, flop: 2300, street: 1300, runoutPause: 800, reveal: 900, refund: 650, win: 1800, showdown: 3600, show: 1100 };
+  collect: 850, flop: 2300, street: 1300, runoutPause: 800, reveal: 900, refund: 650, win: 1800, showdown: 3600, show: 1100, rabbit: 2200 };
 
 // End-of-hand emotes (key -> emoji). One per player per hand.
-const EMOTES = { confused: '😕', angry: '😡', laughing: '😂', freezing: '🥶', fire: '🔥', exploding: '🤯', fighting: '🥊' };
+const EMOTES = { confused: '😕', angry: '😡', laughing: '😂', freezing: '🥶', fire: '🔥', exploding: '🤯', fighting: '🥊',
+  middlefinger: '🖕', vomit: '🤮', shock: '😲', thinking: '🤔' };
 
 class Table {
-  constructor({ id, smallBlind, bigBlind, buyIn, turnSeconds = 30 }) {
+  constructor({ id, smallBlind, bigBlind, buyIn, turnSeconds = 30, showEquity = true }) {
     this.id = id;
     this.sb = smallBlind;
     this.bb = bigBlind;
     this.buyIn = buyIn;
     this.turnSeconds = turnSeconds;
+    this.showEquity = showEquity;
     this.players = [];      // seated players
     this.hand = null;       // current hand, null between hands
     this.dealerSeat = -1;
@@ -123,6 +199,8 @@ class Table {
     this.departed = [];     // results of players who have left
     this.emotes = [];       // recent emotes, shown on every phone straight away
     this.emoteSeq = 0;
+    this.chat = [];         // recent chat messages
+    this.chatSeq = 0;
     this.events = [];       // public, ordered list of things that happened (drives animations)
     this.seq = 0;
     this.animMs = 0;        // animation time queued by the current action
@@ -179,6 +257,12 @@ class Table {
     if (p) p.sittingOut = !!value;
   }
 
+  // Straddle stays on (every time you're next after the big blind) until you turn it off.
+  setStraddle(id, value) {
+    const p = this.player(id);
+    if (p) p.straddle = !!value;
+  }
+
   // Rebuy: add 100 big blinds, any time you're not still playing a hand.
   rebuy(id) {
     const p = this.player(id);
@@ -202,6 +286,36 @@ class Table {
     this.addLog(`${p.name} shows ${h.ps[id].cards.join(' ')}`);
     this.animMs = 0;
     this.emit('show', { id, cards: h.ps[id].cards }, ANIM.show);
+  }
+
+  // Rabbit hunt: after a hand that ended before the river, show what the rest of the board would have been
+  // (the real next cards from the deck, with burns, exactly as they would have been dealt).
+  rabbit(id) {
+    const h = this.hand, p = this.player(id);
+    if (!p || !h || h.street !== 'done') throw new Error('You can see the rest of the board once a hand is over');
+    if (h.board.length >= 5) throw new Error('The whole board was dealt');
+    if (h.rabbit) throw new Error('Already showing the rest of the board');
+    const deck = h.deck.slice(), cards = [];
+    const deal = k => { deck.pop(); for (let i = 0; i < k; i++) cards.push(deck.pop()); };
+    if (h.board.length === 0) { deal(3); deal(1); deal(1); }
+    else if (h.board.length === 3) { deal(1); deal(1); }
+    else deal(1);
+    h.rabbit = cards;
+    this.addLog(`${p.name} looked at the rest of the board: ${cards.join(' ')}`);
+    this.animMs = 0;
+    this.emit('rabbit', { cards, by: id }, 450 + cards.length * 760);   // ~0.75 s per card dealt and turned over
+  }
+
+  say(id, text) {
+    const p = this.player(id);
+    if (!p) throw new Error('Not at this table');
+    text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+    if (!text) throw new Error('Type a message first');
+    const now = Date.now();
+    if (p.lastChat && now - p.lastChat < 700) throw new Error('Slow down a little');
+    p.lastChat = now;
+    this.chat.push({ seq: ++this.chatSeq, id, name: p.name, text, at: now });
+    if (this.chat.length > 60) this.chat.shift();
   }
 
   emote(id, key) {
@@ -268,13 +382,24 @@ class Table {
     this.postBlind(bbId, this.bb, 'BB');
     h.currentBet = this.bb;
     h.minRaise = this.bb;
+    // Straddle: with 3+ players, the player after the big blind may post 2 big blinds before the cards.
+    // Action then starts with the player after them, and the straddler gets the last word pre-flop.
+    let straddleIdx = -1;
+    if (n >= 3 && this.player(order[2]).straddle) {
+      straddleIdx = 2;
+      this.postBlind(order[2], this.bb * 2, 'Straddle');
+      const posted = h.ps[order[2]].bet;
+      // a full straddle acts as the new big blind: the minimum raise is to twice the straddle
+      if (posted > h.currentBet) { h.currentBet = posted; h.minRaise = posted >= this.bb * 2 ? posted : this.bb; }
+      h.straddleId = order[2];
+    }
 
     for (let r = 0; r < 2; r++) for (const id of order) h.ps[id].cards.push(h.deck.pop());
     this.emit('deal', { no: this.handNo, order }, ANIM.dealBase + ANIM.dealCard * order.length * 2);
 
     for (const id of order) if (!h.ps[id].allIn) h.needsToAct.add(id);
-    // Preflop: heads-up the dealer (SB) acts first; otherwise the player after the BB.
-    const firstIdx = n === 2 ? order.indexOf(dealer.id) : 2 % n;
+    // Preflop: heads-up the dealer (SB) acts first; otherwise the player after the BB (or after the straddle).
+    const firstIdx = n === 2 ? order.indexOf(dealer.id) : straddleIdx >= 0 ? 3 % n : 2 % n;
     this.advanceFrom(firstIdx);
   }
 
@@ -445,7 +570,8 @@ class Table {
     else if (h.street === 'flop') { deal(1); h.street = 'turn'; }
     else if (h.street === 'turn') { deal(1); h.street = 'river'; }
     this.addLog(`${h.street[0].toUpperCase() + h.street.slice(1)}: ${h.board.join(' ')}`);
-    this.emit('board', { street: h.street, cards: [...h.board], runout: !!h.allInRunout },
+    this.emit('board', { street: h.street, cards: [...h.board], runout: !!h.allInRunout,
+      equity: this.showEquity && h.allInRunout && h.liveCards ? equity(h.liveCards, h.board) : null },
       (h.street === 'flop' ? ANIM.flop : ANIM.street) + (h.allInRunout ? ANIM.runoutPause : 0));
 
     const canAct = h.order.filter(id => !h.ps[id].folded && !h.ps[id].allIn);
@@ -467,7 +593,8 @@ class Table {
     h.revealed = true;
     const cards = {};
     for (const id of h.order) if (!h.ps[id].folded) cards[id] = h.ps[id].cards;
-    this.emit('reveal', { cards }, ANIM.reveal);
+    h.liveCards = cards;
+    this.emit('reveal', { cards, equity: this.showEquity ? equity(cards, h.board) : null }, ANIM.reveal);
   }
 
   // Return any uncalled part of the biggest bet (no-op if everything is matched).
@@ -593,7 +720,7 @@ class Table {
     return {
       table: { id: this.id, sb: this.sb, bb: this.bb, buyIn: this.buyIn, started: this.started,
         handNo: this.handNo, turnSeconds: this.turnSeconds, maxSeats: MAX_SEATS },
-      you: me ? { id: me.id, seat: me.seat, isHost: me.isHost, stack: me.stack, sittingOut: me.sittingOut,
+      you: me ? { id: me.id, seat: me.seat, isHost: me.isHost, stack: me.stack, sittingOut: me.sittingOut, straddle: !!me.straddle,
         inHand: !!(h && h.ps[forId] && this.handActive()) } : null,
       seats,
       hand: h ? {
@@ -601,6 +728,7 @@ class Table {
         pot: this.handActive() ? this.potTotal() : 0,
         collected: this.handActive() ? this.potTotal() - h.order.reduce((s, id) => s + h.ps[id].bet, 0) : 0,
         currentBet: h.currentBet, toAct: h.toAct, deadline: h.deadline,
+        rabbit: h.rabbit || null,
       } : null,
       events: this.events.slice(-150),
       actions: me ? this.legalActions(forId) : null,
@@ -610,10 +738,11 @@ class Table {
       log: this.log.slice(-15),
       departed: this.departed,
       emotes: this.emotes.slice(-10),
+      chat: this.chat.slice(-40),
       shownAfter: h && h.shownAfter ? Object.keys(h.shownAfter) : [],
       now: Date.now(),
     };
   }
 }
 
-module.exports = { Table, bestHand, rank5, compareRanks, newDeck, money, MAX_SEATS, ANIM, EMOTES };
+module.exports = { Table, bestHand, rank5, compareRanks, newDeck, money, MAX_SEATS, ANIM, EMOTES, eval7, equity, toInt };

@@ -12,3 +12,4 @@ fades at both ends. All of them are matched in loudness; the in-game mix (the MI
 index.html) then sits every sound at, or just under, the chips.
 
 If a file is missing the game still works: chips, draws and the all-in music are silent, and check uses a soft built-in knock.
+  shine.mp3  - a quiet shimmer (under 3 s) for a premium starting hand or making the nuts.

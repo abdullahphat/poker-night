@@ -31,8 +31,8 @@ test('hand comparisons and kickers', () => {
   assert.strictEqual(c('2c 2d 2h 3s 3c Ad Kh', 'Ac Ad Ah Ks Qc 3d 2h'), 1);  // boat > trips
 });
 
-function makeTable(stacks, sb = 1, bb = 2) {
-  const t = new Table({ id: 'TEST', smallBlind: sb, bigBlind: bb, buyIn: 100 });
+function makeTable(stacks, sb = 1, bb = 2, opts = {}) {
+  const t = new Table({ id: 'TEST', smallBlind: sb, bigBlind: bb, buyIn: 100, ...opts });
   const ps = stacks.map((s, i) => { const p = t.addPlayer('P' + i, 'tok' + i); p.stack = s; p.bought = s; return p; });
   return { t, ps };
 }
@@ -228,13 +228,67 @@ test('show cards after the hand, and one emote per hand', () => {
   assert.strictEqual(t.view(ps[0].id).emotes.at(-1).key, 'laughing');
 });
 
+test('rabbit hunt deals the real remaining cards once; chat is limited', () => {
+  const { t, ps } = makeTable([100, 100]);
+  t.startHand();
+  const deckCopy = t.hand.deck.slice();
+  t.act(ps[0].id, 'fold');
+  t.rabbit(ps[1].id);
+  const want = [deckCopy[deckCopy.length - 2], deckCopy[deckCopy.length - 3], deckCopy[deckCopy.length - 4],
+    deckCopy[deckCopy.length - 6], deckCopy[deckCopy.length - 8]];
+  assert.deepStrictEqual(t.hand.rabbit, want);
+  assert.throws(() => t.rabbit(ps[0].id), /Already/);
+  t.say(ps[0].id, '  nice   hand  ');
+  assert.strictEqual(t.chat.at(-1).text, 'nice hand');
+  assert.throws(() => t.say(ps[0].id, 'again'), /Slow down/);
+  assert.throws(() => t.say(ps[1].id, '   '), /Type a message/);
+});
+
+test('equity shows during an all-in run-out', () => {
+  const { t, ps } = makeTable([100, 100]);
+  t.startHand();
+  t.act(ps[0].id, 'allin'); t.act(ps[1].id, 'call');
+  const rev = t.events.find(e => e.t === 'reveal');
+  assert.ok(Math.abs(Object.values(rev.equity).reduce((a, b) => a + b, 0) - 100) < 0.5);
+  const boards = t.events.filter(e => e.t === 'board');
+  assert.ok(boards.every(e => e.equity));
+  const last = boards.at(-1).equity;
+  assert.ok(Object.values(last).every(v => [0, 50, 100].includes(v)));
+});
+
+test('straddle: UTG posts 2 BB, next player acts first, straddler acts last pre-flop', () => {
+  const { t, ps } = makeTable([100, 100, 100, 100]);
+  // seats 0..3; dealer = seat 0 -> SB seat 1, BB seat 2, UTG seat 3
+  ps[3].straddle = true;
+  t.startHand();
+  const h = t.hand;
+  assert.strictEqual(h.ps[ps[3].id].bet, 4);
+  assert.strictEqual(h.currentBet, 4);
+  assert.strictEqual(h.toAct, ps[0].id);                 // dealer acts first (left of the straddle)
+  assert.strictEqual(t.legalActions(ps[0].id).minRaiseTo, 8);
+  t.act(ps[0].id, 'call'); t.act(ps[1].id, 'call'); t.act(ps[2].id, 'call');
+  assert.strictEqual(h.toAct, ps[3].id);                 // straddler has the option
+  assert.ok(t.legalActions(ps[3].id).canCheck);
+  t.act(ps[3].id, 'check');
+  assert.strictEqual(h.street, 'flop');
+  assert.ok(t.events.some(e => e.t === 'blind' && e.label === 'Straddle'));
+});
+
+test('no straddle heads-up', () => {
+  const { t, ps } = makeTable([100, 100]);
+  ps[0].straddle = ps[1].straddle = true;
+  t.startHand();
+  assert.strictEqual(t.hand.currentBet, 2);
+});
+
 test('fuzz: thousands of random hands keep chips conserved', () => {
   let hands = 0, sidePots = 0;
   for (let game = 0; game < 400; game++) {
     const n = 2 + Math.floor(Math.random() * 8);
-    const { t } = makeTable(Array.from({ length: n }, () => 20 + Math.floor(Math.random() * 300)), 1, 2);
+    const { t } = makeTable(Array.from({ length: n }, () => 20 + Math.floor(Math.random() * 300)), 1, 2, { showEquity: false });
     let total = chips(t);
     for (let k = 0; k < 50 && t.canStartHand(); k++) {
+      for (const p of t.players) p.straddle = Math.random() < 0.3;
       t.startHand(); hands++;
       let guard = 0;
       while (t.handActive()) {
