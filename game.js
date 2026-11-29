@@ -99,7 +99,7 @@ function money(p) {
 
 // Rough length of each client animation (ms). The server adds these to turn
 // timers and the between-hands pause so nobody is rushed while animations play.
-const ANIM = { start: 300, blind: 580, dealBase: 800, dealCard: 170, fold: 500, check: 500, chips: 720,
+const ANIM = { start: 650, blind: 580, dealBase: 800, dealCard: 170, fold: 550, check: 500, chips: 720,
   collect: 850, flop: 2300, street: 1300, runoutPause: 800, reveal: 900, refund: 650, win: 1800, showdown: 3600, show: 1100 };
 
 // End-of-hand emotes (key -> emoji). One per player per hand.

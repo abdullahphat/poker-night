@@ -3,5 +3,12 @@ Recorded sound effects for Poker Night (short clips cut from the recordings supp
   chips.wav  - played when a player bets, calls, raises or goes all-in, for as long as the chips fly (~0.4-0.5 s).
   check.wav  - a quiet double knock, played when a player checks.
   draw1.wav, draw2.wav, draw3.wav - card draws, played when the flop, turn and river are dealt.
+  allin.mp3  - a few seconds of music (fade baked in) that starts when a player goes all-in. It fades out quickly
+               as soon as an opponent acts, and also stops on a new hand, the win, mute or leaving the page.
 
-If a file is missing the game still works: chips are silent and check uses a soft built-in knock.
+Mastering: the clips are 48 kHz mono. Each one has the inaudible low rumble and the harshest top end taken off
+(gentle high-pass, high-shelf and low-pass), its sharpest peaks softened by a smooth limiter, DC removed and short
+fades at both ends. All of them are matched in loudness; the in-game mix (the MIX table in the Sound module of
+index.html) then sits every sound at, or just under, the chips.
+
+If a file is missing the game still works: chips, draws and the all-in music are silent, and check uses a soft built-in knock.

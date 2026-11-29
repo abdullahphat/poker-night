@@ -71,8 +71,9 @@
   .center { position: absolute; left: 50%; top: 51%; transform: translate(-50%, -50%);
     display: flex; flex-direction: column; align-items: center; gap: 8px; width: calc(100% - 150px); }
   .board { display: flex; gap: 5px; min-height: 60px; }
-  .pot-area { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 50px; justify-content: flex-end; width: 100%; }
-  #potstack { min-height: 24px; min-width: 30px; display: flex; justify-content: center; align-items: flex-end; }
+  .pot-area { display: flex; flex-direction: column; align-items: center; gap: 4px; height: 53px; justify-content: flex-end; width: 100%; }
+  /* fixed height: a taller pot grows upwards into the gap under the board instead of re-centring (and moving) the board */
+  #potstack { height: 24px; min-width: 30px; display: flex; justify-content: center; align-items: flex-end; }
   .pot-line { height: 25px; width: 100%; position: relative; display: flex; justify-content: center; align-items: flex-start; }
   .result-wrap { position: absolute; top: -2px; left: -40px; right: -40px; display: flex; justify-content: center; z-index: 3; }
   .pot { font-weight: 700; font-size: 14px; background: rgba(0,0,0,.3); padding: 4px 11px; border-radius: 999px; }
@@ -101,7 +102,7 @@
     background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.75) 50%, transparent 65%) no-repeat;
     background-size: 300% 100%; background-position: 120% 0; animation: shine .8s ease-out calc(var(--d, 0ms) + .35s) both; }
   .c.lose-card { filter: brightness(.45) saturate(.6); }
-  .c.lose-card.go { animation: losedim .5s ease-out both; }
+  .c.lose-card.go { animation: losedim .5s ease-out var(--d, 0ms) both; }
   @keyframes winlift {
     0% { transform: none; box-shadow: 0 2px 6px rgba(0,0,0,.45); filter: brightness(1); }
     55% { filter: brightness(1.18); }
@@ -179,10 +180,11 @@
   .tag.fold { background: #4a2420; }
   .dealer { position: absolute; right: -6px; top: 30px; width: 20px; height: 20px; border-radius: 50%; background: #fff; color: #111;
     font-size: 11px; font-weight: 900; display: grid; place-items: center; box-shadow: 0 1px 3px rgba(0,0,0,.6); z-index: 4; }
-  .timer { height: 3px; border-radius: 2px; background: var(--gold); margin-top: 3px; transform-origin: left; }
+  /* drawn in the plate's bottom padding: the bar appearing for the player to act no longer grows (and shifts) their seat */
+  .timer { position: absolute; left: 5px; right: 5px; bottom: 1px; height: 3px; border-radius: 2px; background: var(--gold); transform-origin: left; }
   .offline { position: absolute; left: -4px; top: 30px; width: 10px; height: 10px; border-radius: 50%; background: #777; z-index: 4; border: 2px solid #0c1913; }
   .betspot { position: absolute; width: 1px; height: 1px; }
-  .bet { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; z-index: 1; }
+  .bet { position: absolute; transform: translate(-50%, calc(16px - 100%)); display: flex; flex-direction: column; align-items: center; gap: 2px; z-index: 1; }
   .bet .amt-lbl { font-size: 11px; font-weight: 800; background: rgba(0,0,0,.5); padding: 1px 6px; border-radius: 999px; white-space: nowrap; }
 
   /* animation layer */
@@ -191,7 +193,7 @@
   .fly .inner { will-change: transform; }
 
   /* my hand + actions */
-  .me-area { flex: none; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 4px 14px 6px; min-height: 96px; }
+  .me-area { flex: none; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 4px 14px 6px; min-height: 98px; }
   .me-area .cards { display: flex; gap: 6px; }
   .me-area .cards.folded { transform: translateY(10px) scale(.94); }
   .me-area .meta { font-size: 13px; color: var(--muted); max-width: 150px; line-height: 1.35; }
@@ -199,6 +201,7 @@
   .actions { flex: none; padding: 8px 12px calc(10px + var(--safe-b)); background: rgba(5,15,11,.85);
     border-top: 1px solid var(--line); min-height: 78px; }
   .act-row { display: grid; grid-template-columns: 1fr 1.2fr 1.2fr; gap: 8px; }
+  .act-row .act { padding: 13px 6px; min-height: 59px; }
   .act { padding: 15px 6px; border-radius: 14px; font-weight: 800; font-size: 16px; line-height: 1.1; }
   .act small { display: block; font-size: 12px; font-weight: 600; opacity: .85; margin-top: 2px; }
   .act:active { transform: scale(.97); }
@@ -248,6 +251,9 @@
   .show-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 10px; border-radius: 14px;
     background: linear-gradient(#2d5a47, #1f4335); font-weight: 800; font-size: 16px; border: 1px solid rgba(255,255,255,.12); }
   .show-btn span { font-size: 18px; }
+  .show-btn.rebuy { background: linear-gradient(#f0c75e, var(--gold-dark)); color: #1b1305; font-size: 15px; }
+  /* narrow phones: "Show cards" wraps beside the emotes; keep the bar at its usual height so the table doesn't jump */
+  @media (max-width: 360px) { .show-btn { padding: 8px 6px; gap: 5px; font-size: 15px; line-height: 1.15; } }
   .eb-note { flex: 1; color: var(--muted); font-size: 14px; text-align: center; }
   .emotes { display: flex; gap: 8px; }
   .emotes button { width: 52px; height: 52px; border-radius: 14px; background: #183327; font-size: 28px; line-height: 1;
@@ -316,9 +322,11 @@
   .board .c .s, .fly .c.bd .s { font-size: calc(var(--bfs) * var(--bs)); bottom: calc(3px * var(--bs)); right: calc(5px * var(--bs)); }
   .board .c.back, .fly .c.bd.back { border-width: calc(2px * var(--bs)); }
   .board .c.empty { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.12); }
+  /* winning board cards swept away at the next hand keep their glow while they fly (no snap at the sweep's start) */
+  .fly .c.bd.win-card { box-shadow: 0 0 0 2px var(--gold), 0 0 18px rgba(240,199,94,.8), 0 8px 14px rgba(0,0,0,.5); }
   @media (max-width: 440px) { .result { font-size: 13px; } }
   @media (max-height: 640px) {
-    .me-area { min-height: 72px; }
+    .me-area { min-height: 78px; }
     .c.lg { width: 48px; height: 68px; }
     .c.lg .r { font-size: 22px; } .c.lg .s { font-size: 24px; }
   }
@@ -454,22 +462,26 @@ function toast(msg) {
 }
 
 // =====================================================================
-// sound — synthesised with Web Audio, no files needed
+// sound: recorded clips (public/sounds) plus a few soft synthesised ones, all mixed to sit at the chips' level
 // =====================================================================
 const Sound = (() => {
   let ctx = null, master = null, noiseBuf = null;
   let on = store.get('poker:sound') !== 'off';
-  // master gain -> peak limiter -> speakers. The limiter only catches overlapping peaks; the default
-  // compressor settings (30 dB knee) squashed every sound and made quiet ones pump after loud ones.
+  // Mix: every sound is matched (phone-speaker band, gated loudness) to the chips, never above them.
+  const MIX = { chips: 0.54, check: 0.445, draw: 0.42, drawSoft: 0.376, fold: 0.75, dealOne: 1.217, win: 0.2215, turn: 0.277, allin: 1.32 };
+  // master gain -> gentle low-pass (takes the edge off every sound) -> soft peak limiter -> speakers.
+  // The limiter only catches overlapping peaks; single sounds pass through it almost untouched.
   function build(c) {
     ctx = c;
     master = c.createGain(); master.gain.value = 0.9;
+    const warm = c.createBiquadFilter(); warm.type = 'lowpass'; warm.frequency.value = 10000; warm.Q.value = 0.5;
     const lim = c.createDynamicsCompressor();
-    lim.threshold.value = -8; lim.knee.value = 4; lim.ratio.value = 8; lim.attack.value = 0.002; lim.release.value = 0.1;
-    master.connect(lim); lim.connect(c.destination);
+    lim.threshold.value = -9; lim.knee.value = 6; lim.ratio.value = 10; lim.attack.value = 0.003; lim.release.value = 0.15;
+    master.connect(warm); warm.connect(lim); lim.connect(c.destination);
     noiseBuf = c.createBuffer(1, c.sampleRate, c.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    music = null;
   }
   function init() {
     if (!ctx) {
@@ -493,16 +505,18 @@ const Sound = (() => {
   }
   // iPhone only allows audio after the user has touched the page.
   ['touchstart', 'touchend', 'click', 'mousedown', 'keydown'].forEach(e => document.addEventListener(e, init, { passive: true }));
-  // Coming back from the background: try to wake the context (the next tap will, if this is refused).
-  document.addEventListener('visibilitychange', () => { if (ctx && !document.hidden) init(); });
+  // Leaving the page silences the all-in music; coming back tries to wake the context (the next tap will, if refused).
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopMusic(0.05); else if (ctx) init(); });
   window.addEventListener('pageshow', () => { if (ctx) init(); });
+  window.addEventListener('pagehide', () => stopMusic(0.05));
 
+  // Soft envelope: a linear (not exponential) rise, so nothing starts with a click, then a natural decay.
   function env(g, t, peak, attack, decay) {
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(peak, t + attack);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(peak, t + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay);
   }
-  function noise(t, { dur = 0.05, type = 'bandpass', freq = 3000, to = null, q = 1, gain = 0.3, attack = 0.002 }) {
+  function noise(t, { dur = 0.05, type = 'bandpass', freq = 3000, to = null, q = 1, gain = 0.3, attack = 0.006 }) {
     const src = ctx.createBufferSource(); src.buffer = noiseBuf;
     src.playbackRate.value = 0.8 + Math.random() * 0.4;
     const f = ctx.createBiquadFilter(); f.type = type; f.Q.value = q;
@@ -512,7 +526,7 @@ const Sound = (() => {
     src.connect(f); f.connect(g); g.connect(master);
     src.start(t, Math.random() * 0.5); src.stop(t + dur + attack + 0.05);
   }
-  function tone(t, { freq, to = null, dur = 0.1, type = 'sine', gain = 0.2, attack = 0.003 }) {
+  function tone(t, { freq, to = null, dur = 0.1, type = 'sine', gain = 0.2, attack = 0.012 }) {
     const o = ctx.createOscillator(); o.type = type;
     o.frequency.setValueAtTime(freq, t);
     if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
@@ -520,12 +534,10 @@ const Sound = (() => {
     o.connect(g); g.connect(master);
     o.start(t); o.stop(t + dur + attack + 0.05);
   }
-  // A single clay chip landing: bright click plus a short ceramic ring.
-  // ---- recorded sounds (public/sounds/*.wav), decoded once and played as short segments ----
-  // public/sounds/chips.wav and check.wav are short clips cut from the recordings you supplied. If a file is missing, that sound stays silent
-  // (chips) or falls back to a soft synthesised knock (check).
+  // ---- recorded sounds (public/sounds), decoded once and played as short segments ----
+  // If a file is missing that sound stays silent (chips, draws, all-in music) or falls back to a soft synthesised knock (check).
   const SAMPLE_FILES = { chips: '/sounds/chips.wav', check: '/sounds/check.wav',
-    draw1: '/sounds/draw1.wav', draw2: '/sounds/draw2.wav', draw3: '/sounds/draw3.wav' };
+    draw1: '/sounds/draw1.wav', draw2: '/sounds/draw2.wav', draw3: '/sounds/draw3.wav', allin: '/sounds/allin.mp3' };
   const samples = {};
   function loadSamples(c) {
     for (const [name, url] of Object.entries(SAMPLE_FILES)) {
@@ -536,61 +548,89 @@ const Sound = (() => {
       }).catch(() => {});
     }
   }
-  function sample(name, t, { gain = 1, dur = null, offset = 0 } = {}) {
+  // Play (part of) a clip with a 5 ms fade-in and a smooth fade-out, so a cut never clicks.
+  function sample(name, t, { gain = 1, dur = null, offset = 0, out = master } = {}) {
     const b = samples[name];
-    if (!b) return false;
+    if (!b) return null;
     const src = ctx.createBufferSource(); src.buffer = b;
     const g = ctx.createGain();
     const len = Math.min(dur || b.duration - offset, b.duration - offset);
-    g.gain.setValueAtTime(gain, t);
-    // short fade at the end so a cut-down segment never clicks
-    const fade = Math.min(0.06, len / 3);
+    const fade = Math.min(0.08, len / 3);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(gain, t + 0.005);
     g.gain.setValueAtTime(gain, t + len - fade);
-    g.gain.linearRampToValueAtTime(0.0001, t + len);
-    src.connect(g); g.connect(master);
+    g.gain.linearRampToValueAtTime(0, t + len);
+    src.connect(g); g.connect(out);
     src.start(t, offset, len + 0.01);
-    return true;
+    return src;
+  }
+  // ---- all-in music: one instance at a time, faded out (never cut) when it stops ----
+  let music = null;   // { src, fade, owner, end }
+  function stopMusic(fadeLen = 0.2, at = null) {
+    if (!music || !ctx) return;
+    const { src, fade } = music; music = null;
+    const t = at == null ? ctx.currentTime + 0.01 : at;
+    try {
+      fade.gain.setValueAtTime(1, t);
+      fade.gain.linearRampToValueAtTime(0, t + fadeLen);
+      src.stop(t + fadeLen + 0.03);
+    } catch (e) {}
   }
   const sounds = {
     // quiet table knock: the recorded clip if present, otherwise two soft knuckle raps
     check(t) {
-      if (sample('check', t, { gain: 0.32, dur: 0.6 })) return;
+      if (sample('check', t, { gain: MIX.check, dur: 0.6 })) return;
       for (const [dt, g] of [[0, 0.7], [0.12, 0.6]]) {
-        tone(t + dt, { freq: 950, to: 640, dur: 0.055, type: 'triangle', gain: 0.26 * g });
-        tone(t + dt, { freq: 520, to: 380, dur: 0.05, type: 'triangle', gain: 0.11 * g });
-        noise(t + dt, { dur: 0.035, type: 'bandpass', freq: 1800, q: 1.1, gain: 0.5 * g, attack: 0.001 });
-        noise(t + dt, { dur: 0.014, type: 'bandpass', freq: 3000, q: 1.0, gain: 0.24 * g, attack: 0.001 });
+        tone(t + dt, { freq: 950, to: 640, dur: 0.055, type: 'triangle', gain: 0.26 * g, attack: 0.004 });
+        tone(t + dt, { freq: 520, to: 380, dur: 0.05, type: 'triangle', gain: 0.11 * g, attack: 0.004 });
+        noise(t + dt, { dur: 0.035, type: 'bandpass', freq: 1500, q: 1.1, gain: 0.5 * g, attack: 0.003 });
       }
     },
-    // chips: only for bets, calls, raises and all-ins, cut to the length of the chip animation
-    chips(t, dur = 0.42) { sample('chips', t, { gain: 0.85, dur }); },   // betting is the loudest sound in the game
-    // cards swept across the felt, then landing on the muck
+    // chips: only for bets, calls, raises and all-ins, cut to the length of the chip animation (the reference level)
+    chips(t, dur = 0.42) { sample('chips', t, { gain: MIX.chips, dur }); },
+    // cards swept across the felt, then landing softly on the muck
     fold(t) {
-      noise(t, { dur: 0.3, type: 'bandpass', freq: 2400, to: 650, q: 0.8, gain: 0.44, attack: 0.03 });
-      noise(t, { dur: 0.24, type: 'lowpass', freq: 3800, to: 1500, q: 0.5, gain: 0.15, attack: 0.04 });
-      noise(t + 0.36, { dur: 0.05, type: 'lowpass', freq: 900, q: 0.7, gain: 0.5, attack: 0.004 });
+      const g = MIX.fold;
+      noise(t, { dur: 0.3, type: 'bandpass', freq: 1900, to: 600, q: 0.8, gain: 0.44 * g / 0.5, attack: 0.04 });
+      noise(t, { dur: 0.24, type: 'lowpass', freq: 3000, to: 1200, q: 0.5, gain: 0.13 * g / 0.5, attack: 0.05 });
+      noise(t + 0.34, { dur: 0.06, type: 'lowpass', freq: 800, q: 0.6, gain: 0.42 * g / 0.5, attack: 0.012 });
     },
-    // one hole card dealt: the fold swish, shortened to the card's flight, with a soft landing
-    dealOne(t) {
-      noise(t, { dur: 0.22, type: 'bandpass', freq: 2400, to: 700, q: 0.8, gain: 0.34, attack: 0.025 });
-      noise(t, { dur: 0.18, type: 'lowpass', freq: 3600, to: 1500, q: 0.5, gain: 0.1, attack: 0.03 });
-      noise(t + 0.27, { dur: 0.04, type: 'lowpass', freq: 900, q: 0.7, gain: 0.32, attack: 0.004 });
+    // one hole card dealt: the fold swish, shortened to the card's flight, with a soft landing.
+    // `level` < 1 when cards are dealt in quick succession, so a full table doesn't build into a wash.
+    dealOne(t, level = 1) {
+      const g = MIX.dealOne * level;
+      noise(t, { dur: 0.22, type: 'bandpass', freq: 1900, to: 650, q: 0.8, gain: 0.34 * g / 0.46, attack: 0.03 });
+      noise(t, { dur: 0.18, type: 'lowpass', freq: 2900, to: 1200, q: 0.5, gain: 0.09 * g / 0.46, attack: 0.035 });
+      noise(t + 0.26, { dur: 0.05, type: 'lowpass', freq: 800, q: 0.6, gain: 0.28 * g / 0.46, attack: 0.01 });
     },
-    // flop / turn / river: the recorded card draw (one of three takes, so it never sounds identical)
-    draw(t, gain = 1) {
+    // flop / turn / river: the recorded card draw (one of three takes, so it never sounds identical).
+    // soft = the quieter draw as the flop's cards spread out.
+    draw(t, soft = false) {
       const take = 'draw' + (1 + Math.floor(Math.random() * 3));
-      sample(take, t, { gain: 0.95 * gain });
+      sample(take, t, { gain: soft ? MIX.drawSoft : MIX.draw });
     },
-    // winner: a short bright flourish (no chips)
+    // winner: a short soft flourish (no chips)
     win(t) {
-      tone(t, { freq: 784, dur: 0.16, gain: 0.08, attack: 0.008 });
-      tone(t + 0.12, { freq: 988, dur: 0.16, gain: 0.08, attack: 0.008 });
-      tone(t + 0.24, { freq: 1319, dur: 0.38, gain: 0.08, attack: 0.008 });
+      const g = MIX.win;
+      tone(t, { freq: 784, dur: 0.18, gain: g, attack: 0.015 });
+      tone(t + 0.12, { freq: 988, dur: 0.18, gain: g, attack: 0.015 });
+      tone(t + 0.24, { freq: 1319, dur: 0.4, gain: g * 0.9, attack: 0.018 });
     },
     // gentle chime when it's your turn
     turn(t) {
-      tone(t, { freq: 880, dur: 0.14, gain: 0.12, attack: 0.008 });   // soft attack: no click on a pure tone
-      tone(t + 0.13, { freq: 1320, dur: 0.22, gain: 0.1, attack: 0.008 });
+      tone(t, { freq: 880, dur: 0.15, gain: MIX.turn, attack: 0.012 });
+      tone(t + 0.13, { freq: 1320, dur: 0.24, gain: MIX.turn * 0.85, attack: 0.014 });
+    },
+    // all-in: a few seconds of music whose fade is baked into the clip. Replaces any music already playing.
+    allin(t, owner = null) {
+      if (music) stopMusic(0.2, t - 0.12);   // an earlier all-in's music starts fading with the new chip push
+      const b = samples.allin;
+      if (!b) return;
+      const fade = ctx.createGain();
+      fade.connect(master);
+      const src = sample('allin', t, { gain: MIX.allin, out: fade });
+      music = { src, fade, owner, end: t + b.duration };
+      src.onended = () => { if (music && music.src === src) music = null; };
     },
   };
   return {
@@ -601,16 +641,21 @@ const Sound = (() => {
       // iOS can suspend/interrupt audio while you're away; try to wake it and play if that works
       try { const r = ctx.resume && ctx.resume(); if (r && r.then) r.then(() => { if (ctx.state === 'running') go(); }, () => {}); } catch (e) {}
     },
+    // the all-in music: who it is playing for (null when silent), and a quick fade-out
+    dealLevel: gap => Math.min(1, 0.79 * Math.pow(gap / 150, 0.8)),
+    get musicOwner() { return music && ctx && ctx.currentTime < music.end ? music.owner : null; },
+    stopMusic() { stopMusic(0.2); },
     get on() { return on; },
     hint() { if (on) silentHint(); },
     toggle() {
       on = !on; store.set('poker:sound', on ? 'on' : 'off'); init();
+      if (!on) stopMusic(0.12);
       // a freshly created context is still resuming: play the confirmation once it is running
       if (on && ctx) { if (ctx.state === 'running') this.play('dealOne'); else ctx.resume().then(() => this.play('dealOne'), () => {}); }
       return on;
     },
-    // test hook: same output chain as the real thing, on any (e.g. offline) context
-    _sounds: sounds, _ctx: () => ctx, _setCtx: build, _prodChain: true,
+    // test hooks: same output chain as the real thing, on any (e.g. offline) context
+    _sounds: sounds, _ctx: () => ctx, _setCtx: build, _mix: MIX, _stopMusicAt: (t, f) => stopMusic(f, t), _prodChain: true,
   };
 })();
 
@@ -637,7 +682,7 @@ function breakdown(amount) {
 const betSize = () => (S && S.seats.length >= 7 ? 'xs' : 'sm');
 function stackHtml(amount, size = 'sm') {
   if (!amount || amount <= 0) return '';
-  const conf = size === 'lg' ? { h: 11, step: 3.4, max: 12, cols: 6 }
+  const conf = size === 'lg' ? { h: 11, step: 3.4, max: 6, cols: 6 }
     : size === 'xs' ? { h: 6, step: 2, max: 9, cols: 3 }
     : { h: 8, step: 2.6, max: 10, cols: 3 };
   const all = breakdown(amount);
@@ -812,6 +857,7 @@ function leftTable(msg) {
   store.del('poker:t:' + me.table);
   history.replaceState(null, '', '/');
   queue = []; P = null; $('fx').innerHTML = '';
+  Sound.stopMusic();
   $('game').classList.add('hidden'); $('home').classList.remove('hidden');
   $('join-box').classList.add('hidden'); $('create-box').classList.remove('hidden');
   closeSheet();
@@ -864,10 +910,32 @@ function seatPos(i, n) {
   if (n <= 6 && Math.abs(Math.cos(a)) > 0.85 && Math.abs(y - 46) < 14) y = 24;
   return { x: 50 + rx * Math.cos(a), y };
 }
-const betPos = pos => ({ x: pos.x + (50 - pos.x) * 0.45, y: pos.y + (50 - pos.y) * 0.45 + (pos.y > 60 ? -4 : 4) });
+// Bets sit just in front of each player (about a quarter of the way to the middle), not out by the pot.
+const betPos = pos => ({ x: pos.x + (50 - pos.x) * 0.26, y: pos.y + (50 - pos.y) * 0.26 + (pos.y > 60 ? -6 : 7) });
 
-let shownResult = '';
-let winAnimShown = '';  // the winning-cards animation plays once per hand   // the result box pops in once, not on every re-render
+let shownResult = '', resultAt = 0;   // the result box pops in once, not on every re-render
+let winAnimShown = '', winAt = 0;     // the winning-cards animation plays once per hand
+// Update a container's children by key, replacing only those whose markup changed. Everything else keeps
+// running its animations (plate pulses, chip fades, the winning cards' lift) instead of being cut short.
+function patchKeyed(box, items) {
+  const old = new Map();
+  for (const el of box.children) if (el._key) old.set(el._key, el);
+  let i = 0;
+  for (const [key, markup] of items) {
+    let el = old.get(key);
+    if (!el || el._html !== markup) {
+      const tpl = document.createElement('template'); tpl.innerHTML = markup.trim();
+      const nu = tpl.content.firstElementChild; nu._key = key; nu._html = markup;
+      if (el) el.replaceWith(nu);
+      el = nu;
+    }
+    old.delete(key);
+    if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null);
+    i++;
+  }
+  while (box.children.length > i) box.lastElementChild.remove();
+}
+function patchHtml(el, markup) { if (el._html !== markup) { el.innerHTML = markup; el._html = markup; } }
 function render() {
   if (!S) return;
   const t = S.table, you = S.you, M = model();
@@ -890,9 +958,13 @@ function render() {
     winBest.forEach(c => { if (!winOrder.has(c)) winOrder.set(c, winOrder.size); });
   }
   const winKey = M.no + ':' + [...winBest].join();
-  const winGo = showWin && winKey !== winAnimShown;    // the animation plays once; later re-draws show the end state
+  if (showWin && winKey !== winAnimShown) { winAnimShown = winKey; winAt = performance.now(); }
+  // The lift plays once. A card redrawn while it is still playing picks it up where it was (negative delay),
+  // so a re-render (a stack updating, chips landing) never restarts or snaps it; afterwards: the end state.
+  const winEl = performance.now() - winAt, winGo = showWin && winEl < 2200;
   const winCls = c => !showWin || !c || c === '??' ? '' : winBest.has(c) ? ` win-card${winGo ? ' go' : ''}` : ` lose-card${winGo ? ' go' : ''}`;
-  const winStyle = c => (winOrder.has(c) ? `--d:${winOrder.get(c) * 140}ms` : '');
+  const winStyle = c => !winGo || !c || c === '??' ? '' : winOrder.has(c) ? `--d:${Math.round(winOrder.get(c) * 140 - winEl)}ms` : `--d:${Math.round(-winEl)}ms`;
+  const items = [];
 
   seats.forEach((p, i) => {
     const pos = seatPos(i, n), bp = betPos(pos);
@@ -927,29 +999,29 @@ function render() {
       const frac = Math.min(1, left / (t.turnSeconds * 1000));
       timer = `<div class="timer" style="transform:scaleX(${frac});transition:transform ${left}ms linear"></div>`;
     }
-    html += `<div class="${cls}" data-id="${p.id}" style="left:${pos.x}%;top:${pos.y}%">
+    items.push(['s' + p.id, `<div class="${cls}" data-id="${p.id}" style="left:${pos.x}%;top:${pos.y}%">
       <div class="hole">${hole}</div>
       <div class="plate">${tag}<div class="nm">${esc(p.name)}${isMe ? ' (you)' : ''}</div><div class="st">${stackLine}</div>${timer}</div>
       ${M.dealerId === p.id && M.no ? '<div class="dealer">D</div>' : ''}
       ${!p.connected ? '<div class="offline" title="Offline"></div>' : ''}
-    </div>`;
-    if (inHand) html += `<div class="betspot" data-id="${p.id}" style="left:${bp.x}%;top:${bp.y}%"></div>`;
+    </div>`]);
+    if (inHand) items.push(['p' + p.id, `<div class="betspot" data-id="${p.id}" style="left:${bp.x}%;top:${bp.y}%"></div>`]);
     const bet = M.bets[p.id] || 0;
-    if (bet > 0) html += `<div class="bet" data-id="${p.id}" style="left:${bp.x}%;top:${bp.y}%">${stackHtml(bet, betSize())}<span class="amt-lbl">${money(bet)}</span></div>`;
+    if (bet > 0) items.push(['b' + p.id, `<div class="bet" data-id="${p.id}" style="left:${bp.x}%;top:${bp.y}%">${stackHtml(bet, betSize())}<span class="amt-lbl">${money(bet)}</span></div>`]);
   });
-  $('seats').innerHTML = html;
+  patchKeyed($('seats'), items);
   requestAnimationFrame(() => document.querySelectorAll('.timer').forEach(el => { el.style.transform = 'scaleX(0)'; }));
 
   // --- centre: board, pot, result ---
-  let center = '';
+  // (patched part by part, so the pot updating doesn't redraw the board or the result banner)
   if (M.no) {
     const board = [0, 1, 2, 3, 4].map(i => {
       const c = i < M.boardShown ? M.board[i] : null;
       return `<div class="slot" data-i="${i}">${cardHtml(c, winCls(c), winStyle(c))}</div>`;
     }).join('');
-    center += `<div class="board">${board}</div>`;
+    patchKeyed($('center'), [['board', `<div class="board">${board}</div>`], ['pa', '<div class="pot-area"></div>']]);
     const total = M.collected + (M.inFlight || 0) + Object.values(M.bets).reduce((a, b) => a + (b || 0), 0);
-    center += `<div class="pot-area"><div id="potstack">${stackHtml(M.collected, 'lg')}</div>`;
+    let potLine;
     if (M.result) {
       const ws = M.result.winners;
       const split = ws.length > 1 && ws.every(w => w.hand === ws[0].hand) && Math.max(...ws.map(w => w.amount)) - Math.min(...ws.map(w => w.amount)) <= 1;
@@ -962,17 +1034,18 @@ function render() {
         ? ws.map(w => `<div class="wline"><b>${esc(w.name)}</b> · ${money(w.amount)}${w.hand ? ` <span class="whand">${esc(w.hand)}</span>` : ''}</div>`).join('')
         : `<div class="wline">${lines.join('')}</div>${handLine ? `<div class="whand">${esc(handLine)}</div>` : ''}`;
       const key = M.no + ':' + lines.join();
-      center += `<div class="pot-line"><div class="result-wrap"><div class="result winner${key !== shownResult ? ' pop' : ''}">
-        <div class="wtitle">${title}</div>${body}</div></div></div>`;
-      shownResult = key;
-    } else center += `<div class="pot-line">${total > 0 ? `<div class="pot">Pot ${money(total)}</div>` : ''}</div>`;
-    center += '</div>';
+      if (key !== shownResult) { shownResult = key; resultAt = performance.now(); }
+      // pop once; a redraw while it is popping (or shimmering) continues it rather than restarting it
+      const now = performance.now(), popEl = now - resultAt, pop = popEl < 600;
+      potLine = `<div class="pot-line"><div class="result-wrap"><div class="result winner${pop ? ' pop' : ''}"${pop ? ` style="animation-delay:${-Math.round(popEl)}ms"` : ''}>
+        <div class="wtitle" style="animation-delay:${-Math.round(now % 2400)}ms">${title}</div>${body}</div></div></div>`;
+    } else potLine = `<div class="pot-line">${total > 0 ? `<div class="pot">Pot ${money(total)}</div>` : ''}</div>`;
+    patchKeyed(qs('#center .pot-area'), [['ps', `<div id="potstack">${stackHtml(M.collected, 'lg')}</div>`], ['pl', potLine]]);
   } else {
     const others = S.seats.length - 1;
-    center += `<div class="waiting">${others === 0 ? 'Waiting for friends to join…<br>Tap the share button to invite them.' :
-      (activePlayers() >= 2 ? 'Shuffling up and dealing…' : 'Waiting for another player to sit in…')}</div>`;
+    patchKeyed($('center'), [['wait', `<div class="waiting">${others === 0 ? 'Waiting for friends to join…<br>Tap the share button to invite them.' :
+      (activePlayers() >= 2 ? 'Shuffling up and dealing…' : 'Waiting for another player to sit in…')}</div>`]]);
   }
-  $('center').innerHTML = center;
 
   // --- my hand ---
   let meHtml = '';
@@ -993,9 +1066,7 @@ function render() {
   } else {
     meHtml = `<div class="meta" style="text-align:center;max-width:none"><b>${money(myStack)}</b>Your stack</div>`;
   }
-  $('me-area').innerHTML = meHtml;
-
-  if (showWin) winAnimShown = winKey;
+  patchHtml($('me-area'), meHtml);
   renderActions();
   fitBoard();
   nudgeBets();
@@ -1036,36 +1107,61 @@ function fitBoard() {
 // Bets sit between each seat and the middle. Where a bet spot would land on the board, the pot chips or the
 // pot label (crowded tables, narrow phones), slide it (and the chips on it) back towards its own seat.
 function nudgeBets() {
-  const obstacles = ['.board', '#potstack .stack', '.pot'].map(qs).filter(Boolean)
+  const fixed = ['.board', '#potstack .stack', '.pot'].map(qs).filter(Boolean)
     .map(e => e.getBoundingClientRect()).filter(r => r.width && r.height);
-  if (!obstacles.length) return;
-  const W = 30, H = 21;
-  const hits = (X, Y, o) => Y + H > o.top - 2 && Y - H < o.bottom + 2 && X + W > o.left - 3 && X - W < o.right + 3;
-  const lifted = new Set();
+  if (!fixed.length) return;
+  const W = 27, H = 16;   // half-size of a bet (chips + amount label)
+  const fr = qs('.felt').getBoundingClientRect();
+  const onFelt = (X, Y) => X - W > fr.left + 4 && X + W < fr.right - 4 && Y - H > fr.top + 2 && Y + H < fr.bottom - 2;
+  const hits = (X, Y, o, pad = 3) => Y + H > o.top - pad && Y - H < o.bottom + pad && X + W > o.left - pad && X - W < o.right + pad;
+  // every name plate (with the space its cards take above it) is also something a bet must not cover
+  const plates = [...document.querySelectorAll('#seats .seat')].map(seat => {
+    const r = seat.querySelector('.plate').getBoundingClientRect();
+    return { id: seat.dataset.id, left: r.left, right: r.right, top: r.top - 30, bottom: r.bottom, cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width };
+  });
+  // ...and neither may two bets: each spot also keeps clear of the spots placed before it (fixed seat order, every
+  // player in the hand, bet or not), so positions depend only on the layout and never hop when someone bets.
+  const placed = [];
+  const free = (X, Y) => onFelt(X, Y) && !fixed.some(o => hits(X, Y, o)) && !plates.some(o => hits(X, Y, o, 2)) && !placed.some(o => hits(X, Y, o, 1));
+  document.querySelectorAll('#seats .betspot, #seats .bet').forEach(el => { el.style.marginLeft = el.style.marginTop = el.style.zIndex = ''; });
+  const area = (X, Y, o) => Math.max(0, Math.min(X + W, o.right) - Math.max(X - W, o.left)) * Math.max(0, Math.min(Y + H, o.bottom) - Math.max(Y - H, o.top));
   document.querySelectorAll('#seats .betspot').forEach(spot => {
     const r = spot.getBoundingClientRect(), x = r.left, y = r.top;
-    const plate = document.querySelector(`.seat[data-id="${spot.dataset.id}"] .plate`);
-    const pc = plate ? center(plate) : { x, y };
-    const pr = plate ? plate.getBoundingClientRect() : null;
-    const onPlate = (X, Y) => pr && hits(X, Y, { left: pr.left + 6, right: pr.right - 6, top: pr.top + 4, bottom: pr.bottom - 4 });
-    let dx = 0, dy = 0;
-    for (const o of obstacles) {
-      const X = x + dx, Y = y + dy;
-      if (!hits(X, Y, o)) continue;
-      // Move towards the player's own seat: sideways for side seats, up or down for the others. Take the
-      // smallest move that clears the obstacle without putting the chips under the player's own name plate.
-      const opts = [[o.left - 3 - W - X, 0], [o.right + 3 + W - X, 0], [0, o.top - 2 - H - Y], [0, o.bottom + 2 + H - Y]]
-        .filter(([mx]) => X + mx > W + 2 && X + mx < innerWidth - W - 2);
-      const ok = opts.filter(([mx, my]) => !onPlate(X + mx, Y + my))
-        .sort((p, q) => Math.hypot(...p) - Math.hypot(...q) + 0.5 * (Math.hypot(X + p[0] - pc.x, Y + p[1] - pc.y) - Math.hypot(X + q[0] - pc.x, Y + q[1] - pc.y)));
-      if (!ok.length) { lifted.add(spot.dataset.id); continue; }  // no clear spot: stay put, drawn above the plate
-      const [mx, my] = ok[0];
-      dx += mx; dy += my;
+    const pl = plates.find(p => p.id === spot.dataset.id);
+    // Sticky: a spot that was moved keeps its place for as long as that place stays clear (or, on a table with
+    // nowhere clear, no worse than the alternatives), so bets don't hop when the pot or a label changes size.
+    const prev = spot._nudge && Math.hypot(spot._nudge.x - x, spot._nudge.y - y) < 2 ? spot._nudge : null;
+    let to = { x, y };
+    if (!free(x, y) && prev && prev.free && free(x + prev.dx, y + prev.dy)) to = { x: x + prev.dx, y: y + prev.dy };
+    else if (!free(x, y) && pl) {
+      // Somewhere clear, as close to its owner as possible: beside the plate on the side facing the middle,
+      // a little above or below that, or just clear of whatever it overlaps.
+      const inward = pl.cx < innerWidth / 2 ? 1 : -1;
+      const side = pl.cx + inward * (pl.w / 2 + W + 6);
+      const beside = [0, -10, 10, -20, 20, -30, 30].map(d => [side, pl.cy + d]);
+      const others = [[pl.cx, pl.bottom + H + 6], [pl.cx, pl.top - H - 4]];
+      for (const o of fixed) others.push([x, o.top - H - 4], [x, o.bottom + H + 4], [o.left - W - 4, y], [o.right + W + 4, y]);
+      const near = list => list.filter(([X, Y]) => free(X, Y))
+        .sort((a, b) => Math.hypot(a[0] - pl.cx, a[1] - pl.cy) - Math.hypot(b[0] - pl.cx, b[1] - pl.cy))[0];
+      let pick = near(beside) || near(others);
+      if (!pick) {
+        // Nowhere fully clear (a full table on a narrow phone): take the spot that covers least of the other
+        // bets, the plates and the board, still close to its owner.
+        const ring = [];
+        for (const rad of [0, 12, 24, 36, 48]) for (let k = 0; k < 12; k++) ring.push([x + rad * Math.cos(k * Math.PI / 6), y + rad * Math.sin(k * Math.PI / 6)]);
+        const cost = ([X, Y]) => (onFelt(X, Y) ? 0 : 1e6) + 3 * placed.reduce((a, o) => a + area(X, Y, o), 0)
+          + 2 * plates.reduce((a, o) => a + area(X, Y, o), 0) + 2 * fixed.reduce((a, o) => a + area(X, Y, o), 0) + 2 * Math.hypot(X - x, Y - y);
+        pick = [...beside, ...others, ...ring].sort((a, b) => cost(a) - cost(b))[0];
+        if (prev && !prev.free && cost([x + prev.dx, y + prev.dy]) <= cost(pick) * 1.5 + 50) pick = [x + prev.dx, y + prev.dy];
+      }
+      if (pick) to = { x: pick[0], y: pick[1] };
     }
-    dx = Math.min(Math.max(dx, W + 2 - x), innerWidth - W - 2 - x);   // stay on screen
+    spot._nudge = { x, y, dx: to.x - x, dy: to.y - y, free: free(to.x, to.y) };
+    placed.push({ left: to.x - W, right: to.x + W, top: to.y - H, bottom: to.y + H });
+    const dx = to.x - x, dy = to.y - y;
     const bet = document.querySelector(`#seats .bet[data-id="${spot.dataset.id}"]`);
     for (const el of [spot, bet]) if (el) { el.style.marginLeft = dx + 'px'; el.style.marginTop = dy + 'px'; }
-    if (bet && (lifted.has(spot.dataset.id) || onPlate(x + dx, y + dy))) bet.style.zIndex = 5;
+    if (bet && !free(to.x, to.y)) bet.style.zIndex = 5;   // nowhere clear: at least draw it on top
   });
 }
 
@@ -1207,13 +1303,17 @@ function endOfHandBar(box) {
   const faceUp = (M.result.shown && M.result.shown[S.you.id]) || M.shown[S.you.id] || showSentHand === M.no;
   const canEmote = emotedHand !== M.no;
   const choices = emoteChoices(M);
-  const key = [M.no, faceUp, canEmote, choices.join()].join('|');
+  const mineS = S.seats.find(p => p.id === S.you.id);
+  const busted = !!(mineS && mineS.stack === 0 && !P);      // out of chips once the hand has finished playing out
+  const key = [M.no, faceUp, canEmote, choices.join(), busted].join('|');
   if (key === endBarKey && box.querySelector('.endbar')) return true;   // don't rebuild under a finger
   endBarKey = key;
   box.innerHTML = `<div class="endbar">
-    ${faceUp ? '<div class="eb-note">Next hand coming up…</div>' : `<button class="show-btn" id="b-show"><span>👁</span>Show cards</button>`}
+    ${busted ? `<button class="show-btn rebuy" id="b-rebuy">Rebuy 100 BB · ${money(S.table.bb * 100)}</button>`
+      : faceUp ? '<div class="eb-note">Next hand coming up…</div>' : `<button class="show-btn" id="b-show"><span>👁</span>Show cards</button>`}
     <div class="emotes">${choices.map(k => `<button data-k="${k}" ${canEmote ? '' : 'disabled'} aria-label="${k}">${EMOTES[k]}</button>`).join('')}</div>
   </div>`;
+  if ($('b-rebuy')) $('b-rebuy').onclick = () => { send('rebuy'); endBarKey = ''; };
   if ($('b-show')) $('b-show').onclick = () => {
     showSentHand = M.no; endBarKey = '';
     post('action', { tableId: me.table, token: me.token, type: 'show' }).catch(e => { showSentHand = -1; toast(e.message); });
@@ -1221,9 +1321,11 @@ function endOfHandBar(box) {
   };
   box.querySelectorAll('.emotes button').forEach(b => b.onclick = () => {
     if (emotedHand === M.no) return;
-    emotedHand = M.no; endBarKey = '';
+    emotedHand = M.no;
+    // disable the emotes where they are (rebuilding the bar would cut the pressed button's bounce short)
+    box.querySelectorAll('.emotes button').forEach(x => { x.disabled = true; });
+    endBarKey = [M.no, faceUp, false, choices.join()].join('|');
     post('action', { tableId: me.table, token: me.token, type: 'emote', emote: b.dataset.k }).catch(e => toast(e.message));
-    renderActions();
   });
   return true;
 }
@@ -1298,16 +1400,23 @@ async function move(el, to, { dur = 400, delay = 0, easing = 'cubic-bezier(.25,.
 // Fly chips to a stack and cross-fade into it: the destination updates as the flying chips melt away,
 // so a stack never "snaps" to its new mix of chips after the flight.
 // The flying chips stay solid until the last 20% of the flight (linear time, independent of the movement's
-// easing); in that same window the destination stack is drawn and fades in underneath them.
+// easing); in that same window the destination stack is drawn underneath them. A new stack fades in; a stack
+// that was already there (a call onto a blind, a second street into the pot) dissolves from its old mix of
+// chips into the new one, instead of blinking out and back.
 async function land(el, to, opts, onArrive, targetSel) {
   const dur = opts.dur || 400, delay = opts.delay || 0;
   let done = false;
   const arrive = () => {
     if (done) return;
     done = true;
+    const old = targetSel && qs(targetSel);
+    const ghost = old && old.querySelector('.chip') ? makeFly(old.outerHTML, center(old)) : null;
     onArrive();
-    const t = targetSel && qs(targetSel);
-    if (t) t.animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: dur * 0.2 + 30, easing: 'linear', fill: 'backwards' });
+    const t = targetSel && qs(targetSel), fd = dur * 0.2 + 30;
+    if (ghost) {
+      ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: fd, easing: 'linear', fill: 'forwards' });
+      setTimeout(() => ghost.remove(), fd + 30);
+    } else if (t) t.animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: fd, easing: 'linear', fill: 'backwards' });
   };
   const fade = el.animate([{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: dur, delay, easing: 'linear', fill: 'both' });
   // time the swap off the animation's own clock (a busy phone can start animations late)
@@ -1317,14 +1426,23 @@ async function land(el, to, opts, onArrive, targetSel) {
   clearTimeout(timer); arrive();
   el.remove();
 }
-// Where a bet's chips sit: on the existing stack if there is one, else just above the bet spot's centre
-// (the amount label sits under the chips).
-function betTarget(id) {
-  const st = qs(`#seats .bet[data-id="${id}"] .stack`);
-  if (st) return center(st);
-  const c = center(qs(`.betspot[data-id="${id}"]`));
-  return { x: c.x, y: c.y - 9 };
+// Where a bet's chips come to rest: the bottom of the stack exactly as it will be drawn once they have landed
+// (measured on an invisible copy of the final bet), so the flying chips settle onto it without a nudge.
+function betRest(id, amount) {
+  const spot = qs(`.betspot[data-id="${id}"]`);
+  if (!spot) return null;
+  const probe = document.createElement('div');
+  probe.className = 'bet';
+  probe.style.cssText = spot.style.cssText + ';visibility:hidden';
+  probe.innerHTML = `${stackHtml(amount, betSize())}<span class="amt-lbl">${money(amount)}</span>`;
+  $('seats').appendChild(probe);
+  const r = probe.querySelector('.stack').getBoundingClientRect();
+  probe.remove();
+  return { x: r.left + r.width / 2, bottom: r.bottom };
 }
+// Centre point that puts a flying stack's bottom on a resting place's bottom (stacks grow upwards).
+const restOn = (rest, el) => ({ x: rest.x, y: rest.bottom - el.offsetHeight / 2 });
+const potRest = () => { const p = qs('#potstack'); if (!p) return null; const r = p.getBoundingClientRect(); return { x: r.left + r.width / 2, bottom: r.bottom }; };
 
 // Turn a card over (3D flip) and show its face.
 async function flipTo(el, html, dur = 340) {
@@ -1359,7 +1477,7 @@ async function runQueue() {
     const ev = queue.shift();
     try { await play(ev); } catch (e) { console.error('animation error', e); }
   }
-  fx.innerHTML = '';
+  fx.querySelectorAll('.fly').forEach(e => e.remove());
   P = null;
   animating = false;
   render();
@@ -1372,6 +1490,7 @@ async function play(ev) {
 
 const PLAY = {
   async start(ev) {
+    Sound.stopMusic();
     // Sweep last hand's cards into the middle instead of letting them vanish, and remember the button.
     const old = [];
     document.querySelectorAll('.board .c:not(.empty)').forEach(c => old.push([c.outerHTML.replace('class="c ', 'class="c bd '), center(c)]));
@@ -1383,25 +1502,26 @@ const PLAY = {
       board: [], boardShown: 0, collected: 0, result: null, toAct: null, myCards, shown: {} };
     endBarKey = '';
     ev.order.forEach(id => { P.inHand[id] = true; P.holes[id] = 0; });
-    fx.innerHTML = '';
+    fx.querySelectorAll('.fly').forEach(e => e.remove());
     const flyers = old.map(([html, at]) => makeFly(html, at));
     render();
     const jobs = [];
     if (flyers.length) {
       const to = deckPoint();
-      jobs.push(...flyers.map((el, i) => move(el, to, { dur: 340, delay: i * 14, s1: 0.55, o1: 0, easing: 'cubic-bezier(.5,0,.7,1)' })));
+      const stagger = Math.min(14, 110 / flyers.length);
+      jobs.push(...flyers.map((el, i) => move(el, to, { dur: 320, delay: Math.round(i * stagger), s1: 0.55, o1: 0, easing: 'cubic-bezier(.5,0,.7,1)' })));
     }
     const btn = qs('.dealer');
     if (btn && btnFrom) {
       const c = center(btn);
       if (Math.hypot(btnFrom.x - c.x, btnFrom.y - c.y) > 2) {
         jobs.push(btn.animate([{ transform: `translate(${btnFrom.x - c.x}px,${btnFrom.y - c.y}px)` }, { transform: 'none' }],
-          { duration: 480, easing: 'cubic-bezier(.3,.7,.25,1)' }).finished.catch(() => {}));
+          { duration: 440, easing: 'cubic-bezier(.3,.7,.25,1)' }).finished.catch(() => {}));
       }
     }
     await Promise.all(jobs);
     flyers.forEach(el => el.remove());
-    await sleep(jobs.length ? 80 : 250);
+    await sleep(jobs.length ? 60 : 200);
   },
 
   async blind(ev) { await chipsIn(ev, 'blind'); },
@@ -1409,6 +1529,8 @@ const PLAY = {
   async deal(ev) {
     const from = deckPoint();
     const gap = ev.order.length >= 7 ? 95 : ev.order.length >= 5 ? 125 : 150, flight = 300;
+    // swishes overlap when the cards come quickly: each is a little softer, so a full table never builds into a wash
+    const swish = Sound.dealLevel(gap);
     const jobs = [];
     P.myFaceDown = true;   // your cards land face down, then you turn them over
     let k = 0;
@@ -1421,7 +1543,7 @@ const PLAY = {
         const to = center(target);
         jobs.push((async () => {
           await sleep(delay);
-          Sound.play('dealOne');
+          Sound.play('dealOne', 0, swish);
           const el = makeFly(cardHtml('??', isMe ? 'lg' : 'sm'), from);
           await move(el, to, { dur: flight, s0: isMe ? 0.45 : 0.75, s1: 1, o0: 0, rot: -25, easing: 'cubic-bezier(.2,.75,.25,1)' });
           P.holes[id] = Math.max(P.holes[id] || 0, r + 1);
@@ -1448,6 +1570,10 @@ const PLAY = {
   },
 
   async act(ev) {
+    // All-in music: any move by an opponent fades it out at once; a new all-in (re)starts it.
+    const owner = Sound.musicOwner;
+    if (owner && owner !== ev.id) Sound.stopMusic();
+    if (ev.action === 'allin') Sound.play('allin', 0.12, ev.id);   // swells in just after the chip push
     if (ev.action === 'fold') return fold(ev);
     if (ev.action === 'check') {
       P.last[ev.id] = 'Check';
@@ -1461,8 +1587,7 @@ const PLAY = {
   },
 
   async collect(ev) {
-    const pot = qs('#potstack');
-    const target = pot ? center(pot) : deckPoint();
+    const rest = potRest();
     const flyers = [];
     document.querySelectorAll('#seats .bet').forEach(b => {
       const id = b.dataset.id, amt = P.bets[id];
@@ -1478,7 +1603,8 @@ const PLAY = {
     render();
     if (flyers.length) {
       let landed = 0;
-      await Promise.all(flyers.map((el, i) => land(el, target, { dur: 480, delay: (flyers.length - 1 - i) * 40, easing: 'cubic-bezier(.45,.05,.3,1)' }, () => {
+      const step = Math.min(40, 160 / Math.max(1, flyers.length - 1));   // a full table's bets still gather in time
+      await Promise.all(flyers.map((el, i) => land(el, rest ? restOn(rest, el) : deckPoint(), { dur: 480, delay: Math.round((flyers.length - 1 - i) * step), easing: 'cubic-bezier(.45,.05,.3,1)' }, () => {
         if (++landed === flyers.length) { P.collected = ev.collected; P.inFlight = 0; render(); }
       }, i === 0 ? '#potstack .stack' : null)));
     }
@@ -1487,7 +1613,7 @@ const PLAY = {
     render();
     pulse(qs('#potstack'), 1.06);
     flyers.forEach(el => el.remove());
-    await sleep(180);
+    await sleep(140);
   },
 
   async board(ev) {
@@ -1519,7 +1645,7 @@ const PLAY = {
       els[1].querySelector('.inner').innerHTML = cardHtml(fresh[1], size);
       els[2].querySelector('.inner').innerHTML = cardHtml(fresh[2], size);
       await sleep(150);
-      Sound.play('draw', 0, 0.6);
+      Sound.play('draw', 0, true);
       await Promise.all([
         move(els[0], to[0], { dur: 200 }),
         move(els[1], to[1], { dur: 380, easing: 'cubic-bezier(.3,.7,.2,1)' }),
@@ -1566,9 +1692,11 @@ const PLAY = {
   async reveal(ev) {
     for (const [id, cards] of Object.entries(ev.cards)) if (id !== S.you.id) P.reveal[id] = cards;
     render();
-    document.querySelectorAll('#seats .hole .c:not(.back):not(.ghost)').forEach((c, i) =>
+    const shown = [...document.querySelectorAll('#seats .hole .c:not(.back):not(.ghost)')];
+    const step = Math.min(40, 280 / Math.max(1, shown.length - 1));
+    shown.forEach((c, i) =>
       c.animate([{ transform: 'perspective(400px) rotateY(90deg)' }, { transform: 'perspective(400px) rotateY(0)' }],
-        { duration: 320, delay: i * 40, easing: 'ease-out', fill: 'backwards' }));
+        { duration: 320, delay: Math.round(i * step), easing: 'ease-out', fill: 'backwards' }));
     await sleep(650);
   },
 
@@ -1584,25 +1712,23 @@ const PLAY = {
       P.collected = Math.max(0, P.collected - ev.amount);
     }
     render();
+    const done = () => { P.stacks[ev.id] = ev.stack; if (ev.stack > 0) P.allIn[ev.id] = false; render(); };
     if (from && plate) {
       const el = makeFly(stackHtml(ev.amount, betSize()), from);
-      await move(el, center(plateOf(ev.id)), { dur: 460, s1: 0.85 });
-      el.remove();
-    }
-    P.stacks[ev.id] = ev.stack;
-    if (ev.stack > 0) P.allIn[ev.id] = false;
-    render();
+      await land(el, center(plateOf(ev.id)), { dur: 460, s1: 0.85 }, done);
+    } else done();
   },
 
   async win(ev) {
+    Sound.stopMusic();
     P.result = ev.result;
     for (const [id, s] of Object.entries(ev.result.shown || {})) if (id !== S.you.id) P.reveal[id] = s.cards;
     render();                      // winning five cards lift one by one, WINNER banner pops
     Sound.play('win');
     const showdown = ev.result.winners.some(w => ev.result.shown && ev.result.shown[w.id]);
     await sleep(showdown ? 1700 : 450);
-    const pot = qs('#potstack');
-    const from = pot ? center(pot) : deckPoint();
+    const rest = potRest();
+    const from = rest ? { x: rest.x, y: rest.bottom - 12 } : deckPoint();
     const amount = P.collected;
     P.collected = 0;
     render();
@@ -1610,6 +1736,7 @@ const PLAY = {
       const plate = plateOf(w.id);
       if (!plate) return;
       const el = makeFly(stackHtml(ev.result.winners.length > 1 ? w.amount : amount || w.amount, 'lg'), from);
+      if (rest) place(el, restOn(rest, el));
       await land(el, center(plate), { dur: 620, delay: i * 180, easing: 'cubic-bezier(.35,.1,.3,1)', s1: 0.7 }, () => {
         P.stacks[w.id] = ev.stacks[w.id];
         render();
@@ -1633,7 +1760,8 @@ async function chipsIn(ev, kind) {
   if (plate && spot && ev.add > 0) {
     pulse(plate, 1.04);
     const el = makeFly(stackHtml(ev.add, betSize()), center(plate));
-    await land(el, betTarget(ev.id), { dur: kind === 'allin' ? 520 : 420, s0: 0.8, easing: 'cubic-bezier(.25,.8,.3,1)' },
+    const rest = betRest(ev.id, ev.bet);
+    await land(el, rest ? restOn(rest, el) : center(spot), { dur: kind === 'allin' ? 520 : 420, s0: 0.8, easing: 'cubic-bezier(.25,.8,.3,1)' },
       () => { P.bets[ev.id] = ev.bet; render(); }, `#seats .bet[data-id="${ev.id}"] .stack`);
     await sleep(kind === 'blind' ? 60 : 120);
   } else {
@@ -1661,7 +1789,7 @@ async function fold(ev) {
   const to = deckPoint();
   await Promise.all(flyers.map((el, i) => move(el, to, { dur: 380, delay: i * 50, s1: 0.6, o1: 0, rot: 20, easing: 'cubic-bezier(.4,0,.6,1)' })));
   flyers.forEach(el => el.remove());
-  if (!flyers.length) await sleep(300);
+  if (!flyers.length) await sleep(id === S.you.id ? 120 : 300);
 }
 
 // =====================================================================

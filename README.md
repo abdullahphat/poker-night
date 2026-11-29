@@ -19,7 +19,9 @@ No-limit Texas Hold'em for you and your friends, played online in the browser an
   - A quiet recorded double knock plays for a check.
   - The flop, turn and river use a recorded card-draw sound (three takes, so it varies).
   - Each hole card dealt uses a short version of the fold swish.
+  - When someone goes all-in, a few seconds of music swell in and slowly fade. The music fades out quickly as soon as an opponent acts. It also stops at the next hand, at the win, when you mute and when you leave the page.
   - Folding, the winner flourish and the your-turn chime are generated in the browser.
+  - Every sound is mixed soft and at the same loudness as the chips, never louder.
   - The recordings are in `public/sounds/`.
   - There's a mute button in the top bar. On iPhone, the silent switch also mutes them.
 - **Betting:** after the flop, there are presets for 33%, 50%, 75% and Pot. Before the flop, the presets are 2x, 2.5x, 3x and Pot. Each preset shows its amount, and there's a slider and an All-in button.
@@ -86,7 +88,7 @@ To try it with your phone on the same Wi-Fi, open `http://<your-computer's-IP>:3
 |---|---|
 | `game.js` | The poker engine: deck, betting rules, side pots, hand ranking, and the per-player view that hides other players' cards. It also records a public list of events (deal, bet, collect, flop, etc.) that every phone plays back as animations. All amounts are whole pence. |
 | `server.js` | Web server with no dependencies. Serves the page, handles join/create/actions (`POST /api/...`) and pushes live table updates to each phone over Server-Sent Events (`/api/stream`). |
-| `public/sounds/` | The recorded sound clips: `chips.wav`, `check.wav` and `draw1-3.wav` (card draws). |
+| `public/sounds/` | The recorded sound clips: `chips.wav`, `check.wav`, `draw1-3.wav` (card draws) and `allin.mp3` (all-in music). |
 | `public/index.html` | The whole iPhone-friendly front end: lobby, table, chips, animations, sound effects, action buttons, raise slider and menu. |
 | `test/engine.test.js` | Rule tests plus a fuzz test that plays thousands of random hands and checks no chips are created or lost. |
 | `render.yaml` | Optional Render config (Render can also be set up by hand as above). |
