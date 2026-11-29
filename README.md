@@ -17,13 +17,17 @@ No-limit Texas Hold'em for you and your friends, played online in the browser an
 - **Sound effects:**
   - A recorded chip sound plays only when someone bets, calls, raises or goes all-in, cut to the length of the chip animation.
   - A quiet recorded double knock plays for a check.
-  - The other sounds (dealing, card flips, folding, the winner flourish and the your-turn chime) are generated in the browser.
+  - The flop, turn and river use a recorded card-draw sound (three takes, so it varies).
+  - Each hole card dealt uses a short version of the fold swish.
+  - Folding, the winner flourish and the your-turn chime are generated in the browser.
   - The recordings are in `public/sounds/`.
   - There's a mute button in the top bar. On iPhone, the silent switch also mutes them.
 - **Betting:** after the flop, there are presets for 33%, 50%, 75% and Pot. Before the flop, the presets are 2x, 2.5x, 3x and Pot. Each preset shows its amount, and there's a slider and an All-in button.
 - **Winner animation:** the winning five cards lift one by one with a gold glow, the rest dim, and a WINNER banner shows the hand and amount.
 - **Results table:** tap the small chart button for live buy-ins, stacks and win/loss for every player, including anyone who has left.
 - **Rebuy:** adds 100 big blinds any time you're not playing a hand.
+- **Show cards:** when a hand ends, anyone whose cards weren't shown can tap Show cards. Their cards flip face up for everyone and the table flashes.
+- **Emotes:** at the end of each hand you get 3 emotes that fit how it went. There are 7 in total: 😕 confused, 😡 angry, 😂 laughing, 🥶 freezing, 🔥 on fire, 🤯 head exploding and 🥊 fighting. Each pops up animated above your seat, one per hand.
 - **Board size:** the board grows as large as the table allows.
 - Turn timer (a player who times out is checked or folded and sat out). Players reconnect after a refresh or phone lock. Also sitting out.
 - Add it to the iPhone home screen and it opens full-screen like an app.
@@ -82,7 +86,7 @@ To try it with your phone on the same Wi-Fi, open `http://<your-computer's-IP>:3
 |---|---|
 | `game.js` | The poker engine: deck, betting rules, side pots, hand ranking, and the per-player view that hides other players' cards. It also records a public list of events (deal, bet, collect, flop, etc.) that every phone plays back as animations. All amounts are whole pence. |
 | `server.js` | Web server with no dependencies. Serves the page, handles join/create/actions (`POST /api/...`) and pushes live table updates to each phone over Server-Sent Events (`/api/stream`). |
-| `public/sounds/` | The two recorded sound clips (`chips.wav`, `check.wav`). |
+| `public/sounds/` | The recorded sound clips: `chips.wav`, `check.wav` and `draw1-3.wav` (card draws). |
 | `public/index.html` | The whole iPhone-friendly front end: lobby, table, chips, animations, sound effects, action buttons, raise slider and menu. |
 | `test/engine.test.js` | Rule tests plus a fuzz test that plays thousands of random hands and checks no chips are created or lost. |
 | `render.yaml` | Optional Render config (Render can also be set up by hand as above). |

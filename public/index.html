@@ -243,6 +243,42 @@
   .sheet h3 { margin: 16px 0 8px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
   .menu-btn { display: block; width: 100%; text-align: left; padding: 14px; border-radius: 12px; background: #183327; margin-bottom: 8px; font-weight: 600; font-size: 16px; }
   .menu-btn.danger { color: #ff9b91; }
+  /* end-of-hand bar */
+  .endbar { display: flex; align-items: center; gap: 10px; min-height: 56px; animation: slideup .2s ease-out; }
+  .show-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 10px; border-radius: 14px;
+    background: linear-gradient(#2d5a47, #1f4335); font-weight: 800; font-size: 16px; border: 1px solid rgba(255,255,255,.12); }
+  .show-btn span { font-size: 18px; }
+  .eb-note { flex: 1; color: var(--muted); font-size: 14px; text-align: center; }
+  .emotes { display: flex; gap: 8px; }
+  .emotes button { width: 52px; height: 52px; border-radius: 14px; background: #183327; font-size: 28px; line-height: 1;
+    border: 1px solid rgba(255,255,255,.1); transition: transform .1s; }
+  .emotes button:active { transform: scale(.9); }
+  .emotes button[disabled] { opacity: .3; }
+  /* emote bubbles */
+  .emote { position: absolute; transform: translate(-50%, -50%); font-size: 46px; line-height: 1; z-index: 20;
+    filter: drop-shadow(0 4px 10px rgba(0,0,0,.55)); animation: emote-life 2.6s ease-out forwards; }
+  .emote span { display: inline-block; }
+  @keyframes emote-life {
+    0% { transform: translate(-50%, -30%) scale(.2); opacity: 0; }
+    12% { transform: translate(-50%, -50%) scale(1.25); opacity: 1; }
+    20% { transform: translate(-50%, -50%) scale(1); }
+    80% { transform: translate(-50%, -75%) scale(1); opacity: 1; }
+    100% { transform: translate(-50%, -95%) scale(.8); opacity: 0; }
+  }
+  .em-confused { animation: em-tilt 1s ease-in-out .3s 2; }
+  .em-angry { animation: em-shake .12s linear .3s 10; }
+  .em-laughing { animation: em-bounce .32s ease-in-out .3s 5; }
+  .em-freezing { animation: em-shiver .06s linear .3s 25; filter: drop-shadow(0 0 10px rgba(120,200,255,.9)); }
+  .em-fire { animation: em-flicker .25s ease-in-out .25s 7; filter: drop-shadow(0 0 12px rgba(255,140,40,.9)); }
+  .em-exploding { animation: em-burst .7s cubic-bezier(.2,1.6,.4,1) .3s 2; }
+  .em-fighting { animation: em-punch .3s ease-in .3s 4; }
+  @keyframes em-tilt { 0%,100% { transform: rotate(0); } 30% { transform: rotate(-18deg); } 70% { transform: rotate(14deg); } }
+  @keyframes em-shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-4px) rotate(-6deg); } 75% { transform: translateX(4px) rotate(6deg); } }
+  @keyframes em-bounce { 0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-9px) rotate(8deg); } }
+  @keyframes em-shiver { 0%,100% { transform: translateX(-1.5px); } 50% { transform: translateX(1.5px); } }
+  @keyframes em-flicker { 0%,100% { transform: scale(1) translateY(0); } 50% { transform: scale(1.18) translateY(-4px); } }
+  @keyframes em-burst { 0% { transform: scale(1); } 40% { transform: scale(1.5) rotate(-8deg); } 100% { transform: scale(1); } }
+  @keyframes em-punch { 0%,100% { transform: translateX(0) rotate(0); } 40% { transform: translateX(10px) rotate(-20deg) scale(1.2); } }
   .sheet-head { display: flex; align-items: center; justify-content: space-between; margin: 2px 0 8px; }
   .sheet-head h2 { margin: 0; font-size: 20px; }
   table.results { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
@@ -488,7 +524,8 @@ const Sound = (() => {
   // ---- recorded sounds (public/sounds/*.wav), decoded once and played as short segments ----
   // public/sounds/chips.wav and check.wav are short clips cut from the recordings you supplied. If a file is missing, that sound stays silent
   // (chips) or falls back to a soft synthesised knock (check).
-  const SAMPLE_FILES = { chips: '/sounds/chips.wav', check: '/sounds/check.wav' };
+  const SAMPLE_FILES = { chips: '/sounds/chips.wav', check: '/sounds/check.wav',
+    draw1: '/sounds/draw1.wav', draw2: '/sounds/draw2.wav', draw3: '/sounds/draw3.wav' };
   const samples = {};
   function loadSamples(c) {
     for (const [name, url] of Object.entries(SAMPLE_FILES)) {
@@ -526,24 +563,24 @@ const Sound = (() => {
       }
     },
     // chips: only for bets, calls, raises and all-ins, cut to the length of the chip animation
-    chips(t, dur = 0.42) { sample('chips', t, { gain: 0.5, dur }); },
+    chips(t, dur = 0.42) { sample('chips', t, { gain: 0.85, dur }); },   // betting is the loudest sound in the game
     // cards swept across the felt, then landing on the muck
     fold(t) {
       noise(t, { dur: 0.3, type: 'bandpass', freq: 2400, to: 650, q: 0.8, gain: 0.44, attack: 0.03 });
       noise(t, { dur: 0.24, type: 'lowpass', freq: 3800, to: 1500, q: 0.5, gain: 0.15, attack: 0.04 });
       noise(t + 0.36, { dur: 0.05, type: 'lowpass', freq: 900, q: 0.7, gain: 0.5, attack: 0.004 });
     },
-    // a card dealt off the deck: crisp flick + soft landing (same family as the board sounds)
-    card(t) {
-      noise(t, { dur: 0.03, type: 'bandpass', freq: 3200, q: 0.8, gain: 0.75 });
-      noise(t + 0.02, { dur: 0.08, type: 'bandpass', freq: 2600, to: 1300, q: 1.0, gain: 0.7, attack: 0.004 });
-      noise(t + 0.1, { dur: 0.04, type: 'bandpass', freq: 1500, q: 1, gain: 0.5 });
+    // one hole card dealt: the fold swish, shortened to the card's flight, with a soft landing
+    dealOne(t) {
+      noise(t, { dur: 0.22, type: 'bandpass', freq: 2400, to: 700, q: 0.8, gain: 0.34, attack: 0.025 });
+      noise(t, { dur: 0.18, type: 'lowpass', freq: 3600, to: 1500, q: 0.5, gain: 0.1, attack: 0.03 });
+      noise(t + 0.27, { dur: 0.04, type: 'lowpass', freq: 900, q: 0.7, gain: 0.32, attack: 0.004 });
     },
-    flip(t) {
-      noise(t, { dur: 0.04, type: 'bandpass', freq: 3000, q: 0.8, gain: 0.7 });
-      noise(t + 0.16, { dur: 0.05, type: 'bandpass', freq: 1500, q: 1, gain: 0.8 });   // card face lands (mid-flip)
+    // flop / turn / river: the recorded card draw (one of three takes, so it never sounds identical)
+    draw(t, gain = 1) {
+      const take = 'draw' + (1 + Math.floor(Math.random() * 3));
+      sample(take, t, { gain: 0.95 * gain });
     },
-    slide(t) { noise(t, { dur: 0.28, type: 'bandpass', freq: 2200, to: 1600, q: 0.8, gain: 0.3, attack: 0.04 }); },
     // winner: a short bright flourish (no chips)
     win(t) {
       tone(t, { freq: 784, dur: 0.16, gain: 0.08, attack: 0.008 });
@@ -569,7 +606,7 @@ const Sound = (() => {
     toggle() {
       on = !on; store.set('poker:sound', on ? 'on' : 'off'); init();
       // a freshly created context is still resuming: play the confirmation once it is running
-      if (on && ctx) { if (ctx.state === 'running') this.play('flip'); else ctx.resume().then(() => this.play('flip'), () => {}); }
+      if (on && ctx) { if (ctx.state === 'running') this.play('dealOne'); else ctx.resume().then(() => this.play('dealOne'), () => {}); }
       return on;
     },
     // test hook: same output chain as the real thing, on any (e.g. offline) context
@@ -749,10 +786,14 @@ function connect() {
   };
 }
 
+let lastEmoteSeq = null;
 function receive(st) {
   const prev = S;
   S = st;
   pending = false;
+  const em = st.emotes || [];
+  if (lastEmoteSeq !== null) em.filter(e => e.seq > lastEmoteSeq).forEach(e => setTimeout(() => showEmote(e), 0));
+  lastEmoteSeq = em.reduce((m, e) => Math.max(m, e.seq), lastEmoteSeq || 0);
   const evs = (st.events || []).filter(e => lastSeq !== null && e.seq > lastSeq);
   const maxSeq = (st.events || []).reduce((m, e) => Math.max(m, e.seq), lastSeq || 0);
   const firstLoad = lastSeq === null;
@@ -793,8 +834,9 @@ function presFromState(st) {
     no: h ? h.no : 0, dealerId: null, inHand: {}, stacks: {}, bets: {}, folded: {}, last: {}, allIn: {},
     holes: {}, reveal: {}, board: h ? h.board.slice() : [], boardShown: h ? h.board.length : 0,
     collected: h ? h.collected || 0 : 0, result: st.result || null, toAct: h && h.street !== 'done' ? h.toAct : null,
-    myCards: null,
+    myCards: null, shown: {},
   };
+  for (const id of st.shownAfter || []) M.shown[id] = true;
   for (const s of st.seats) {
     M.stacks[s.id] = s.stack;
     if (s.isDealer) M.dealerId = s.id;
@@ -862,7 +904,7 @@ function render() {
     const cls = ['seat', isMe && 'me', isTurn && 'turn', folded && 'folded', winners.has(p.id) && 'win',
       (p.sittingOut || !inHand) && 'out', up && 'up'].filter(Boolean).join(' ');
     let hole = '';
-    if (inHand && !isMe && !folded) {
+    if (inHand && !isMe && (!folded || M.shown[p.id])) {
       const shown = M.result && M.result.shown[p.id];
       const cards = M.reveal[p.id] || Array(holes).fill('??');
       for (let j = 0; j < 2; j++) {
@@ -1059,6 +1101,7 @@ function renderActions() {
   const mine = S.seats.find(p => p.id === you.id);
   if (A && !wasMyTurn) Sound.play('turn');
   if (!pending) wasMyTurn = !!A;
+  if (!A && endOfHandBar(box)) return;
 
   if (A && raiseOpen) {
     const min = A.minRaiseTo, max = A.maxRaiseTo;
@@ -1147,6 +1190,58 @@ function renderActions() {
 }
 
 const activePlayers = () => S.seats.filter(p => !p.sittingOut && p.stack > 0).length;
+// ---------- end of hand: show your cards, send an emote ----------
+const EMOTES = { confused: '😕', angry: '😡', laughing: '😂', freezing: '🥶', fire: '🔥', exploding: '🤯', fighting: '🥊' };
+let endBarKey = '', emotedHand = -1, showSentHand = -1;
+// Three emotes that fit how your hand went (they rotate from hand to hand).
+function emoteChoices(M) {
+  const me = S.you.id, alt = (a, b) => (M.no % 2 ? a : b);
+  const won = M.result.winners.some(w => w.id === me);
+  if (won) return ['laughing', 'fire', alt('exploding', 'fighting')];
+  if (M.result.shown && M.result.shown[me]) return ['angry', 'exploding', alt('confused', 'freezing')];
+  return ['confused', 'freezing', alt('fighting', 'laughing')];
+}
+function endOfHandBar(box) {
+  const M = model();
+  if (!M.result || !M.inHand[S.you.id]) { endBarKey = ''; return false; }
+  const faceUp = (M.result.shown && M.result.shown[S.you.id]) || M.shown[S.you.id] || showSentHand === M.no;
+  const canEmote = emotedHand !== M.no;
+  const choices = emoteChoices(M);
+  const key = [M.no, faceUp, canEmote, choices.join()].join('|');
+  if (key === endBarKey && box.querySelector('.endbar')) return true;   // don't rebuild under a finger
+  endBarKey = key;
+  box.innerHTML = `<div class="endbar">
+    ${faceUp ? '<div class="eb-note">Next hand coming up…</div>' : `<button class="show-btn" id="b-show"><span>👁</span>Show cards</button>`}
+    <div class="emotes">${choices.map(k => `<button data-k="${k}" ${canEmote ? '' : 'disabled'} aria-label="${k}">${EMOTES[k]}</button>`).join('')}</div>
+  </div>`;
+  if ($('b-show')) $('b-show').onclick = () => {
+    showSentHand = M.no; endBarKey = '';
+    post('action', { tableId: me.table, token: me.token, type: 'show' }).catch(e => { showSentHand = -1; toast(e.message); });
+    renderActions();
+  };
+  box.querySelectorAll('.emotes button').forEach(b => b.onclick = () => {
+    if (emotedHand === M.no) return;
+    emotedHand = M.no; endBarKey = '';
+    post('action', { tableId: me.table, token: me.token, type: 'emote', emote: b.dataset.k }).catch(e => toast(e.message));
+    renderActions();
+  });
+  return true;
+}
+
+// A big emoji pops above the player's name plate, each with its own little animation.
+function showEmote(e) {
+  const plate = plateOf(e.id);
+  if (!plate || !EMOTES[e.key]) return;
+  const at = center(plate);
+  const el = document.createElement('div');
+  el.className = 'emote';
+  el.innerHTML = `<span class="em-${e.key}">${EMOTES[e.key]}</span>`;
+  fx.appendChild(el);
+  el.style.left = at.x + 'px';
+  el.style.top = (at.y - 40) + 'px';
+  setTimeout(() => el.remove(), 2700);
+}
+
 function waitingMsg() {
   const h = S.hand;
   if (!h || h.street === 'done') return activePlayers() >= 2 ? 'Next hand starting…' : 'Waiting for another player to sit in…';
@@ -1285,14 +1380,14 @@ const PLAY = {
     const myCards = S.hand && S.hand.no === ev.no ? (S.seats.find(p => p.id === S.you.id) || {}).cards : null;
     const stacks = { ...(P ? P.stacks : {}), ...ev.stacks };
     P = { no: ev.no, dealerId: ev.dealerId, inHand: {}, stacks, bets: {}, folded: {}, last: {}, allIn: {}, holes: {}, reveal: {},
-      board: [], boardShown: 0, collected: 0, result: null, toAct: null, myCards };
+      board: [], boardShown: 0, collected: 0, result: null, toAct: null, myCards, shown: {} };
+    endBarKey = '';
     ev.order.forEach(id => { P.inHand[id] = true; P.holes[id] = 0; });
     fx.innerHTML = '';
     const flyers = old.map(([html, at]) => makeFly(html, at));
     render();
     const jobs = [];
     if (flyers.length) {
-      Sound.play('slide');
       const to = deckPoint();
       jobs.push(...flyers.map((el, i) => move(el, to, { dur: 340, delay: i * 14, s1: 0.55, o1: 0, easing: 'cubic-bezier(.5,0,.7,1)' })));
     }
@@ -1326,7 +1421,7 @@ const PLAY = {
         const to = center(target);
         jobs.push((async () => {
           await sleep(delay);
-          Sound.play('card');
+          Sound.play('dealOne');
           const el = makeFly(cardHtml('??', isMe ? 'lg' : 'sm'), from);
           await move(el, to, { dur: flight, s0: isMe ? 0.45 : 0.75, s1: 1, o0: 0, rot: -25, easing: 'cubic-bezier(.2,.75,.25,1)' });
           P.holes[id] = Math.max(P.holes[id] || 0, r + 1);
@@ -1342,7 +1437,6 @@ const PLAY = {
         { duration: dur, easing, fill: 'forwards' }).finished.catch(() => {}), sleep(dur + 150)]));
     if (document.querySelector('#me-area .slot .c:not(.ghost)')) {
       await sleep(120);
-      Sound.play('flip');
       await Promise.all(spin(0, 90, 130, 'ease-in'));
       P.myFaceDown = false;
       render();
@@ -1415,18 +1509,17 @@ const PLAY = {
         el.style.zIndex = 3 - i;
         els.push(el);
       }
+      Sound.play('draw');
       await Promise.all(els.map((el, i) => (async () => {
         await sleep(i * 120);
-        Sound.play('card');
         await move(el, { x: to[0].x + (2 - i) * 1.5, y: to[0].y - (2 - i) * 1.5 }, { dur: 300, s0: 0.7, o0: 0, rot: -12 });
       })()));
       await sleep(120);
-      Sound.play('flip');
       await flipTo(els[0], cardHtml(fresh[0], size));
       els[1].querySelector('.inner').innerHTML = cardHtml(fresh[1], size);
       els[2].querySelector('.inner').innerHTML = cardHtml(fresh[2], size);
       await sleep(150);
-      Sound.play('slide');
+      Sound.play('draw', 0, 0.6);
       await Promise.all([
         move(els[0], to[0], { dur: 200 }),
         move(els[1], to[1], { dur: 380, easing: 'cubic-bezier(.3,.7,.2,1)' }),
@@ -1439,10 +1532,9 @@ const PLAY = {
     } else {
       for (let i = 0; i < fresh.length; i++) {
         const el = makeFly(cardHtml('??', size), from);
-        Sound.play('card');
+        Sound.play('draw');
         await move(el, to[i], { dur: 320, s0: 0.7, o0: 0, rot: -12 });
         await sleep(90);
-        Sound.play('flip');
         await flipTo(el, cardHtml(fresh[i], size));
         P.boardShown = start + i + 1;
         render();
@@ -1452,10 +1544,28 @@ const PLAY = {
     }
   },
 
+  async show(ev) {
+    P.shown[ev.id] = true;
+    if (ev.id !== S.you.id) { P.reveal[ev.id] = ev.cards; P.holes[ev.id] = 2; }
+    render();
+    Sound.play('dealOne');
+    const felt = qs('.felt');
+    if (felt) felt.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.55) saturate(1.2)', offset: 0.25 }, { filter: 'brightness(1)' }],
+      { duration: 700, easing: 'ease-out' });
+    const cards = ev.id === S.you.id ? document.querySelectorAll('#me-area .slot .c:not(.ghost)')
+      : document.querySelectorAll(`.seat[data-id="${ev.id}"] .hole .c:not(.ghost)`);
+    cards.forEach((c, i) => c.animate([
+      { transform: 'perspective(400px) rotateY(90deg) scale(1.3)', boxShadow: '0 0 0 2px #fff, 0 0 22px rgba(255,255,255,.9)' },
+      { transform: 'perspective(400px) rotateY(0) scale(1.15)', boxShadow: '0 0 0 2px #fff, 0 0 22px rgba(255,255,255,.9)', offset: 0.45 },
+      { transform: 'none', boxShadow: '0 2px 5px rgba(0,0,0,.45)' }], { duration: 900, delay: i * 80, easing: 'ease-out', fill: 'backwards' }));
+    const plate = plateOf(ev.id);
+    if (plate) pulse(plate, 1.1);
+    await sleep(1000);
+  },
+
   async reveal(ev) {
     for (const [id, cards] of Object.entries(ev.cards)) if (id !== S.you.id) P.reveal[id] = cards;
     render();
-    Sound.play('flip');
     document.querySelectorAll('#seats .hole .c:not(.back):not(.ghost)').forEach((c, i) =>
       c.animate([{ transform: 'perspective(400px) rotateY(90deg)' }, { transform: 'perspective(400px) rotateY(0)' }],
         { duration: 320, delay: i * 40, easing: 'ease-out', fill: 'backwards' }));

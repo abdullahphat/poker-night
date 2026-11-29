@@ -100,7 +100,10 @@ function money(p) {
 // Rough length of each client animation (ms). The server adds these to turn
 // timers and the between-hands pause so nobody is rushed while animations play.
 const ANIM = { start: 300, blind: 580, dealBase: 800, dealCard: 170, fold: 500, check: 500, chips: 720,
-  collect: 850, flop: 2300, street: 1300, runoutPause: 800, reveal: 900, refund: 650, win: 1800, showdown: 3600 };
+  collect: 850, flop: 2300, street: 1300, runoutPause: 800, reveal: 900, refund: 650, win: 1800, showdown: 3600, show: 1100 };
+
+// End-of-hand emotes (key -> emoji). One per player per hand.
+const EMOTES = { confused: '😕', angry: '😡', laughing: '😂', freezing: '🥶', fire: '🔥', exploding: '🤯', fighting: '🥊' };
 
 class Table {
   constructor({ id, smallBlind, bigBlind, buyIn, turnSeconds = 30 }) {
@@ -118,6 +121,8 @@ class Table {
     this.lastResult = null;
     this.onHandEnd = () => {};
     this.departed = [];     // results of players who have left
+    this.emotes = [];       // recent emotes, shown on every phone straight away
+    this.emoteSeq = 0;
     this.events = [];       // public, ordered list of things that happened (drives animations)
     this.seq = 0;
     this.animMs = 0;        // animation time queued by the current action
@@ -185,6 +190,29 @@ class Table {
     p.bought += add;
     p.sittingOut = false;
     this.addLog(`${p.name} rebought for ${money(add)}`);
+  }
+
+  // After a hand ends, a player may turn their cards face up for everyone (until the next hand starts).
+  showCards(id) {
+    const h = this.hand, p = this.player(id);
+    if (!p || !h || h.street !== 'done' || !h.ps[id]) throw new Error('You can show your cards when a hand ends');
+    h.shownAfter = h.shownAfter || {};
+    if ((h.results && h.results.shown[id]) || h.shownAfter[id]) throw new Error('Your cards are already face up');
+    h.shownAfter[id] = h.ps[id].cards;
+    this.addLog(`${p.name} shows ${h.ps[id].cards.join(' ')}`);
+    this.animMs = 0;
+    this.emit('show', { id, cards: h.ps[id].cards }, ANIM.show);
+  }
+
+  emote(id, key) {
+    const p = this.player(id);
+    if (!p) throw new Error('Not at this table');
+    if (!EMOTES[key]) throw new Error('Unknown emote');
+    const handKey = this.hand ? this.hand.no : 0;
+    if (p.lastEmote === handKey) throw new Error('One emote per hand');
+    p.lastEmote = handKey;
+    this.emotes.push({ seq: ++this.emoteSeq, id, key, at: Date.now() });
+    if (this.emotes.length > 20) this.emotes.shift();
   }
 
   addLog(msg) {
@@ -544,7 +572,8 @@ class Table {
     const seats = this.players.map(p => {
       const hp = h && h.ps[p.id];
       let cards = null;
-      if (hp && !hp.folded) {
+      if (hp && h.shownAfter && h.shownAfter[p.id]) cards = hp.cards;
+      else if (hp && !hp.folded) {
         if (p.id === forId) cards = hp.cards;
         else if ((h.results && h.results.shown[p.id]) || h.revealed) cards = hp.cards;
         else cards = ['??', '??'];
@@ -580,9 +609,11 @@ class Table {
       canDeal: !!(me && me.isHost && !this.handActive() && this.eligible().length >= 2),
       log: this.log.slice(-15),
       departed: this.departed,
+      emotes: this.emotes.slice(-10),
+      shownAfter: h && h.shownAfter ? Object.keys(h.shownAfter) : [],
       now: Date.now(),
     };
   }
 }
 
-module.exports = { Table, bestHand, rank5, compareRanks, newDeck, money, MAX_SEATS, ANIM };
+module.exports = { Table, bestHand, rank5, compareRanks, newDeck, money, MAX_SEATS, ANIM, EMOTES };

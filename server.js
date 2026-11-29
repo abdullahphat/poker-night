@@ -85,6 +85,13 @@ function scheduleNextHand(entry) {
   if (t.handActive() || entry.nextHandTimer) return;
   if (t.eligible().length < 2) return;
   const delay = t.hand ? HAND_PAUSE_MS + t.animMs : FIRST_HAND_DELAY_MS;
+  startNextHandIn(entry, delay);
+}
+
+function startNextHandIn(entry, delay) {
+  const t = entry.table;
+  clearTimeout(entry.nextHandTimer);
+  entry.nextHandAt = Date.now() + delay;
   entry.nextHandTimer = setTimeout(() => {
     entry.nextHandTimer = null;
     if (t.canStartHand()) { t.startHand(); broadcast(entry); }
@@ -158,6 +165,12 @@ const api = {
       case 'sitin': t.setSittingOut(p.id, false); break;
       case 'rebuy': t.rebuy(p.id); break;
       case 'leave': t.removePlayer(p.id); break;
+      case 'show':
+        t.showCards(p.id);
+        // give everyone a moment to see the cards before the next hand is dealt
+        if (entry.nextHandTimer) startNextHandIn(entry, Math.max(entry.nextHandAt - Date.now(), t.animMs + 1200));
+        break;
+      case 'emote': t.emote(p.id, String(body.emote || '')); break;
       default: throw new Error('Unknown action');
     }
     broadcast(entry);

@@ -211,6 +211,23 @@ test('rebuy adds 100 big blinds between hands, not mid-hand', () => {
   assert.strictEqual(ps[1].bought, 100 + 200);
 });
 
+test('show cards after the hand, and one emote per hand', () => {
+  const { t, ps } = makeTable([100, 100, 100]);
+  t.startHand();
+  assert.throws(() => t.showCards(ps[0].id), /when a hand ends/);
+  t.act(ps[0].id, 'fold'); t.act(ps[1].id, 'fold');           // BB wins uncontested
+  t.showCards(ps[0].id);                                      // a folded player can still show
+  assert.throws(() => t.showCards(ps[0].id), /already face up/);
+  const v = t.view(ps[2].id);
+  assert.deepStrictEqual(v.seats.find(x => x.id === ps[0].id).cards, t.hand.ps[ps[0].id].cards);
+  assert.strictEqual(v.seats.find(x => x.id === ps[1].id).cards, null);   // others stay hidden
+  assert.strictEqual(t.events.at(-1).t, 'show');
+  t.emote(ps[1].id, 'laughing');
+  assert.throws(() => t.emote(ps[1].id, 'angry'), /One emote per hand/);
+  assert.throws(() => t.emote(ps[2].id, 'nope'), /Unknown emote/);
+  assert.strictEqual(t.view(ps[0].id).emotes.at(-1).key, 'laughing');
+});
+
 test('fuzz: thousands of random hands keep chips conserved', () => {
   let hands = 0, sidePots = 0;
   for (let game = 0; game < 400; game++) {
