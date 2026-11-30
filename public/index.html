@@ -7,8 +7,18 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Abdis Poker">
-<script>if (navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) document.documentElement.classList.add('standalone');</script>
-<meta name="theme-color" content="#0b1f17">
+<script>
+  if (navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) document.documentElement.classList.add('standalone');
+  // From the home screen, some iPhones end the app's area above the home bar already: then the buttons can sit
+  // right at the bottom of the app (no extra home-bar padding under them).
+  (function fitBottom() {
+    const d = document.documentElement;
+    const short = d.classList.contains('standalone') && screen.height - innerHeight > 30 && innerHeight < innerWidth * 3;
+    d.style.setProperty('--pad-b', short ? '8px' : '');
+    if (!fitBottom.on) { fitBottom.on = true; addEventListener('resize', fitBottom); }
+  })();
+</script>
+<meta name="theme-color" content="#050f0b">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=2">
 <link rel="icon" href="/icon.svg?v=2" type="image/svg+xml">
@@ -22,9 +32,11 @@
     --pad-b: max(6px, calc(var(--safe-b) - 14px));   /* under the buttons: just clear of the home indicator */
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+  html { background: #050f0b; }
+  html, body { margin: 0; height: 100%; color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
     overscroll-behavior: none; }
+  body { background: var(--bg); }
   body { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
   button { font: inherit; color: inherit; border: 0; cursor: pointer; }
   input, select { font-size: 16px; font-family: inherit; }
@@ -65,11 +77,9 @@
   /* ---------- game ---------- */
   #game { position: fixed; inset: 0; display: flex; flex-direction: column;
     padding-top: var(--safe-t); background: radial-gradient(120% 80% at 50% 40%, #12382a, var(--bg)); }
-  /* Opened from the home screen, use every pixel down to the curved corners: iOS sometimes reports a viewport a
-     little shorter than the screen there, which used to leave a green band under the buttons. */
-  html.standalone #game { bottom: auto; height: 100lvh; min-height: 100%; }
-  @media (display-mode: standalone) { #game { bottom: auto; height: 100lvh; min-height: 100%; } }
-  /* and whatever is below the button bar is the bar's colour, never the table's green */
+  /* Some iPhones stop the app's area a little above the bottom of the screen (the strip by the curved corners
+     can't be drawn into). Everything beyond the app's area is the button bar's colour, so that strip reads as
+     part of the bar instead of a green band. */
   .actions::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 160px; background: #050f0b; pointer-events: none; }
   .topbar { height: 46px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; }
   .topbar .info { font-size: 13px; color: var(--muted); line-height: 1.2; flex: 1 1 auto; min-width: 0; margin-right: 8px; }
@@ -225,8 +235,12 @@
   .fly .inner { will-change: transform; }
 
   /* my hand + actions */
-  .me-area { flex: none; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 4px 14px 4px; height: 112px; box-sizing: border-box; }
-  .me-area .cards { display: flex; gap: 6px; }
+  /* your two cards always sit in the exact middle of the screen; your stack and hand name go in the column to
+     their right (equal empty column on the left keeps the cards centred however long that text is) */
+  .me-area { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: 10px; padding: 4px 10px 4px; height: 112px; box-sizing: border-box; }
+  .me-area .cards { display: flex; gap: 6px; grid-column: 2; }
+  .me-area .cards + .meta { grid-column: 3; justify-self: start; min-width: 0; overflow-wrap: anywhere; }
+  .me-area .meta:only-child { grid-column: 1 / -1; justify-self: center; }
   .me-area .cards.folded { transform: translateY(10px) scale(.94); }
   .me-area .meta { font-size: 13px; color: var(--muted); max-width: 150px; line-height: 1.35; }
   .me-area .meta b { color: var(--text); font-size: 15px; display: block; }

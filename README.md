@@ -100,7 +100,8 @@ No-limit Texas Hold'em for you and your friends, played online in the browser an
 - **Board size:** the board grows as large as the table allows.
 - Turn timer (a player who times out is checked or folded and sat out). Players reconnect after a refresh or phone lock. Also sitting out.
 - **Rejoin your last table:** the start page remembers the last table you sat at on this phone and shows a Rejoin card at the top. It takes you straight back to your seat, or to the join screen if you'd left. It disappears by itself once the table closes, or tap ✕ to forget it.
-- Add it to the iPhone home screen and it opens full-screen like an app, using the whole screen down to the curved corners. The buttons sit just above the home bar, and on taller iPhones the table and your cards grow to fill the space.
+- Add it to the iPhone home screen and it opens full-screen like an app. The buttons always sit fully visible at the bottom, and any strip iOS keeps below the app is painted the same dark colour as the button bar. On taller iPhones the table and your cards grow to fill the space.
+- Your two cards always sit in the exact centre of the screen, under your name plate; your stack, hand name and equity sit to their right.
 
 Chips are play chips. If you play for anything real, settle up between yourselves: running real-money games through an app needs a gambling licence.
 
