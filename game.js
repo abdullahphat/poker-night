@@ -174,11 +174,11 @@ function money(p) {
 // Rough length of each client animation (ms). The server adds these to turn
 // timers and the between-hands pause so nobody is rushed while animations play.
 const ANIM = { start: 650, blind: 580, dealBase: 800, dealCard: 170, fold: 550, check: 500, chips: 720,
-  collect: 850, flop: 2300, street: 1300, runoutPause: 800, reveal: 900, refund: 650, win: 1300, showdown: 3600, show: 1100, rabbit: 2200, bounty: 2600, peel: 7500,
+  collect: 850, flop: 1800, street: 1300, runoutPause: 800, reveal: 900, refund: 650, win: 1300, showdown: 3600, show: 1100, rabbit: 2200, bounty: 2600, peel: 7500,
   squid: 2900, revenge: 4300, revengePick: 12000, revengeWait: 30000, revengeKeep: 120000 };
 
 // Revenge for a player who loses all their chips in a hand: one of these, aimed at whoever stacked them.
-const REVENGES = { poo: 'throws poo at', gun: 'empties a revolver at', hose: 'hoses down' };
+const REVENGES = { poo: 'throws poo at', gun: 'empties a revolver at', hose: 'hoses down', knife: 'stabs', bin: 'dumps a bin of rotten fruit on' };
 
 // End-of-hand emotes (key -> emoji). One per player per hand.
 const EMOTES = { confused: '😕', angry: '😡', laughing: '😂', freezing: '🥶', fire: '🔥', exploding: '🤯', fighting: '🥊',
@@ -299,13 +299,34 @@ class Table {
     if (leader <= 0) return full;                  // nobody has any chips (the winner left): anyone can rebuy
     return Math.max(0, Math.min(full, leader - p.stack));
   }
-  rebuy(id) {
+  // The chip leader's stack: the biggest stack among the other players, counting chips they have in this hand's pot.
+  leaderStack(id) {
+    const live = this.handActive();
+    const others = this.players.filter(o => o.id !== id).map(o => {
+      const hp = this.hand && this.hand.ps[o.id];
+      return o.stack + (live && hp && !hp.folded ? hp.total : 0);
+    });
+    return others.length ? Math.max(...others) : 0;
+  }
+
+  // Rebuys:
+  //   'top'    (default) a top-up: up to 100 BB, but never past the chip leader's stack
+  //   '100'    when you're bust: a fresh 100 BB
+  //   'leader' when you're bust: match the chip leader's stack
+  rebuy(id, mode = 'top') {
     const p = this.player(id);
     if (!p) throw new Error('Not at this table');
     const hp = this.hand && this.hand.ps[id];
     if (hp && !hp.folded && this.hand.street !== 'done') throw new Error('You can rebuy once this hand is over (or after you fold)');
-    const add = this.rebuyMax(id);
-    if (add <= 0) throw new Error("You can't top up past the chip leader's stack");
+    let add;
+    if (mode === '100' || mode === 'leader') {
+      if (p.stack > 0) throw new Error('That rebuy is for when you have no chips left');
+      add = mode === '100' ? this.bb * 100 : this.leaderStack(id);
+      if (add <= 0) throw new Error('Nobody has any chips to match');
+    } else {
+      add = this.rebuyMax(id);
+      if (add <= 0) throw new Error("You can't top up past the chip leader's stack");
+    }
     p.stack += add;
     p.bought += add;
     p.sittingOut = false;
@@ -695,20 +716,27 @@ class Table {
   findStacked(results, pots, live) {
     const h = this.hand;
     h.stacked = [];
+    const potTotal = h.order.reduce((sum, id) => sum + (h.ps[id] ? h.ps[id].total : 0), 0);
     for (const id of h.order) {
       const p = this.player(id);
-      if (!p || p.stack > 0) continue;   // anyone left with nothing, even if they won a sliver and then paid a 7-2 bounty
+      if (!p) continue;
+      // revenge for anyone left with nothing (even if they won a sliver and then paid a 7-2 bounty), and for anyone
+      // who loses a big pot (100 BB or more) that they put at least 10 BB into
+      const bust = p.stack === 0;
+      const won = results.winners.some(w => w.id === id && w.amount > 0);
+      const bigLoss = !won && potTotal >= this.bb * 100 && h.ps[id].total >= this.bb * 10;
+      if (!bust && !bigLoss) continue;
       let by = null;
       const potIdx = pots.findIndex(pt => pt.eligible.includes(id));
       if (potIdx >= 0) by = results.pots[potIdx].winners.find(w => w !== id) || null;
       if (!by) { const b = results.winners.filter(w => w.id !== id).sort((a, b) => b.amount - a.amount)[0]; if (b) by = b.id; }
       if (!by || by === id || !this.player(by)) continue;
-      h.stacked.push({ id, by, kind: null, done: false });
+      h.stacked.push({ id, by, kind: null, done: false, why: bust ? 'bust' : 'pot' });
       // the offer lives on the table, not the hand, so it survives a slow phone or the next hand starting.
       // The clock really starts once the loser's phone has finished showing the hand (revengeSeen).
       // `hold`: how long the next hand waits for them; `until`: how long the offer itself lasts
       const now = Date.now();
-      this.revenges[id] = { by, hand: h.no, seen: false, hold: now + this.animMs + ANIM.revengeWait, until: now + this.animMs + ANIM.revengeKeep };
+      this.revenges[id] = { by, hand: h.no, why: bust ? 'bust' : 'pot', pot: potTotal, seen: false, hold: now + this.animMs + ANIM.revengeWait, until: now + this.animMs + ANIM.revengeKeep };
     }
   }
 
@@ -911,7 +939,8 @@ class Table {
       table: { id: this.id, sb: this.sb, bb: this.bb, buyIn: this.buyIn, started: this.started,
         handNo: this.handNo, turnSeconds: this.turnSeconds, maxSeats: MAX_SEATS, sevenTwo: this.sevenTwo, squid: this.squid },
       you: me ? { id: me.id, seat: me.seat, isHost: me.isHost, stack: me.stack, sittingOut: me.sittingOut, straddle: !!me.straddle, rebuyMax: this.rebuyMax(me.id),
-        revenge: (r => r ? { by: r.by, hand: r.hand, seen: r.seen, left: Math.max(0, r.until - Date.now()) } : null)(this.revengeFor(me.id)),
+        matchLeader: me.stack === 0 ? this.leaderStack(me.id) : 0,
+        revenge: (r => r ? { by: r.by, hand: r.hand, why: r.why, pot: r.pot, seen: r.seen, left: Math.max(0, r.until - Date.now()) } : null)(this.revengeFor(me.id)),
         inHand: !!(h && h.ps[forId] && this.handActive()) } : null,
       seats,
       hand: h ? {

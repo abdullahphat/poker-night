@@ -10,7 +10,7 @@ No-limit Texas Hold'em for you and your friends, played online in the browser an
 - **Chips:** 10 colour-coded denominations (1p, 5p, 25p, £1, £5, £25, £100, £500, £1k, £5k). Every bet and the pot are drawn as real chip stacks, with the amount shown. The menu has a colour key.
 - **Animations:**
   - Hole cards are dealt one at a time around the table.
-  - The flop comes in three quick steps with no overlap: three cards land face down on the first spot one at a time, the top one flips, then the other two slide out to their spots. The turn and river come one at a time.
+  - The flop is three separate animations played back to back: three cards are dealt quickly face down onto the same spot, the whole pack flips over top-to-bottom to show the first card for a quarter of a second, then the other two slide out exactly onto their spots. The turn and river come one at a time.
   - Bets fly in front of each player, then slide together into the pot before the next street is dealt.
   - Folded cards go to the muck, and the pot slides to the winner(s).
   - Between hands the table is swept and the dealer button moves on.
@@ -28,7 +28,14 @@ No-limit Texas Hold'em for you and your friends, played online in the browser an
 - **Betting:** after the flop, there are presets for 33%, 50%, 75% and Pot. Before the flop, the presets are 2x, 2.5x, 3x and Pot. Each preset shows its amount, and there's a slider and an All-in button.
 - **Winner animation:** the winning five cards lift one by one with a gold glow, the rest dim, and a WINNER banner shows the hand and amount.
 - **Results table:** tap the small chart button for live buy-ins, stacks and win/loss for every player, including anyone who has left.
-- **Rebuy:** adds up to 100 big blinds any time you're not playing a hand, but never takes you past the chip leader's stack. If you're short of the leader by less than 100 BB, the button says "Top up to chip leader" and adds just enough to draw level. The chip leader can't top up.
+- **Going bust:** when you run out of chips, the table fades dark red, and stays that way until you choose one of three buttons in the middle:
+  - **Rebuy 100 BB**
+  - **Match the chip leader:** rebuy to the same stack as the biggest one at the table.
+  - **I'm a pussy 🐔:** leave the table.
+
+  Everyone else sees your seat in red with a "BUST" tag. If you were stacked, the revenge picker comes first.
+- **Pounds or big blinds:** tap anyone's name plate, or your own stack under your cards, to switch every amount at the table (stacks, bets, pot, raise sizes, results) between pounds and big blinds. Your phone remembers the choice.
+- **Rebuy (topping up):** adds up to 100 big blinds any time you're not playing a hand, but never takes you past the chip leader's stack. If you're short of the leader by less than 100 BB, the button says "Top up to chip leader" and adds just enough to draw level. The chip leader can't top up.
 - **Shine:**
   - **Premium hand:** if you're dealt TT or better, or AQ/AK, your two cards glow with a light sweep, sparkles and a "Premium hand" tag.
   - **The nuts:** when the flop, turn or river gives you the best possible hand (and your cards are part of it), the five cards that make it shine with "The nuts".
@@ -49,11 +56,14 @@ No-limit Texas Hold'em for you and your friends, played online in the browser an
 - **Chat:** tap the speech-bubble button to type messages. Each message pops up above the sender's seat, and unread messages show a red badge. Emoji suggestions sit under the text box, ranked by what you type (e.g. "lol" → 😂, "wtf" → 😲, "hmm" → 🤔).
 - **Show cards:** when a hand ends, anyone whose cards weren't shown can tap Show cards. Their cards flip face up for everyone and the table flashes.
 - **Emotes:** at the end of each hand you get 3 emotes that fit how it went. There are 15 in total: 😕 confused, 😡 angry, 😂 laughing, 🥶 freezing, 🔥 on fire, 🤯 head exploding, 🥊 fighting, 🖕 middle finger, 🤮 vomit, 😲 shock, 🤔 thinking, plus four with a caption: 👏 Nice hand, 🤝 Good game, 🙏 Thank you and 😬 Sorry. Each pops up animated above your seat. Send as many as you like.
-- **Revenge when you get stacked:** if you lose all your chips in a hand, you get a few seconds to pick one of three revenges on whoever stacked you:
+- **Revenge when you get stacked or lose a big pot:** if you lose all your chips in a hand, or lose a pot of 100 BB or more that you put at least 10 BB into, you get a few seconds to pick a revenge on whoever won it:
   - **💩 Poo:** a hand scoops up a handful and throws it. It splats over their name and cards, and on their phone a brown mush slams into the screen.
   - **Revolver:** six shots their way. On their phone, bullet holes (black voids with black pixel debris) punch through the screen while the table shakes.
   - **💦 Hose:** a jet of water sprays across the table and soaks their screen.
-  - **Their screen:** it stays covered until they tap it away, or fades by itself after 10 seconds. The game carries on either way.
+  - **🔪 Knife:** five stabs at their seat. Everyone sees pixel blood on the seat and a pool of it leaking across the felt. On their phone, each stab punches through the screen and blocky red pixel blood gushes down it.
+  - **🗑️ Bin:** a bin full of rotten fruit is hurled across the table and lands upside down over their seat. Fruit splats everywhere and juice oozes out. On their phone the bin comes down over their head, so all they can see is the inside of the bin until they lift it off.
+  - **Their screen:** it stays covered until they tap it away, or fades by itself 10 seconds after the revenge starts. The game carries on either way.
+  - **Picker:** each time it offers 3 of the 5 revenges, a different random mix for every bust or big pot. It shows who won and with what, and the winner banner moves up so it stays visible.
   - **Always offered:** every time you lose your whole stack, the picker appears once your phone has finished showing the hand, and you get 12 seconds to choose. The next hand waits for you, for up to 30 seconds. If it has already started (say your phone was locked), you can still take your revenge for a couple of minutes.
   - **Timing:** the game carries on about 4–5 seconds after you pick. Tap "Not this time" to skip.
   - **Sounds:** poo has a fart, a throw and a splat for everyone. The revolver fires 6 shots everyone hears, and the targeted player also hears bullets flying past. The hose sprays for everyone, and the targeted player also hears drowning.

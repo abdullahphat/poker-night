@@ -217,13 +217,16 @@
   .fly .inner { will-change: transform; }
 
   /* my hand + actions */
-  .me-area { flex: none; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 4px 14px 6px; min-height: 98px; }
+  .me-area { flex: none; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 4px 14px 6px; height: 98px; box-sizing: border-box; }
   .me-area .cards { display: flex; gap: 6px; }
   .me-area .cards.folded { transform: translateY(10px) scale(.94); }
   .me-area .meta { font-size: 13px; color: var(--muted); max-width: 150px; line-height: 1.35; }
   .me-area .meta b { color: var(--text); font-size: 15px; display: block; }
+  /* fixed height: whatever the bar shows (your turn, waiting, end of hand), the table above keeps its exact shape */
   .actions { flex: none; padding: 8px 12px calc(10px + var(--safe-b)); background: rgba(5,15,11,.85);
-    border-top: 1px solid var(--line); min-height: 78px; }
+    border-top: 1px solid var(--line); height: calc(78px + var(--safe-b)); box-sizing: border-box;
+    display: flex; flex-direction: column; justify-content: center; }
+  .actions > * { width: 100%; }
   .act-row { display: grid; grid-template-columns: 1fr 1.2fr 1.2fr; gap: 8px; }
   .act-row .act { padding: 13px 6px; min-height: 59px; }
   .act { padding: 15px 6px; border-radius: 14px; font-weight: 800; font-size: 16px; line-height: 1.1; }
@@ -233,10 +236,11 @@
   .a-call { background: #24493a; }
   .a-raise { background: linear-gradient(#f0c75e, var(--gold-dark)); color: #1b1305; }
   .act[disabled] { opacity: .35; }
-  .status { text-align: center; color: var(--muted); font-size: 15px; padding: 6px 0; }
+  .status { text-align: center; color: var(--muted); font-size: 15px; padding: 0; display: flex; align-items: center; justify-content: center; gap: 12px; }
+  .status > span, .status > div:not(.toggles) { min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.25; }
   .status.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; padding: 2px 0; }
   .status.row .btn { width: auto; margin: 0; padding: 13px 18px; font-size: 16px; flex: none; }
-  .status .btn { margin-top: 8px; }
+  .status .btn { margin: 0; width: auto; flex: none; padding: 13px 18px; font-size: 16px; }
   .actions { position: relative; }
   .raise-panel { position: absolute; left: 0; right: 0; bottom: 0; z-index: 12; padding: 14px 12px calc(10px + var(--safe-b));
     background: #08160f; border-top: 1px solid var(--line); border-radius: 18px 18px 0 0;
@@ -486,12 +490,32 @@
   .fly .c.bd.win-card { box-shadow: 0 0 0 2px var(--gold), 0 0 18px rgba(240,199,94,.8), 0 8px 14px rgba(0,0,0,.5); }
   @media (max-width: 440px) { .result { font-size: 13px; } }
   @media (max-height: 640px) {
-    .me-area { min-height: 78px; }
+    .me-area { height: 78px; }
     .c.lg { width: 48px; height: 68px; }
     .c.lg .r { font-size: 22px; } .c.lg .s { font-size: 40px; }
   }
   @media (prefers-reduced-motion: reduce) { .result.pop { animation: none; } }
   .bot-ic { margin-right: 3px; font-size: .95em; }
+  /* bust: the table sinks into a dark red until you rebuy or leave */
+  #bust { position: absolute; inset: 0; z-index: 14; pointer-events: none; }
+  .bust-tint { position: absolute; inset: 23px 15px 33px; border-radius: 47% / 33%;
+    background: radial-gradient(70% 60% at 50% 48%, rgba(120,8,12,.55), rgba(40,0,4,.86) 75%, rgba(12,0,2,.94));
+    box-shadow: inset 0 0 60px rgba(255,30,30,.25); animation: bust-in 1.6s ease-out both, bust-pulse 3.2s ease-in-out 1.6s infinite; }
+  @keyframes bust-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes bust-pulse { 50% { box-shadow: inset 0 0 90px rgba(255,40,40,.45); filter: brightness(1.12); } }
+  .bust-card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(270px, 78%); pointer-events: auto;
+    text-align: center; display: flex; flex-direction: column; gap: 9px; animation: bust-card-in .5s cubic-bezier(.2,1.3,.4,1) .7s both; }
+  @keyframes bust-card-in { from { opacity: 0; transform: translate(-50%, -40%) scale(.9); } }
+  .bust-title { font-size: 26px; font-weight: 900; color: #fff; text-shadow: 0 2px 12px rgba(255,40,40,.6), 0 2px 4px rgba(0,0,0,.6); }
+  .bust-sub { font-size: 13px; font-weight: 700; color: #ffb3ad; text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 4px; }
+  .bust-card .btn { margin: 0; width: 100%; padding: 13px 10px; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
+  .bust-card .btn small { font-size: 13px; font-weight: 700; opacity: .8; }
+  .bust-card .bust-lead { background: linear-gradient(#d7263d, #8e1020); color: #fff; }
+  .bust-card .bust-exit { background: rgba(255,255,255,.08); color: #e9d6d3; justify-content: center; border: 1px solid rgba(255,255,255,.14); }
+  /* everyone else sees a busted player's seat in red */
+  .seat.bust .plate { background: linear-gradient(#5a1216, #2b0709); border-color: rgba(255,80,80,.5); }
+  .seat.bust .plate::after { content: 'BUST'; position: absolute; top: -9px; left: 50%; transform: translateX(-50%); font: 900 9px/1 -apple-system, system-ui, sans-serif;
+    letter-spacing: 1px; color: #fff; background: #c3152a; padding: 3px 6px; border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
   .ptag { position: absolute; bottom: -8px; right: -6px; z-index: 3; font: 800 8.5px/1 -apple-system, system-ui, sans-serif; letter-spacing: .4px;
     color: #fff; padding: 3px 5px; border-radius: 7px; box-shadow: 0 2px 5px rgba(0,0,0,.45); background: #555; }
   .pt-reg { background: #6a4bc4; } .pt-tag { background: #1f8a5b; } .pt-nit { background: #6b7280; }
@@ -542,8 +566,9 @@
   .rv-title { font-size: 18px; font-weight: 900; color: #fff; letter-spacing: .2px; margin-top: 2px; }
   .rv-title b { color: #ffcf4a; }
   .rv-sub { font-size: 12px; color: #ffb4a3; font-weight: 800; text-transform: uppercase; letter-spacing: 1.6px; margin: 2px 0 8px; }
-  .rv-opts { display: flex; gap: 8px; }
-  .rv-opt { flex: 1; height: 98px; border-radius: 16px; border: 1.5px solid rgba(255,255,255,.22); color: #fff; padding: 0;
+  .rv-opts { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; }
+  .rv-opt:nth-child(4) { grid-column: 2 / span 2; } .rv-opt:nth-child(5) { grid-column: 4 / span 2; }
+  .rv-opt { grid-column: span 2; min-width: 0; height: 80px; border-radius: 16px; border: 1.5px solid rgba(255,255,255,.22); color: #fff; padding: 0;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; position: relative; overflow: hidden;
     box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 6px 14px rgba(0,0,0,.45); transition: transform .1s;
     animation: rv-opt-in .45s cubic-bezier(.2,1.5,.4,1) both; }
@@ -557,18 +582,45 @@
   @keyframes rv-sheen { 0%, 55% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
   .rv-opt-poo { background: radial-gradient(90% 70% at 50% 30%, #9a5a1c, #4a2608); --glow: rgba(255,170,60,.75); }
   .rv-opt-gun { background: radial-gradient(90% 70% at 50% 30%, #6a7480, #1f2328); --glow: rgba(255,70,40,.8); animation-delay: .19s; }
+  .rv-opt-knife { background: radial-gradient(90% 70% at 50% 30%, #b3141f, #3a0408); --glow: rgba(255,60,70,.85); }
+  .rv-opt-bin { background: radial-gradient(90% 70% at 50% 30%, #6f8a2a, #26320a); --glow: rgba(200,230,90,.8); }
   .rv-opt-hose { background: radial-gradient(90% 70% at 50% 30%, #2a8cf0, #0b2f66); --glow: rgba(90,200,255,.85); animation-delay: .26s; }
-  .rv-ic { height: 50px; display: grid; place-items: center; animation: rv-wiggle 1.4s ease-in-out infinite; filter: drop-shadow(0 4px 6px rgba(0,0,0,.5)); }
+  .rv-ic { height: 40px; display: grid; place-items: center; animation: rv-wiggle 1.4s ease-in-out infinite; filter: drop-shadow(0 4px 6px rgba(0,0,0,.5)); }
   .rv-ic svg { display: block; }
+  .rv-lb, .rv-sb { position: relative; z-index: 1; }
+  @media (max-height: 700px) {
+    .rv-opt { height: 66px; } .rv-ic { height: 31px; } .rv-ic svg { transform: scale(.78); } .rv-card { padding-top: 9px; }
+    .rv-kicker span { font-size: 27px; } .rv-sub { margin-bottom: 6px; } .rv-title { font-size: 16px; }
+  }
   .rv-opt-gun .rv-ic, .rv-opt-gun::before { animation-delay: .2s; } .rv-opt-hose .rv-ic, .rv-opt-hose::before { animation-delay: .4s; }
   @keyframes rv-wiggle { 0%,100% { transform: rotate(0) scale(1); } 50% { transform: rotate(-8deg) scale(1.1); } }
-  .rv-lb { font-size: 15px; font-weight: 900; letter-spacing: .3px; text-shadow: 0 2px 0 rgba(0,0,0,.5); }
-  .rv-sb { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .8px; opacity: .8; }
+  .rv-lb { font-size: 14px; font-weight: 900; letter-spacing: .3px; text-shadow: 0 2px 0 rgba(0,0,0,.5); }
+  .rv-sb { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .8px; opacity: .8; }
   .rv-timer { height: 7px; border-radius: 4px; background: rgba(255,255,255,.12); margin: 9px 4px 2px; overflow: hidden; }
   .rv-timer i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #ff2a10, #ffcf4a); box-shadow: 0 0 10px #ff6a2a;
     transform-origin: left; animation: rv-timer linear forwards; }
   @keyframes rv-timer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
   .rv-skip { background: none; border: 0; color: #d9aea4; font-size: 13px; font-weight: 700; padding: 6px 12px; }
+  /* the hand you lost, repeated in the card (the winner banner on the felt may be underneath it) */
+  .rv-res { font-size: 12.5px; font-weight: 700; color: #ffd9b8; margin: 3px 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rv-res b { color: #ffcf4a; } .rv-res i { font-style: normal; color: #f0d58a; }
+  /* while the picker is up, the winner banner on the felt slides up clear of the card (into the gap under the board) */
+  body.rv-picking .result-wrap { transform: translateY(var(--rv-lift, 0px)); transition: transform .4s cubic-bezier(.2,1.2,.4,1); }
+  @media (max-height: 619px) {
+    /* short screens (an SE in a Safari window): a compact card, tiles side by side with no sub-label */
+    .rv-pick { padding-bottom: calc(6px + var(--safe-b)); }
+    .rv-card { padding: 6px 10px 2px; border-radius: 18px; }
+    .rv-kicker span { font-size: 23px; -webkit-text-stroke-width: 1.5px; text-shadow: 2px 2px 0 #d91c0f, 4px 4px 0 #2a0000, 0 0 18px rgba(255,80,20,.8); }
+    .rv-title { font-size: 15px; margin-top: 0; } .rv-res { font-size: 12px; margin: 1px 0 6px; }
+    .rv-opts { gap: 6px; }
+    .rv-opt { height: 50px; flex-direction: row; gap: 3px; border-radius: 13px; padding: 0 6px 0 2px; }
+    .rv-ic { height: 30px; width: 34px; flex: none; animation: none; } .rv-ic svg { transform: none; width: 34px; height: 30px; }
+    .rv-sb { display: none; } .rv-lb { font-size: 13.5px; }
+    .rv-timer { height: 6px; margin: 7px 4px 0; } .rv-skip { padding: 5px 12px 4px; font-size: 12.5px; }
+  }
+  @media (max-height: 619px) and (max-width: 340px) {
+    .rv-lb { font-size: 12px; letter-spacing: 0; } .rv-ic, .rv-ic svg { width: 28px; } .rv-opt { gap: 2px; padding: 0 4px 0 1px; }
+  }
 
   /* the stage the animations play on */
   .rv-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 27; }
@@ -694,6 +746,45 @@
   .rv-squeegee b { position: absolute; left: 0; right: 0; bottom: 0; height: 16px; border-radius: 8px; background: linear-gradient(#3a3a3a, #0c0c0c); box-shadow: 0 4px 10px rgba(0,0,0,.5); }
   .rv-squeegee i { position: absolute; left: 50%; bottom: 14px; width: 34px; height: 50px; margin-left: -17px; border-radius: 8px 8px 4px 4px; background: linear-gradient(90deg, #d8261c, #ff5a4a 50%, #a81710); }
   .rv-squeegee u { position: absolute; left: 0; right: 0; top: 100%; height: 26px; background: linear-gradient(rgba(170,225,255,.85), rgba(80,170,255,0)); border-radius: 0 0 50% 50% / 0 0 100% 100%; }
+
+  /* knife */
+  .rv-knife { position: absolute; filter: drop-shadow(0 10px 14px rgba(0,0,0,.55)); }
+  .rv-knife svg { display: block; overflow: visible; }
+  .rv-pxcanvas { position: absolute; image-rendering: -webkit-optimize-contrast; image-rendering: crisp-edges; image-rendering: pixelated; }
+  .rv-bpx { border-radius: 0; background: #e3192b; box-shadow: 2px 2px 0 #8a0610; }
+  .rv-bpx:nth-child(3n) { background: #ff4a55; } .rv-bpx:nth-child(4n) { background: #a80c18; }
+  .rv-pool { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+  .rv-cover-knife .rv-cv { filter: drop-shadow(0 6px 10px rgba(60,0,0,.45)); }
+  /* bin */
+  .rv-bin, .rv-binmouth, .rv-fruit, .rv-binflies { position: absolute; left: 0; top: 0; }
+  .rv-bin { filter: drop-shadow(0 12px 16px rgba(0,0,0,.55)); }
+  .rv-bin svg, .rv-binmouth svg, .rv-fruit svg, .rv-binflies svg { display: block; overflow: visible; }
+  .rv-fruit { filter: drop-shadow(0 4px 4px rgba(0,0,0,.45)); }
+  .rv-binflies { transform: translate(-50%, -50%); }
+  .rv-fly { position: absolute; width: 7px; height: 7px; border-radius: 50%; background: #0a0a0a; box-shadow: -4px -3px 0 -1px rgba(220,230,255,.45), 4px -3px 0 -1px rgba(220,230,255,.45);
+    animation: rv-buzz 1.3s ease-in-out infinite alternate, rv-wing .1s linear infinite; }
+  @keyframes rv-buzz { 0% { transform: translate(0, 0); } 25% { transform: translate(34px, -22px); } 50% { transform: translate(-18px, -40px); } 75% { transform: translate(26px, 18px); } 100% { transform: translate(-30px, 8px); } }
+  @keyframes rv-wing { 50% { box-shadow: -4px -1px 0 -1px rgba(220,230,255,.3), 4px -1px 0 -1px rgba(220,230,255,.3); } }
+  .rv-binstink { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); opacity: .7; }
+  .rv-binstink svg { display: block; overflow: visible; }
+  .rv-cover-bin .rv-cv > svg { position: absolute; inset: 0; }
+  /* daylight flickering under the rim (its own layer, so the big inside picture isn't repainted) */
+  .rv-rimlight { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(rgba(255,250,200,0), rgba(255,250,200,.35) 45%, rgba(255,252,225,.9));
+    animation: rv-rim 1.6s ease-in-out infinite alternate; will-change: opacity; }
+  @keyframes rv-rim { from { opacity: .35; } to { opacity: 1; } }
+  .rv-squash { position: absolute; transform: translate(-50%, -30%); animation: rv-squash 8s cubic-bezier(.5,0,.8,.6) both; filter: drop-shadow(0 6px 6px rgba(0,0,0,.5)); }
+  .rv-squash svg { display: block; overflow: visible; }
+  @keyframes rv-squash { from { transform: translate(-50%, -30%) rotate(var(--rot)) scale(1.5, .4); } 5% { transform: translate(-50%, -30%) rotate(var(--rot)) scale(.92, 1.08); }
+    9% { transform: translate(-50%, -30%) rotate(var(--rot)) scale(1); } to { transform: translate(-50%, calc(-30% + var(--fall))) rotate(var(--rot)) scale(1, 1.05); } }
+  .rv-jdrip { transform-box: fill-box; transform-origin: top; animation: rv-sdrip 5s cubic-bezier(.4,0,.7,.7) both; }
+  .rv-juice { position: absolute; left: 0; top: 0; }
+  .rv-juice svg, .rv-binpuddle svg { display: block; overflow: visible; }
+  .rv-binpuddle { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); }
+  .rv-binpuddle i { position: absolute; width: 12px; height: 12px; border-radius: 50%; border: 2.5px solid #e4f28a; background: rgba(200,230,90,.35);
+    animation: rv-bubble 1.1s ease-out infinite; opacity: 0; }
+  .rv-binpuddle i:nth-of-type(1) { left: 22%; top: 46%; } .rv-binpuddle i:nth-of-type(2) { left: 66%; top: 38%; animation-delay: .35s; }
+  .rv-binpuddle i:nth-of-type(3) { left: 44%; top: 66%; animation-delay: .7s; } .rv-binpuddle i:nth-of-type(4) { left: 80%; top: 62%; animation-delay: .5s; }
+  @keyframes rv-bubble { 0% { transform: scale(.2); opacity: 0; } 30% { opacity: 1; } 80% { transform: scale(1.2); opacity: 1; } 100% { transform: scale(1.7); opacity: 0; } }
 </style>
 </head>
 <body>
@@ -850,14 +941,30 @@ const store = {
   del(k) { try { localStorage.removeItem(k); } catch {} },
 };
 // All amounts are whole pence.
-function money(p) {
+function pounds(p) {
   p = Math.round(p || 0);
   const neg = p < 0; p = Math.abs(p);
-  const pounds = Math.floor(p / 100), pence = p % 100;
-  const s = '£' + pounds.toLocaleString('en-GB') + (pence ? '.' + String(pence).padStart(2, '0') : '');
+  const whole = Math.floor(p / 100), pence = p % 100;
+  const s = '£' + whole.toLocaleString('en-GB') + (pence ? '.' + String(pence).padStart(2, '0') : '');
   return neg ? '-' + s : s;
 }
-function stakeLabel(p) { return p < 100 ? p + 'p' : money(p); }
+// Amounts at the table show in pounds, or in big blinds: tap any player's info (yours too) to switch.
+let unitBB = (() => { try { return localStorage.getItem('poker:units') === 'bb'; } catch (e) { return false; } })();
+function money(p) {
+  if (!unitBB || !S || !S.table || !S.table.bb) return pounds(p);
+  const x = (p || 0) / S.table.bb;
+  const r = Math.abs(x) >= 100 ? Math.round(x) : Math.round(x * 10) / 10;
+  return r.toLocaleString('en-GB') + ' BB';
+}
+function toggleUnits() {
+  unitBB = !unitBB;
+  try { localStorage.setItem('poker:units', unitBB ? 'bb' : 'gbp'); } catch (e) {}
+  endBarKey = ''; bustKey = '';
+  render();
+  if (sheet && sheet !== 'chat') renderSheet();
+  toast(unitBB ? 'Showing amounts in big blinds' : 'Showing amounts in pounds');
+}
+function stakeLabel(p) { return p < 100 ? p + 'p' : pounds(p); }
 async function post(path, body) {
   const res = await fetch('/api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const data = await res.json().catch(() => ({ error: 'Network error' }));
@@ -1594,7 +1701,7 @@ function render() {
     const isTurn = !P && M.toAct === p.id;
     const up = inHand && !isMe && !folded && !!M.reveal[p.id];   // cards face up: the tag moves below the plate
     const cls = ['seat', isMe && 'me', isTurn && 'turn', folded && 'folded', winners.has(p.id) && 'win',
-      (p.sittingOut || !inHand) && 'out', up && 'up'].filter(Boolean).join(' ');
+      (p.sittingOut || !inHand) && 'out', up && 'up', stack === 0 && (!inHand || M.result) && 'bust'].filter(Boolean).join(' ');
     let hole = '';
     if (inHand && !isMe && (!folded || M.shown[p.id])) {
       const shown = M.result && M.result.shown[p.id];
@@ -1701,6 +1808,7 @@ function render() {
   nudgeBets();
   if (sheet === 'chat') updateChat(); else if (sheet) renderSheet();
   updateRevengePicker();
+  updateBustScreen();
 }
 
 // With 6+ players on a narrow phone the upper side seats can cover the ends of the board. Shrink the board
@@ -1909,8 +2017,7 @@ function renderActions() {
     msg = live && mine.inHand && !mine.folded ? "You'll sit out after this hand" : "You're sitting out";
     btn = `<button class="btn btn-gold" id="b-sitin">I'm back, deal me in</button>`;
   } else if (mine && mine.stack === 0 && !(live && mine.inHand && !mine.folded)) {
-    msg = "You're out of chips";
-    btn = rebuyAmount() > 0 ? `<button class="btn btn-gold" id="b-rebuy">${rebuyLabel()}</button>` : '';
+    msg = "You're out of chips: rebuy or leave from the table";
   } else msg = waitingMsg();
   // one-tap toggles while you wait: straddle (3+ players) and sit out
   let toggles = '';
@@ -1992,8 +2099,7 @@ function endOfHandBar(box) {
   if (key === endBarKey && box.querySelector('.endbar')) return true;   // don't rebuild under a finger
   endBarKey = key;
   box.innerHTML = `<div class="endbar">
-    ${busted && rebuyAmount() > 0 ? `<button class="show-btn rebuy" id="b-rebuy">${rebuyLabel()}</button>`
-      : faceUp ? '<div class="eb-note">Next hand coming up…</div>' : `<button class="show-btn" id="b-show"><span>👁</span>Show cards</button>`}
+    ${faceUp ? '<div class="eb-note">Next hand coming up…</div>' : `<button class="show-btn" id="b-show"><span>👁</span>Show cards</button>`}
     <div class="emotes">${choices.map(k => `<button data-k="${k}" ${canEmote ? '' : 'disabled'} aria-label="${EMOTE_CAPTION[k] || k}">${EMOTES[k]}${EMOTE_CAPTION[k] ? `<small class="em-cap">${EMOTE_CAPTION[k]}</small>` : ''}</button>`).join('')}</div>
   </div>`;
   if ($('b-rebuy')) $('b-rebuy').onclick = () => { send('rebuy'); endBarKey = ''; };
@@ -2126,6 +2232,96 @@ const restOn = (rest, el) => ({ x: rest.x, y: rest.bottom - el.offsetHeight / 2 
 const potRest = () => { const p = qs('#potstack'); if (!p) return null; const r = p.getBoundingClientRect(); return { x: r.left + r.width / 2, bottom: r.bottom }; };
 
 // Turn a card over (3D flip) and show its face.
+// ---------- bust: the table fades dark red until you rebuy or leave ----------
+// Shows once the hand you went bust in has finished playing out (and after any revenge pick), with three choices:
+// a fresh 100 BB, match the chip leader's stack, or leave.
+let bustKey = '';
+function updateBustScreen() {
+  const wrap = $('felt-wrap');
+  if (!wrap || !S || !S.you) return;
+  const mine = S.seats.find(p => p.id === S.you.id);
+  const live = S.hand && S.hand.street !== 'done';
+  const bust = !!mine && mine.stack === 0 && !(live && mine.inHand && !mine.folded);
+  // a revenge pick comes first; the bust screen follows once it's made, skipped or timed out
+  const rvOpen = !!$('rv-pick') || (revengeMine() && Date.now() < rvDeadline);
+  const ready = bust && !animating && !P && !rvOpen;
+  let el = $('bust');
+  if (!ready) {
+    if (el && !el.classList.contains('going')) {
+      el.classList.add('going');
+      el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, easing: 'ease-in', fill: 'forwards' }).finished.then(() => el.remove(), () => el.remove());
+    }
+    if (!bust) bustKey = '';
+    return;
+  }
+  if (el && el.classList.contains('going')) { el.remove(); el = null; }
+  const bb = S.table.bb, lead = S.you.matchLeader || 0;
+  const key = [lead, bb].join('|');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'bust';
+    el.innerHTML = '<div class="bust-tint"></div><div class="bust-card"></div>';
+    wrap.appendChild(el);
+    bustKey = '';
+  }
+  if (key === bustKey) return;
+  bustKey = key;
+  el.querySelector('.bust-card').innerHTML = `
+    <div class="bust-title">💀 You're bust</div>
+    <div class="bust-sub">Back in the game?</div>
+    <button class="btn btn-gold" id="bu-100">Rebuy 100 BB <small>${money(bb * 100)}</small></button>
+    ${lead > 0 ? `<button class="btn bust-lead" id="bu-lead">Match the chip leader <small>${money(lead)}</small></button>` : ''}
+    <button class="btn bust-exit" id="bu-exit">I'm a pussy 🐔</button>`;
+  const go = (mode, b) => {
+    el.querySelectorAll('button').forEach(x => { x.disabled = true; });
+    post('action', { tableId: me.table, token: me.token, type: 'rebuy', mode })
+      .catch(e => { toast(e.message); el.querySelectorAll('button').forEach(x => { x.disabled = false; }); });
+    b.animate([{ transform: 'scale(1)' }, { transform: 'scale(.94)' }, { transform: 'scale(1)' }], { duration: 220 });
+  };
+  $('bu-100').onclick = e => go('100', e.currentTarget);
+  if ($('bu-lead')) $('bu-lead').onclick = e => go('leader', e.currentTarget);
+  $('bu-exit').onclick = () => send('leave');
+}
+
+// ---------- the flop, in three pieces ----------
+// 1) The draw: three cards dealt quickly, face down, onto exactly the same spot (the first flop slot), each one
+//    landing on top of the last. Returns the cards bottom to top.
+async function flopDraw(from, at, size) {
+  const els = [];
+  for (let i = 0; i < 3; i++) {
+    const el = makeFly(cardHtml('??', size), from);
+    el.style.zIndex = 30 + i;
+    els.push(el);
+    await move(el, at, { dur: 150, s0: 0.75, o0: 0, rot: -10, easing: 'cubic-bezier(.2,.8,.3,1)' });
+  }
+  return els;
+}
+// 2) The flip: the whole pack turns over top-to-bottom (180° about its horizontal axis), fast, lifting slightly
+//    as it goes. Edge-on at the halfway point it becomes face up: the top card shows the first flop card and the
+//    two hidden under it carry the other two, ready to slide out.
+async function flopFlip(els, cards, size, dur = 240) {
+  const half = dur / 2, P3 = 'perspective(700px)';
+  const inners = els.map(e => e.querySelector('.inner'));
+  const up = inners.map(n => n.animate([{ transform: `${P3} rotateX(0deg) scale(1)` }, { transform: `${P3} rotateX(90deg) scale(1.1)` }],
+    { duration: half, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'forwards' }));
+  await Promise.race([up[up.length - 1].finished.catch(() => {}), sleep(half + 150)]);
+  inners[2].innerHTML = cardHtml(cards[0], size);
+  inners[1].innerHTML = cardHtml(cards[1], size);
+  inners[0].innerHTML = cardHtml(cards[2], size);
+  const down = inners.map(n => n.animate([{ transform: `${P3} rotateX(-90deg) scale(1.1)` }, { transform: `${P3} rotateX(0deg) scale(1)` }],
+    { duration: half, easing: 'cubic-bezier(.1,.4,.5,1)', fill: 'forwards' }));
+  up.forEach(a => a.cancel());
+  await Promise.race([down[down.length - 1].finished.catch(() => {}), sleep(half + 150)]);
+  down.forEach(a => a.cancel());
+}
+// 3) The spread: the two cards under the first slide out and land exactly on their own spots.
+async function flopSpread(els, to) {
+  await Promise.all([
+    move(els[1], to[1], { dur: 260, easing: 'cubic-bezier(.25,.85,.3,1)' }),
+    move(els[0], to[2], { dur: 320, easing: 'cubic-bezier(.25,.85,.3,1)' }),
+  ]);
+}
+
 async function flipTo(el, html, dur = 340) {
   const inner = el.querySelector('.inner');
   const a = inner.animate([{ transform: 'perspective(500px) rotateY(0deg)' }, { transform: 'perspective(500px) rotateY(90deg)' }],
@@ -2181,7 +2377,7 @@ async function play(ev) {
 }
 
 // =====================================================================
-// revenge: when you get stacked you pick one of three "violations" to aim at whoever stacked you
+// revenge: when you get stacked (or lose a 100 BB+ pot) you pick one of three "violations" to aim at the winner
 //   poo  — a hand scoops a handful of poo and throws it; it splats over their name and cards,
 //          and on their phone a brown mush slams into the screen
 //   gun  — a revolver fires six shots their way; on their phone, bullet holes (black voids with
@@ -2195,7 +2391,19 @@ const REVENGE_OPTS = [
   { k: 'poo', label: 'Poo', sub: 'Splat them' },
   { k: 'gun', label: 'Revolver', sub: 'Six shots' },
   { k: 'hose', label: 'Hose', sub: 'Soak them' },
+  { k: 'knife', label: 'Knife', sub: 'Stab them' },
+  { k: 'bin', label: 'Bin', sub: 'Rotten fruit' },
 ];
+
+// The picker offers 3 of the 5 revenges, a different mix each time (fixed for that hand, so it never reshuffles
+// while you're choosing).
+function revengeChoices(handNo) {
+  let seed = handNo * 7919;
+  for (const ch of String(S && S.you ? S.you.id : '')) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+  const r = rng(seed), opts = REVENGE_OPTS.slice();
+  for (let i = opts.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [opts[i], opts[j]] = [opts[j], opts[i]]; }
+  return opts.slice(0, 3);
+}
 
 // seeded random so a splat looks the same on every redraw
 function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
@@ -2564,7 +2772,8 @@ function hoseIconSvg(w) {
 // The revenge offer lives on the table (S.you.revenge), so it survives a slow phone or the next hand
 // starting. It first appears once this phone has finished showing the hand you were stacked in; from then on it
 // stays up (even while the next hand plays) until you pick, skip or the time runs out.
-let rvSent = -1;
+let rvSent = -1, rvDeadline = 0;
+const rvFirst = {};   // hand no -> when this phone could first show the picker
 function revengeMine() {
   const r = S && S.you && S.you.revenge;
   if (!r || r.hand === rvSent) return null;
@@ -2573,12 +2782,17 @@ function revengeMine() {
 function updateRevengePicker() {
   const mine = revengeMine();
   let box = $('rv-pick');
-  // until this phone has told the server it's done with the hand, show the normal 12 s (the real clock starts then)
-  const dl = mine ? S._at + (mine.seen ? mine.left : Math.min(mine.left, 12500)) - 250 : 0;
+  // until this phone has told the server it's done with the hand, the 12 s count from when the picker can first
+  // appear here (the hand may have ended long ago, e.g. after an all-in run-out); after that, the server's clock
+  const canShowNow = mine && (mine.seen || box || (!animating && !P));
+  if (mine && canShowNow && rvFirst[mine.hand] == null) rvFirst[mine.hand] = Date.now();
+  const dl = !mine ? 0 : mine.seen ? S._at + mine.left - 250
+    : rvFirst[mine.hand] != null ? rvFirst[mine.hand] + 12250 : Date.now() + 12250;
+  rvDeadline = dl;
   // don't jump in before the bust hand has finished playing out on this phone
   const ready = mine && (mine.seen || box || (!animating && !P));
   const show = ready && Date.now() < dl;
-  if (!show) { if (box) box.remove(); return; }
+  if (!show) { if (box) box.remove(); rvPickLift(); return; }
   if (box && box.dataset.no === String(mine.hand)) {
     // same offer: if the server gave more time (this phone finished the hand), restart the countdown bar
     if (Math.abs(Number(box.dataset.dl) - dl) > 1500) {
@@ -2586,7 +2800,7 @@ function updateRevengePicker() {
       const bar = box.querySelector('.rv-timer i'), clone = bar.cloneNode();
       clone.style.animationDuration = Math.max(0, dl - Date.now()) + 'ms';
       bar.replaceWith(clone);
-      clearTimeout(box._t); box._t = setTimeout(updateRevengePicker, Math.max(0, dl - Date.now()) + 50);
+      clearTimeout(box._t); box._t = setTimeout(() => { updateRevengePicker(); updateBustScreen(); }, Math.max(0, dl - Date.now()) + 50);
     }
     return;
   }
@@ -2594,26 +2808,47 @@ function updateRevengePicker() {
   const h = { no: mine.hand };
   const villain = (S.seats.find(p => p.id === mine.by) || {}).name || 'them';
   const left = Math.max(0, dl - Date.now());
-  const icon = k => k === 'poo' ? pooIconSvg(52) : k === 'gun' ? revolverSvg(70) : hoseIconSvg(72);
+  // the hand you lost on, so it can be read even where the card sits over the winner banner
+  const M = model(), wr = M && M.no === mine.hand && M.result && M.result.winners.find(w => w.id === mine.by);
+  const res = wr ? `<b>${esc(wr.name)}</b> won ${money(wr.amount)}${wr.hand ? ` · <i>${esc(wr.hand)}</i>` : ''}` : '';
+  const icon = k => k === 'poo' ? pooIconSvg(44) : k === 'gun' ? revolverSvg(62) : k === 'hose' ? hoseIconSvg(62) : k === 'knife' ? knifeIconSvg(62) : binIconSvg(36);
   box = document.createElement('div');
   box.id = 'rv-pick'; box.className = 'rv-pick'; box.dataset.no = h.no; box.dataset.dl = dl;
   box.innerHTML = `<div class="rv-dim"></div><div class="rv-card">
       <div class="rv-kicker"><span>REVENGE!</span></div>
-      <div class="rv-title"><b>${esc(villain)}</b> stacked you</div>
-      <div class="rv-sub">Pick your payback</div>
-      <div class="rv-opts">${REVENGE_OPTS.map((o, i) => `<button data-k="${o.k}" class="rv-opt rv-opt-${o.k}" style="animation-delay:${0.12 + i * 0.07}s">
+      <div class="rv-title">${mine.why === 'pot' ? `<b>${esc(villain)}</b> took a ${money(mine.pot)} pot off you` : `<b>${esc(villain)}</b> stacked you`}</div>
+      ${res ? `<div class="rv-res">${res}</div>` : '<div class="rv-sub">Pick your payback</div>'}
+      <div class="rv-opts">${revengeChoices(h.no).map((o, i) => `<button data-k="${o.k}" class="rv-opt rv-opt-${o.k}" style="animation-delay:${0.12 + i * 0.07}s">
         <span class="rv-ic">${icon(o.k)}</span><span class="rv-lb">${o.label}</span><span class="rv-sb">${o.sub}</span></button>`).join('')}</div>
       <div class="rv-timer"><i style="animation-duration:${left}ms"></i></div>
       <button class="rv-skip">Not this time</button>
     </div>`;
   document.body.appendChild(box);
+  requestAnimationFrame(rvPickLift);
   const send = kind => {
-    rvSent = h.no; box.remove();
+    rvSent = h.no; box.remove(); rvPickLift();
     post('action', { tableId: me.table, token: me.token, type: 'revenge', kind }).catch(e => toast(e.message));
   };
   box.querySelectorAll('.rv-opt').forEach(b => b.onclick = () => send(b.dataset.k));
   box.querySelector('.rv-skip').onclick = () => send('skip');
-  box._t = setTimeout(() => { if ($('rv-pick') === box) updateRevengePicker(); }, left + 50);
+  box._t = setTimeout(() => { if ($('rv-pick') === box) { updateRevengePicker(); updateBustScreen(); } }, left + 50);
+}
+
+// while the picker is up, lift the winner banner clear of the card, as far as the gap under the board allows
+function rvPickLift() {
+  const box = $('rv-pick'), b = document.body;
+  if (!box || !box.isConnected) { b.classList.remove('rv-picking'); b.style.removeProperty('--rv-lift'); return; }
+  const card = box.querySelector('.rv-card'), ban = qs('#center .result.winner');
+  if (!card || !ban) return;
+  b.style.setProperty('--rv-lift', '0px');
+  // measure where things sit with no lift and the card in its final place (it slides in from below)
+  const ct = box.getBoundingClientRect().bottom - card.offsetHeight - parseFloat(getComputedStyle(box).paddingBottom);
+  const br = ban.getBoundingClientRect(), cards = [...document.querySelectorAll('.board .c')].map(c => c.getBoundingClientRect().bottom);
+  const floor = cards.length ? Math.max(...cards) + 4 : br.top - 40;
+  const need = br.bottom + 6 - ct;
+  const lift = Math.max(0, Math.min(need, br.top - floor));
+  b.style.setProperty('--rv-lift', (-lift).toFixed(0) + 'px');
+  b.classList.add('rv-picking');
 }
 
 // ---------- effect helpers ----------
@@ -2672,7 +2907,7 @@ function rvLines(layer, x, y, color = '#fff', o = {}) {
     { duration: o.dur || 480, delay: o.delay || 0, easing: 'ease-out', fill: 'both' });
 }
 // a comic sound-word in a starburst
-const RV_WORD_COL = { poo: ['#ffc23a', '#6b3208'], gun: ['#ffe14a', '#e3261b'], hose: ['#8fe6ff', '#0b5fd0'] };
+const RV_WORD_COL = { poo: ['#ffc23a', '#6b3208'], gun: ['#ffe14a', '#e3261b'], hose: ['#8fe6ff', '#0b5fd0'], knife: ['#ff3b48', '#2a0004'], bin: ['#c6e05a', '#38460c'] };
 function rvWord(layer, text, x, y, kind, o = {}) {
   const fs = o.size || 50, rot = o.rot != null ? o.rot : Math.random() * 24 - 12;
   const [burst, ink] = RV_WORD_COL[kind] || RV_WORD_COL.gun;
@@ -2741,8 +2976,31 @@ function rvJolt(el, p = 8, dur = 180) {
 }
 
 // the victim's cover: wipes away when tapped; if they leave it, it fades away by itself after 10 s
-const RV_HINT = { poo: 'Tap to wipe it off', gun: 'Tap to clear the glass', hose: 'Tap to squeegee it off' };
+const RV_COVER_MS = 10000, RV_COVER_FADE = 400;
+const RV_HINT = { poo: 'Tap to wipe it off', gun: 'Tap to clear the glass', hose: 'Tap to squeegee it off', knife: 'Tap to wipe the blood off', bin: 'Tap to lift the bin off' };
 const RV_WIPE = {
+  // the blood pixels dissolve away in a sweep from the top, and the stab holes close up
+  knife(cov, cv) {
+    const px = cv._px, dur = 650, t0 = performance.now();
+    if (px) px.stop();
+    cov.querySelectorAll('.rv-hole').forEach((h, i) => h.animate([{ opacity: 1 }, { opacity: 0, transform: 'translate(-50%,-50%) scale(.4)' }], { duration: 380, delay: 80 + i * 40, easing: 'ease-in', fill: 'forwards' }));
+    flash('#ff3040', 0.35, 160);
+    return new Promise(res => {
+      const step = now => {
+        const k = Math.min(1, (now - t0) / dur);
+        if (px) px.sweep(k);
+        if (k < 1 && cov.isConnected) requestAnimationFrame(step); else res();
+      };
+      requestAnimationFrame(step);
+    });
+  },
+  // the bin is lifted off your head and light floods back in
+  bin(cov) {
+    flash('#fff8e0', 0.5, 300);
+    cov.style.transformOrigin = '50% 0%';
+    return cov.animate([{ transform: 'none' }, { transform: 'translateY(4%) rotate(1deg)', offset: 0.15 }, { transform: 'translateY(-115%) rotate(-7deg) scale(1.05)' }],
+      { duration: 640, easing: 'cubic-bezier(.5,0,.6,1)', fill: 'forwards' }).finished;
+  },
   // smeared off sideways, leaving brown streaks that fade
   poo(cov, cv) {
     const dur = 600, ease = 'cubic-bezier(.55,.05,.35,1)';
@@ -2801,7 +3059,8 @@ const RV_WIPE = {
     ], { duration: 680, easing: 'cubic-bezier(.5,0,.8,.5)', fill: 'forwards' }).finished;
   },
 };
-function victimCover(kind, build, hintAfter = 1800) {
+// t0: when the revenge started (performance.now()), so the cover is gone 10 s after the start, not 10 s after it went up
+function victimCover(kind, build, hintAfter = 1800, t0 = performance.now()) {
   document.querySelectorAll('.rv-cover, .rv-wiping').forEach(x => x.remove());
   const cov = rvLayer('rv-cover rv-cover-' + kind);
   const cv = rvMk(cov, 'rv-fill rv-cv');
@@ -2827,12 +3086,13 @@ function victimCover(kind, build, hintAfter = 1800) {
     cov.classList.replace('rv-cover', 'rv-wiping');   // no longer a cover: just the wipe playing out
     hint.remove();
     const out = fade
-      ? cov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1200, easing: 'ease-in-out', fill: 'forwards' }).finished
+      ? cov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: RV_COVER_FADE, easing: 'ease-in', fill: 'forwards' }).finished
       : (RV_WIPE[kind] || RV_WIPE.poo)(cov, cv);
     out.then(() => cov.remove(), () => cov.remove());
   };
   cov.addEventListener('pointerdown', e => { e.preventDefault(); clear(); });
-  fs = setTimeout(() => clear(true), 10000);   // left alone: it fades away by itself
+  // left alone: 10 s after the revenge started it fades away by itself (a quick fade, so the table is back promptly)
+  fs = setTimeout(() => clear(true), Math.max(0, RV_COVER_MS - (performance.now() - t0)));
   return cov;
 }
 
@@ -2919,7 +3179,7 @@ async function playPoo(ev) {
       sv.style.transformOrigin = `${hit.x}px ${hit.y}px`;
       sv.animate([{ transform: 'scale(.3)' }, { transform: 'scale(1.14, 1.06)', offset: 0.35 }, { transform: 'scale(.96, 1.02)', offset: 0.65 }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'both' });
       slide.animate([{ transform: 'none' }, { transform: `translateY(${(H * 0.07).toFixed(0)}px) scaleY(1.03)` }], { duration: 9000, delay: 350, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
-    }, REVENGE_MS - (performance.now() - t0) - 700);
+    }, REVENGE_MS - (performance.now() - t0) - 700, t0);
     const cv = document.querySelector('.rv-cover .rv-cv');
     flash('#fff', 1, 110);
     shakeScreen(34, 750);
@@ -3007,7 +3267,7 @@ async function playGun(ev) {
       { transform: `translate(${((from.x - W / 2) * 0.5).toFixed(0)}px, ${((from.y - H * 0.4) * 0.5).toFixed(0)}px) ${fgPose(0.45, 0, -14)}`, opacity: 1, offset: 0.4 },
       { transform: `translate(0px, 0px) ${fgPose(1.08, 0, 3)}`, opacity: 1, offset: 0.8 }, { transform: `translate(0px, 0px) ${fgPose()}`, opacity: 1 }],
       { duration: 560, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' });
-    cover = victimCover('gun', c => c.classList.add('rv-glass'), REVENGE_MS - (performance.now() - t0) - 700);
+    cover = victimCover('gun', c => c.classList.add('rv-glass'), REVENGE_MS - (performance.now() - t0) - 700, t0);
     cv = cover.querySelector('.rv-cv');
   } else if (thrower) {
     // first person: the revolver draws up from the bottom of your screen
@@ -3296,7 +3556,7 @@ async function playHose(ev) {
                 rv.style.animationDuration = (1.8 + Math.random() * 2.2).toFixed(2) + 's';
                 rv.style.animationDelay = (-Math.random() * 3).toFixed(2) + 's';
               }
-            }, REVENGE_MS - (performance.now() - t0) - 700);
+            }, REVENGE_MS - (performance.now() - t0) - 700, t0);
           }
           if (now - lastBead > 70 && beads < 42) {
             lastBead = now; beads++;
@@ -3354,20 +3614,769 @@ async function playHose(ev) {
   layer.remove(); top.remove();
 }
 
+// ---------- art: knife ----------
+// a chef's knife facing right (viewBox 240 x 64; tip at 238,24; grip pivot at 40,32), optionally in a fist
+function knifeSvg(w, fist = false, sleeve = false) {
+  let blood = '';
+  const r = rng(77);
+  for (let i = 0; i < 26; i++) {
+    const x = 150 + r() * 84, y = 16 + r() * 30, s = 4 + Math.floor(r() * 3) * 2;
+    blood += `<rect x="${x.toFixed(0)}" y="${y.toFixed(0)}" width="${s}" height="${s}" fill="${['#d8141f', '#ff3340', '#9c0a14'][i % 3]}"/>`;
+  }
+  return `<svg viewBox="0 0 240 64" width="${w}" height="${(w * 64 / 240).toFixed(1)}" aria-hidden="true" style="overflow:visible">
+    <defs>
+      <linearGradient id="kbS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".22" stop-color="#dfe6ec"/><stop offset=".55" stop-color="#8f9ba7"/><stop offset=".8" stop-color="#cbd4dc"/><stop offset="1" stop-color="#6a7581"/></linearGradient>
+      <linearGradient id="kbH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a3c18"/><stop offset=".45" stop-color="#4a220c"/><stop offset="1" stop-color="#220e04"/></linearGradient>
+      <linearGradient id="kbK" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd3ab"/><stop offset=".6" stop-color="#eaa274"/><stop offset="1" stop-color="#c97c4c"/></linearGradient>
+      <clipPath id="kbC"><path d="M84 14 L196 14 Q226 15 238 24 Q214 44 160 48 L84 48 Z"/></clipPath>
+    </defs>
+    ${sleeve ? `<path d="M${-(sleeve === true ? 260 : +sleeve)} 4 L20 8 L20 58 L${-(sleeve === true ? 260 : +sleeve)} 62 Z" fill="#2c3b8f" stroke="#141c4a" stroke-width="3"/><path d="M8 6 L24 6 L24 60 L8 60 Z" fill="#1e2a6e"/>` : ''}
+    <path d="M84 14 L196 14 Q226 15 238 24 Q214 44 160 48 L84 48 Z" fill="url(#kbS)" stroke="#2a3038" stroke-width="2.2"/>
+    <path d="M84 40 L160 40 Q212 37 236 25 Q214 44 160 48 L84 48 Z" fill="#f4f8fb" opacity=".9"/>
+    <path d="M88 18.5 L198 18.5" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+    <g class="rv-kblood" clip-path="url(#kbC)" opacity="0">${blood}</g>
+    <rect x="72" y="10" width="14" height="44" rx="3" fill="url(#kbS)" stroke="#2a3038" stroke-width="2"/>
+    <path d="M6 22 Q6 15 14 15 L74 17 L74 47 L14 49 Q6 49 6 42 Z" fill="url(#kbH)" stroke="#1a0b02" stroke-width="2"/>
+    <circle cx="24" cy="32" r="3.6" fill="#ead58f" stroke="#6b5212"/><circle cx="42" cy="32" r="3.6" fill="#ead58f" stroke="#6b5212"/><circle cx="60" cy="32" r="3.6" fill="#ead58f" stroke="#6b5212"/>
+    ${fist ? `<path d="M20 6 Q44 -2 68 6 Q74 32 68 58 Q44 66 20 58 Q14 32 20 6 Z" fill="url(#kbK)" stroke="#6e3a17" stroke-width="3"/>
+      <path d="M32 6 Q30 32 32 60 M44 4 Q42 32 44 62 M56 5 Q54 32 56 61" stroke="#b86d3e" stroke-width="2.4" fill="none"/>
+      <path d="M62 8 Q80 10 84 22" stroke="url(#kbK)" stroke-width="11" fill="none" stroke-linecap="round"/><path d="M62 8 Q80 10 84 22" stroke="#6e3a17" stroke-width="1.5" fill="none" opacity=".5"/>` : ''}
+  </svg>`;
+}
+function knifeIconSvg(w) {
+  return `<svg viewBox="0 0 120 80" width="${w}" height="${(w * 0.67).toFixed(0)}" aria-hidden="true" style="overflow:visible">
+    <g transform="translate(6 64) rotate(-32) scale(.5)">${knifeSvg(240).replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace('class="rv-kblood" clip-path="url(#kbC)" opacity="0"', 'clip-path="url(#kbC)" opacity="1"')}</g>
+    <g fill="#e3192b"><rect x="98" y="16" width="6" height="6"/><rect x="104" y="22" width="6" height="6" fill="#ff4a55"/><rect x="92" y="10" width="5" height="5"/><rect x="110" y="30" width="5" height="5" fill="#9c0a14"/><rect x="101" y="40" width="6" height="6"/><rect x="101" y="46" width="6" height="8"/></g></svg>`;
+}
+// a stab through the screen: a black slit with a pixelated edge, glass cracks and black pixel debris
+function stabHoleSvg(size, seed, ang) {
+  const rnd = rng(seed), c = size / 2, L = size * 0.34, T = size * 0.075, g = Math.max(3, Math.round(size / 40));
+  const pts = [], n = 28;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2, rx = L * (0.85 + rnd() * 0.25), ry = T * (0.7 + rnd() * 0.7) * (Math.abs(Math.cos(a)) > 0.9 ? 0.6 : 1);
+    const x = Math.cos(a) * rx, y = Math.sin(a) * ry, ca = Math.cos(ang), sa = Math.sin(ang);
+    pts.push([Math.round((c + x * ca - y * sa) / g) * g, Math.round((c + x * sa + y * ca) / g) * g]);
+  }
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 1; i <= n; i++) { const [x, y] = pts[i % n]; d += `H${x}V${y}`; }
+  let cracks = '', px = '';
+  for (let i = 0; i < 7; i++) {
+    const t = (rnd() - 0.5) * 1.6, side = rnd() < 0.5 ? -1 : 1, bx = c + Math.cos(ang) * L * t, by = c + Math.sin(ang) * L * t;
+    let a = ang + side * (Math.PI / 2 + (rnd() - 0.5) * 1.2), x = bx, y = by, p = `M${x.toFixed(0)},${y.toFixed(0)}`;
+    const len = size * (0.12 + rnd() * 0.2);
+    for (let s = 0; s < 3; s++) { a += (rnd() - 0.5) * 0.5; x += Math.cos(a) * len / 3; y += Math.sin(a) * len / 3; p += `L${x.toFixed(0)},${y.toFixed(0)}`; }
+    cracks += `<path d="${p}"/>`;
+  }
+  for (let i = 0; i < 40; i++) {
+    const t = (rnd() - 0.5) * 2.3, o = (rnd() - 0.5) * T * 5, s = g * (rnd() < 0.7 ? 1 : 2);
+    const x = c + Math.cos(ang) * L * t - Math.sin(ang) * o, y = c + Math.sin(ang) * L * t + Math.cos(ang) * o;
+    px += `<rect x="${Math.round(x / g) * g}" y="${Math.round(y / g) * g}" width="${s}" height="${s}"/>`;
+  }
+  return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true" style="overflow:visible">
+    <g class="rv-cracks" fill="none" stroke-linecap="round"><g stroke="rgba(0,0,0,.45)" stroke-width="2.6">${cracks}</g><g stroke="rgba(240,248,255,.6)" stroke-width="1.2">${cracks}</g></g>
+    <path d="${d}" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="2" transform="translate(-2 -2)"/>
+    <path d="${d}" fill="#000"/><g fill="#000">${px}</g></svg>`;
+}
+
+// ---------- pixel blood (a little falling-pixel simulation drawn on a tiny canvas, scaled up crisply) ----------
+const RV_RED = [[0, 0, 0], [214, 20, 34], [236, 38, 48], [172, 10, 24], [255, 96, 96], [118, 4, 14]];
+function rvPixelBlood(parent, cell, box) {
+  // box: {x, y, w, h} in CSS px (defaults to the screen)
+  const B = box || { x: 0, y: 0, w: innerWidth, h: innerHeight };
+  const cw = Math.ceil(B.w / cell), ch = Math.ceil(B.h / cell);
+  const cv = document.createElement('canvas');
+  cv.width = cw; cv.height = ch; cv.className = 'rv-pxcanvas';
+  cv.style.left = B.x + 'px'; cv.style.top = B.y + 'px'; cv.style.width = cw * cell + 'px'; cv.style.height = ch * cell + 'px';
+  parent.appendChild(cv);
+  const ctx = cv.getContext('2d'), img = ctx.createImageData(cw, ch), d = img.data, grid = new Uint8Array(cw * ch);
+  const set = (x, y, c) => {
+    x |= 0; y |= 0;
+    if (x < 0 || y < 0 || x >= cw || y >= ch) return;
+    const i = y * cw + x, p = RV_RED[c];
+    grid[i] = c; d[i * 4] = p[0]; d[i * 4 + 1] = p[1]; d[i * 4 + 2] = p[2]; d[i * 4 + 3] = c ? 255 : 0;
+  };
+  const shade = () => 1 + Math.floor(Math.random() * 3);
+  const drips = [], drops = [], gushes = [];
+  let dirty = true, live = true, sagCols = null;
+  const api = {
+    cv, cw, ch, cell, grid, dripLen: 1,
+    // a splash of blood centred on (px, py) (CSS px), radius r cells, with drips and spray
+    splash(px, py, r, nDrips = 5, nDrops = 26) {
+      const cx = (px - B.x) / cell, cy = (py - B.y) / cell, R = Math.ceil(r * 1.5);
+      const lobes = [];
+      for (let i = 0; i < 9; i++) lobes.push([Math.random() * Math.PI * 2, 0.6 + Math.random() * 0.7]);
+      for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
+        const a = Math.atan2(y, x);
+        let k = 0.72;
+        for (const [la, lr] of lobes) k = Math.max(k, lr * Math.max(0, Math.cos(a - la)) ** 6);
+        const dd = Math.hypot(x, y) / (r * (k + Math.random() * 0.18));
+        if (dd < 1) set(cx + x, cy + y, dd > 0.82 && y < 0 && x < 0 ? 4 : dd > 0.85 && y > 0 ? 5 : shade());
+      }
+      for (let i = 0; i < nDrips; i++) drips.push({ x: Math.round(cx + (Math.random() - 0.5) * r * 1.6), y: cy + r * 0.5, v: 0.25 + Math.random() * 0.45, w: Math.random() < 0.35 ? 2 : 1, left: (14 + Math.random() * 60) * api.dripLen });
+      for (let i = 0; i < nDrops; i++) {
+        const a = Math.random() * Math.PI * 2, s = 0.5 + Math.random() * 1.4;
+        drops.push({ x: cx, y: cy, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 0.7, life: 10 + Math.random() * 22 });
+      }
+      dirty = true;
+    },
+    // keep a wound pumping out drops for a while
+    gush(px, py, ms) { gushes.push({ x: (px - B.x) / cell, y: (py - B.y) / cell, until: performance.now() + ms, last: 0 }); },
+    step(now) {
+      for (const g of gushes) if (now < g.until && now - g.last > 90) {
+        g.last = now;
+        for (let i = 0; i < 4; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.6, s = 0.6 + Math.random() * 1.1; drops.push({ x: g.x, y: g.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 8 + Math.random() * 16 }); }
+      }
+      for (let i = drips.length - 1; i >= 0; i--) {
+        const p = drips[i];
+        p.y += p.v; p.left -= p.v;
+        for (let w = 0; w < p.w; w++) set(p.x + w, p.y, shade());
+        set(p.x, p.y + 1, 5);
+        if (Math.random() < 0.04) p.w = Math.min(3, p.w + 1);
+        if (p.left <= 0 || p.y >= ch) drips.splice(i, 1);
+        dirty = true;
+      }
+      for (let i = drops.length - 1; i >= 0; i--) {
+        const p = drops[i];
+        p.x += p.vx; p.y += p.vy; p.vy += 0.09; p.life--;
+        set(p.x, p.y, Math.random() < 0.15 ? 4 : shade());
+        if (p.life <= 0) {
+          set(p.x + 1, p.y, shade()); set(p.x, p.y + 1, shade());
+          if (Math.random() < 0.4) drips.push({ x: Math.round(p.x), y: p.y, v: 0.2 + Math.random() * 0.3, w: 1, left: (5 + Math.random() * 20) * api.dripLen });
+          drops.splice(i, 1);
+        }
+        dirty = true;
+      }
+      if (sagCols) for (let x = 0; x < cw; x++) {
+        const sc = sagCols[x];
+        if (now < sc.next) continue;
+        sc.next = now + sc.every;
+        // move every run of blood in this column down one cell (from the bottom up), leaving a faint streak now and then
+        for (let y = ch - 1; y >= 0; y--) {
+          const g0 = grid[y * cw + x];
+          if (!g0) continue;
+          // (now and then a cell takes the shade above it, so the blood streaks downwards as it slides)
+          if (y + 1 < ch) set(x, y + 1, y > 0 && grid[(y - 1) * cw + x] && Math.random() < 0.4 ? grid[(y - 1) * cw + x] : g0);
+          const above = y > 0 ? grid[(y - 1) * cw + x] : 0;
+          if (!above) set(x, y, Math.random() < 0.1 ? 5 : 0);
+        }
+        dirty = true;
+      }
+      if (dirty) { ctx.putImageData(img, 0, 0); dirty = false; }
+    },
+    busy: () => drips.length || drops.length || gushes.some(g => performance.now() < g.until),
+    stop() { live = false; },
+    run(maxMs = 9000) {
+      const t0 = performance.now();
+      const loop = now => {
+        if (!live || !cv.isConnected || now - t0 > maxMs) return;
+        api.step(now);
+        requestAnimationFrame(loop);
+      };
+      requestAnimationFrame(loop);
+    },
+    // a pool spreading out from (px, py) (CSS px), leaning towards (tx, ty); grow it with .to(level 0..1, ms)
+    poolPrep(px, py, r, tx, ty) {
+      const cx = (px - B.x) / cell, cy = (py - B.y) / cell, la = Math.atan2(ty - py, tx - px);
+      const order = [];
+      for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+        const dx = x - cx, dy = y - cy, a = Math.atan2(dy, dx), dd = Math.hypot(dx, dy);
+        const lean = 1 + 0.9 * Math.max(0, Math.cos(a - la)) ** 3, wob = 1 + 0.2 * Math.sin(a * 5 + cx) + 0.12 * Math.sin(a * 11);
+        const v = dd / (r * lean * wob) + Math.random() * 0.1;
+        if (v < 1) order.push([v, x, y]);
+      }
+      order.sort((a, b) => a[0] - b[0]);
+      // a pool reads as one flat cartoon puddle: dark middle, one red, a bright rim and a few glints
+      const pc = (v, x, y) => v < 0.35 * target ? 3 : v > 0.9 * target ? (y < cy ? 4 : 2) : (x + y * 3) % 23 === 0 ? 4 : 1;
+      let k = 0, lim = 0, from = 0, target = 0, tS = 0, dur = 1, running = false;
+      const loop = now => {
+        if (!live || !cv.isConnected) { running = false; return; }
+        const t = Math.max(0, Math.min(1, (now - tS) / dur));
+        lim = from + (target - from) * (1 - Math.pow(1 - t, 2));
+        while (k < order.length && order[k][0] <= lim) { const [v, x, y] = order[k++]; set(x, y, pc(v, x, y)); dirty = true; }
+        // the rim moves out as it grows: recolour what is now well inside it
+        if (t >= 1) for (let j = 0; j < k; j++) { const [v, x, y] = order[j]; set(x, y, pc(v, x, y)); }
+        if (dirty || t >= 1) { ctx.putImageData(img, 0, 0); dirty = false; }
+        if (t < 1) requestAnimationFrame(loop); else running = false;
+      };
+      return {
+        to(level, ms) {
+          from = lim; target = Math.max(lim, Math.min(1, level)); tS = performance.now(); dur = Math.max(1, ms);
+          if (!running) { running = true; requestAnimationFrame(loop); }
+        },
+      };
+    },
+    pool(px, py, r, tx, ty, ms, delay = 0) {
+      const pl = api.poolPrep(px, py, r, tx, ty);
+      setTimeout(() => pl.to(1, ms), delay);
+      return pl;
+    },
+    // a short pixel gash at (px, py) along angle a: a dark slit with a bright rim
+    slash(px, py, a, len) {
+      const cx = (px - B.x) / cell, cy = (py - B.y) / cell, c = Math.cos(a), sn = Math.sin(a), n = Math.max(2, Math.round(len / cell));
+      for (let i = -n; i <= n; i++) {
+        const x = cx + c * i, y = cy + sn * i;
+        set(x, y, 5); if (Math.abs(i) < n - 1) { set(x - sn, y + c, 5); set(x + sn, y - c, 4); }
+      }
+      dirty = true;
+    },
+    // the blood slowly slides down the glass: each column creeps down at its own pace, so the top edge drips down unevenly
+    sag(ms0 = 130, ms1 = 520) {
+      const ph = Math.random() * 9;
+      sagCols = Array.from({ length: cw }, (_, x) => {
+        const w = 0.5 + 0.5 * Math.sin(x * 0.55 + ph) * Math.sin(x * 0.21 + ph * 2);
+        return { every: ms1 - (ms1 - ms0) * w * (0.7 + Math.random() * 0.3), next: performance.now() + Math.random() * 300 };
+      });
+    },
+    // wipe: clear the pixels in a sweep from the top (k = 0..1)
+    sweep(k) {
+      const line = k * (ch + 12);
+      for (let y = 0; y < ch; y++) {
+        if (y > line) break;
+        for (let x = 0; x < cw; x++) if (y < line - 6 * ((x * 7919 + y * 104729) % 10) / 10) { const i = y * cw + x; if (grid[i]) set(x, y, 0); }
+      }
+      ctx.putImageData(img, 0, 0);
+    },
+  };
+  return api;
+}
+
+// ---------- knife ----------
+// a knife held at a grip point: pose(px, py, a, s) puts the grip at (px, py) pointing at angle a
+function rvKnife(layer, size, fist, sleeve) {
+  const k = size / 240, piv = { x: 40, y: 32 }, tip = { x: 238, y: 24 };
+  const el = rvMk(layer, 'rv-knife', knifeSvg(size, fist, sleeve));
+  el.style.left = (-piv.x * k).toFixed(1) + 'px'; el.style.top = (-piv.y * k).toFixed(1) + 'px';
+  el.style.transformOrigin = `${(piv.x * k).toFixed(1)}px ${(piv.y * k).toFixed(1)}px`;
+  // the side the spine is on is decided once, so the blade never flips edge-on mid-move
+  let fixed = null;
+  const flipOf = a => (fixed != null ? fixed : (fixed = Math.cos(a) < 0 ? -1 : 1));
+  return {
+    el, k,
+    pose: (x, y, a, s = 1) => `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${a.toFixed(4)}rad) scaleY(${flipOf(a)}) scale(${s})`,
+    // where the grip must be for the tip to land on p, pointing at angle a (scale s)
+    gripFor(p, a, s = 1) {
+      const lx = (tip.x - piv.x) * k * s, ly = (tip.y - piv.y) * k * s * flipOf(a), c = Math.cos(a), sn = Math.sin(a);
+      return { x: p.x - (lx * c - ly * sn), y: p.y - (lx * sn + ly * c) };
+    },
+    tipAt(x, y, a, s = 1) {
+      const lx = (tip.x - piv.x) * k * s, ly = (tip.y - piv.y) * k * s * flipOf(a), c = Math.cos(a), sn = Math.sin(a);
+      return { x: x + lx * c - ly * sn, y: y + lx * sn + ly * c };
+    },
+    bloody(n) { const b = el.querySelector('.rv-kblood'); if (b) b.setAttribute('opacity', Math.min(1, n * 0.28).toFixed(2)); },
+  };
+}
+const RV_STAB_WORDS = ['STAB!', 'SHANK!', 'STAB!', 'SLASH!', 'STAB!'];
+const RV_STAB_AT = [620, 1040, 1460, 1880, 2300];       // ms from the start: when each stab lands
+// the best spot for a comic word near p: on screen, and with its burst clear of the rects in `avoid`
+// (only over the table: the bottom of the screen is your own cards and the thrower's hand)
+function rvWordClear(p, text, fs, avoid) {
+  const W = innerWidth, H = innerHeight, w = text.length * fs * 0.62, bw = w * 1.45, bh = fs * 2;
+  let best = null;
+  for (let gy = 0; gy <= 12; gy++) for (let gx = 0; gx <= 10; gx++) {
+    const x = rvClamp(W * gx / 10, w / 2 + 14, W - w / 2 - 14), y = rvClamp(fs + 80 + (H * 0.56 - fs - 80) * gy / 12, fs + 80, H - fs - 70);
+    const r = { x0: x - bw / 2, y0: y - bh / 2, x1: x + bw / 2, y1: y + bh / 2 };
+    let hit = 0;
+    for (const o of avoid) hit += Math.max(0, Math.min(r.x1, o.x1) - Math.max(r.x0, o.x0)) * Math.max(0, Math.min(r.y1, o.y1) - Math.max(r.y0, o.y0)) * (o.k || 1);
+    const score = hit * 4 + Math.hypot(x - p.x, y - p.y) * 0.6;
+    if (!best || score < best.score) best = { x, y, score };
+  }
+  return best;
+}
+// rects along a line a -> b, r either side (for rvWordClear)
+const rvLineRects = (a, b, r, n = 8) => Array.from({ length: n + 1 }, (_, i) => { const x = a.x + (b.x - a.x) * i / n, y = a.y + (b.y - a.y) * i / n; return { x0: x - r, y0: y - r, x1: x + r, y1: y + r }; });
+async function playKnife(ev) {
+  const t0 = performance.now();
+  const { from, to, toPlate, victim, thrower } = rvPoints(ev);
+  const W = innerWidth, H = innerHeight, rnd = rng((ev.seq || 5) * 53);
+  const layer = rvLayer('rv-stage'), top = rvLayer('rv-top');
+  const seat = rvSeatBox(toPlate, to);
+  rvGlow(layer, 'rgba(200,0,20,.95)', 0.6, 900);
+  let knife, cover = null, cv = null, px = null;
+  const sc = rvInward(seat, 150);
+  // where the five stabs land on the victim's seat
+  const hits = [0, 1, 2, 3, 4].map(() => ({ x: rvClamp(sc.x + seat.w * (rnd() - 0.5) * 0.6, 30, W - 30), y: rvClamp(sc.y + seat.h * (rnd() - 0.5) * 0.6, 80, H - 30) }));
+  let vstab = null, seatPx = null, pool = null, poolHost = null, wordAt = null;
+  if (victim) {
+    // the knife comes at you from the thrower's side, and stabs the glass again and again
+    // (it sits over the glass, so the blood never hides it)
+    knife = rvKnife(top, Math.min(W * 0.95, 380), true, true);
+    knife.el.style.opacity = '0';
+    // the big stab holes are built now, so nothing heavy is parsed on the frame a stab lands
+    // (each lands on a fresh spot on the glass, spread around the screen, from a hand reaching in from a bottom corner)
+    const hs = Math.round(Math.min(W, H) * 0.62), cols = [0.28, 0.7, 0.4, 0.75, 0.3], rows = [0.3, 0.22, 0.55, 0.62, 0.78];
+    vstab = [0, 1, 2, 3, 4].map(i => {
+      const hit = { x: W * (cols[i] + (rnd() - 0.5) * 0.12), y: H * (rows[i] + (rnd() - 0.5) * 0.08) }, src = { x: W * (i % 2 ? 0.15 : 0.85), y: H * 1.2 };
+      const a = Math.atan2(hit.y - src.y, hit.x - src.x) + (rnd() - 0.5) * 0.3;
+      const t = document.createElement('template');
+      t.innerHTML = `<div class="rv-hole">${stabHoleSvg(hs, (ev.seq || 5) * 10 + i, a)}</div>`;
+      return { hit, src, a, hole: t.content.firstElementChild };
+    });
+  } else {
+    if (thrower) {
+      // first person: your knife rises from the bottom, pointing at their seat
+      knife = rvKnife(layer, Math.min(W * 0.95, 380), true, true);
+    } else {
+      // an arm reaches across the table from the thrower's seat
+      const k = 200 / 240, a0 = Math.atan2(sc.y - from.y, sc.x - from.x);
+      const reach = Math.hypot(sc.x - from.x, sc.y - from.y) - 150 * k - 20;
+      knife = rvKnife(layer, 200, true, Math.round(rvClamp(reach / k, 70, 700)));
+      void a0;
+    }
+    // red pixels splash over the seat with every stab, and a pool of blood leaks out from under it
+    seatPx = rvPixelBlood(layer, 5, { x: seat.x - 110, y: seat.y - 90, w: 220, h: 230 });
+    seatPx.dripLen = 0.3;   // short drips: the seat stays recognisable under the splatter
+    seatPx.run(4000);
+    const wrap = $('felt-wrap'), felt = qs('.felt');
+    if (wrap && felt) {
+      const fw = wrap.getBoundingClientRect();
+      poolHost = document.createElement('div');
+      poolHost.className = 'rv-pool';
+      felt.after(poolHost);
+      // (the canvas is big enough that the pool never reaches its edges, so it never shows a straight side)
+      const R = 84, cx = seat.x - fw.left, cy = seat.y - fw.top + seat.h * 0.2, box = { x: cx - R * 2.7, y: cy - R * 2.7, w: R * 5.4, h: R * 5.4 };
+      const pp = rvPixelBlood(poolHost, 6, box);
+      pool = pp.poolPrep(cx, cy, R / 6, W / 2 - fw.left, H * 0.45 - fw.top);
+    }
+  }
+  const home = thrower ? { x: W * 0.8, y: H - 24 } : null;
+  const aimT = thrower ? Math.atan2(sc.y - home.y, sc.x - home.x) : 0;
+  // observers: the knife comes from the thrower's seat
+  const app = Math.atan2(sc.y - from.y, sc.x - from.x);
+  if (!victim) {
+    // the comic words go where they cover neither the seat nor the knife
+    const sr = { x0: seat.x - seat.w / 2 - 10, y0: seat.y - seat.h / 2 - 10, x1: seat.x + seat.w / 2 + 10, y1: seat.y + seat.h / 2 + 10 };
+    const line = thrower ? rvLineRects(home, sc, 46) : rvLineRects(from, sc, 34);
+    const others = [...document.querySelectorAll('.seat')].filter(e => e !== seat.el).map(e => { const r = e.getBoundingClientRect(); return { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom, k: 2 }; });
+    const capEl = qs('.rv-caption'), cap = capEl ? capEl.getBoundingClientRect() : { left: 0, top: 0, right: 0, bottom: 0 };
+    wordAt = rvWordClear(sc, 'SHANK!', 40, [{ ...sr, k: 3 }, ...line, ...others, { x0: cap.left, y0: cap.top, x1: cap.right, y1: cap.bottom, k: 2 }]);
+  }
+  if (thrower) {
+    await rvGo(knife.el, [{ transform: knife.pose(home.x + 60, home.y + H * 0.4, aimT + 0.8), opacity: 1 }, { transform: knife.pose(home.x, home.y - 12, aimT - 0.05), opacity: 1, offset: 0.7 }, { transform: knife.pose(home.x, home.y, aimT), opacity: 1 }],
+      { duration: 520, easing: 'cubic-bezier(.2,1,.3,1)', fill: 'forwards' });
+  } else if (!victim) {
+    const a = app, g = knife.gripFor(hits[0], a);
+    const back = { x: g.x - Math.cos(a) * 50, y: g.y - Math.sin(a) * 50 }, st = { x: from.x - Math.cos(a) * 30, y: from.y - Math.sin(a) * 30 };
+    await rvGo(knife.el, [{ transform: knife.pose(st.x, st.y, a, 0.8), opacity: 0 }, { transform: knife.pose((st.x + back.x) / 2, (st.y + back.y) / 2, a, 0.95), opacity: 1, offset: 0.3 }, { transform: knife.pose(back.x, back.y, a, 1.05), opacity: 1, offset: 0.85 }, { transform: knife.pose(back.x, back.y, a, 1), opacity: 1 }],
+      { duration: 520, easing: 'cubic-bezier(.3,.8,.3,1)', fill: 'forwards' });
+  }
+  let prev = null;
+  for (let i = 0; i < 5; i++) {
+    const hitAt = RV_STAB_AT[i];
+    let hit;
+    if (victim) {
+      // a hand reaching in from the bottom corner, lunging at the glass
+      const { src, a } = vstab[i], s = 1;
+      hit = vstab[i].hit;
+      const g = knife.gripFor(hit, a, s), back = { x: g.x - Math.cos(a) * 170, y: g.y - Math.sin(a) * 170 };
+      const startT = prev ? prev : knife.pose(src.x, src.y + 200, a, 0.9);
+      await rvUntil(t0, hitAt - 260);
+      knife.el.style.opacity = '1';
+      knife.el.animate([{ transform: startT }, { transform: knife.pose(back.x, back.y, a, 0.92), offset: 0.55 }, { transform: knife.pose(g.x, g.y, a, s), offset: 0.85, easing: 'ease-out' }, { transform: knife.pose(g.x, g.y, a, s) }],
+        { duration: 300, easing: 'ease-in', fill: 'forwards' });
+      prev = knife.pose(back.x, back.y, a, 0.92);
+      await rvUntil(t0, hitAt);
+      if (!cover) {
+        cover = victimCover('knife', c => { px = rvPixelBlood(c, 8); c._px = px; px.run(9000); }, REVENGE_MS - (performance.now() - t0) - 600, t0);
+        cv = cover.querySelector('.rv-cv');
+      }
+      const hole = rvAt(cv.appendChild(vstab[i].hole), hit.x, hit.y);
+      hole.animate([{ transform: 'translate(-50%,-50%) scale(.3, .3)' }, { transform: 'translate(-50%,-50%) scale(1.15)', offset: 0.5 }, { transform: 'translate(-50%,-50%) scale(1)' }], { duration: 160, easing: 'ease-out' });
+      px.splash(hit.x, hit.y, 7 + rnd() * 3, 6, 28);
+      px.gush(hit.x, hit.y, 900);
+      flash('#ff2030', 0.55, 150);
+      rvGlow(top, 'rgba(255,0,0,.95)', 0.7, 380);
+      shakeScreen(34, 380);
+      shakeScreen(16, 300, cv);
+      rvBits(top, hit.x, hit.y, 10, { cls: 'rv-bpx', dist: [50, 190], size: [7, 15], grow: 1.6, grav: 140, dur: 520, spin: 0 });
+      if (i % 2 === 0) rvWord(top, RV_STAB_WORDS[i], W / 2 + (hit.x < W / 2 ? 60 : -60), hit.y < H / 2 ? hit.y + 110 : hit.y - 110, 'knife', { size: i === 4 ? 56 : 46, life: 520 });
+      knife.bloody(i + 1);
+      // pull the knife back out
+      setTimeout(() => knife.el.animate([{ transform: knife.pose(g.x, g.y, a, s) }, { transform: prev }], { duration: 150, easing: 'ease-in', fill: 'forwards' }), 60);
+      // once the stabbing stops, the blood starts to slide slowly down the glass
+      if (i === 4) setTimeout(() => px && px.sag(), 500);
+    } else {
+      hit = hits[i];
+      let a;
+      if (thrower) {
+        // lunge right across the table: the blade's tip goes into their seat, the knife shrinking with the distance
+        a = Math.atan2(hit.y - home.y, hit.x - home.x);
+        const s = 0.5, g = knife.gripFor(hit, a, s), rest = knife.pose(home.x, home.y, aimT);
+        const cock = knife.pose(home.x - Math.cos(a) * 24, home.y - Math.sin(a) * 24 + 10, a, 1.04);
+        // (130 ms to get there, a 120 ms hold buried in the seat with a little twist, then back)
+        await rvUntil(t0, hitAt - 130);
+        const deep = knife.pose(g.x + Math.cos(a) * 6, g.y + Math.sin(a) * 6, a + 0.08, s * 0.98);
+        knife.el.animate([{ transform: rest }, { transform: cock, offset: 0.08 }, { transform: knife.pose(g.x, g.y, a, s), offset: 0.325, easing: 'ease-out' },
+          { transform: deep, offset: 0.45 }, { transform: knife.pose(g.x, g.y, a - 0.05, s), offset: 0.625, easing: 'ease-in' }, { transform: rest }], { duration: 400, easing: 'ease-in' });
+        // a streak of speed lines behind the blade
+        rvLines(layer, hit.x, hit.y, 'rgba(255,255,255,.5)', { n: 16, r0: 70, dur: 280, delay: 40, peak: 0.45 });
+        await rvUntil(t0, hitAt);
+      } else {
+        a = app + (rnd() - 0.5) * 0.3;
+        const g = knife.gripFor(hit, a), back = { x: g.x - Math.cos(a) * 50, y: g.y - Math.sin(a) * 50 };
+        await rvUntil(t0, hitAt - 150);
+        knife.el.animate([{ transform: prev || knife.pose(back.x, back.y, a, 1) }, { transform: knife.pose(back.x - Math.cos(a) * 14, back.y - Math.sin(a) * 14, a, 1.05), offset: 0.4 }, { transform: knife.pose(g.x, g.y, a, 1), offset: 0.75, easing: 'ease-out' }, { transform: knife.pose(g.x, g.y, a, 1) }],
+          { duration: 190, easing: 'ease-in', fill: 'forwards' });
+        prev = knife.pose(back.x, back.y, a, 1.05);
+        await rvUntil(t0, hitAt);
+        setTimeout(() => knife.el.animate([{ transform: knife.pose(g.x, g.y, a, 1) }, { transform: prev }], { duration: 160, easing: 'ease-in', fill: 'forwards' }), 70);
+      }
+      // red pixel blood bursts out of the seat, and the pool under it grows
+      seatPx.splash(hit.x, hit.y, 3 + rnd() * 1.2 + i * 0.3, 1, 7);
+      seatPx.slash(hit.x, hit.y, a + Math.PI / 2 * 0.15, 12);
+      if (pool) pool.to([0.22, 0.36, 0.5, 0.62, 0.72][i], 380);
+      flash('#fff0f0', thrower ? 0.28 : 0.2, 110);
+      rvGlow(top, 'rgba(255,0,20,.9)', thrower ? 0.55 : 0.4, 320);
+      rvBits(layer, hit.x, hit.y, 10, { cls: 'rv-bpx', dist: [30, 110], size: [5, 10], grav: 150, dur: 520, spin: 0 });
+      rvJolt(seat.el, 10, 200);
+      shakeScreen(thrower ? 12 : 9, 240);
+      rvWord(top, RV_STAB_WORDS[i], wordAt.x + (i % 2 ? 10 : -10), wordAt.y + (i % 2 ? 8 : -8), 'knife', { size: 36 + (i === 4 ? 8 : 0), life: 460, rot: i % 2 ? 10 : -10 });
+      knife.bloody(i + 1);
+    }
+  }
+  // aftermath
+  if (victim) {
+    await rvUntil(t0, 2520);
+    await rvGo(knife.el, [{ transform: prev, opacity: 1 }, { transform: prev.replace(/scale\(([\d.]+)\)$/, 'scale(0.6)'), opacity: 0 }], { duration: 360, easing: 'ease-in', fill: 'forwards' });
+    knife.el.remove();
+  } else {
+    // the pool keeps leaking out across the felt until the end
+    if (pool) pool.to(1, 1100);
+    const fadeAt = Math.max(0, REVENGE_MS - (performance.now() - t0) - 440);
+    if (poolHost) poolHost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, delay: fadeAt, fill: 'forwards' });
+    seatPx.cv.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, delay: fadeAt, fill: 'forwards' });
+    await rvUntil(t0, 2650);
+    if (thrower) rvGo(knife.el, [{ transform: knife.pose(home.x, home.y, aimT) }, { transform: knife.pose(home.x + 40, home.y + H * 0.45, aimT + 0.6) }], { duration: 500, easing: 'ease-in', fill: 'forwards' });
+    else rvGo(knife.el, [{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' });
+    await rvUntil(t0, REVENGE_MS - 60);
+    if (poolHost) poolHost.remove();
+  }
+  await rvUntil(t0, REVENGE_MS - 60);
+  layer.remove(); top.remove();
+}
+
+// ---------- bin ----------
+// rotten fruit
+function rvFruitSvg(kind, s) {
+  const v = 'viewBox="-20 -20 40 40"', w = `width="${s}" height="${s}"`;
+  if (kind === 'apple') return `<svg ${v} ${w}><path d="M0,-12 C10,-18 20,-6 15,6 C12,15 4,18 0,15 C-4,18 -12,15 -15,6 C-20,-6 -10,-18 0,-12Z" fill="#8a5a1e" stroke="#3a2008" stroke-width="2"/><circle cx="-6" cy="2" r="4" fill="#5a3410"/><circle cx="6" cy="7" r="3" fill="#4a2a0a"/><circle cx="5" cy="-4" r="2.5" fill="#6a4214"/><path d="M0,-12 Q2,-18 5,-19" stroke="#3a2008" stroke-width="2.5" fill="none"/><ellipse cx="-7" cy="-7" rx="4" ry="2" fill="#fff" opacity=".35" transform="rotate(-30 -7 -7)"/></svg>`;
+  if (kind === 'banana') return `<svg ${v} ${w}><path d="M-17,-6 Q-2,16 17,-8 Q14,-2 12,0 Q-2,10 -14,-4Z" fill="#2a2016" stroke="#0e0a06" stroke-width="2"/><path d="M-13,-4 Q-1,8 12,-2" stroke="#6b5520" stroke-width="2" fill="none"/><circle cx="-5" cy="3" r="1.8" fill="#6b5520"/><circle cx="5" cy="2" r="1.5" fill="#6b5520"/><path d="M17,-8 L19,-12" stroke="#0e0a06" stroke-width="3"/></svg>`;
+  if (kind === 'tomato') return `<svg ${v} ${w}><circle r="15" fill="#b3322a" stroke="#4a0e0a" stroke-width="2"/><circle cx="-5" cy="4" r="4.5" fill="#9fd37a" opacity=".85"/><circle cx="-2" cy="7" r="2.5" fill="#e8f5d8"/><circle cx="6" cy="-3" r="3.5" fill="#9fd37a" opacity=".8"/><circle cx="7" cy="-1" r="1.6" fill="#e8f5d8"/><path d="M-6,-14 L0,-10 L6,-14 L2,-9 L0,-15 L-2,-9Z" fill="#3a6a1a"/><ellipse cx="-6" cy="-6" rx="4" ry="2" fill="#fff" opacity=".4" transform="rotate(-30 -6 -6)"/></svg>`;
+  return `<svg ${v} ${w}><path d="M0,-15 C6,-15 6,-6 10,0 C16,8 10,16 0,16 C-10,16 -16,8 -10,0 C-6,-6 -6,-15 0,-15Z" fill="#7a7a22" stroke="#2e2e08" stroke-width="2"/><circle cx="3" cy="6" r="5" fill="#4a3a10"/><circle cx="-4" cy="-2" r="2.5" fill="#4a3a10"/><path d="M0,-15 L1,-20" stroke="#2e2e08" stroke-width="2.5"/></svg>`;
+}
+const RV_FRUITS = ['apple', 'banana', 'tomato', 'pear'];
+// a dented galvanised dustbin (viewBox 200 x 230; opening at the top y≈70), optionally full of rotten fruit and held in two hands
+function binSvg(w, fruit = true, hands = false) {
+  const f = fruit ? `<g class="rv-binfruit">
+      <g transform="translate(58 56) rotate(-20) scale(1.6)">${rvFruitSvg('banana', 40).replace(/<svg[^>]*>|<\/svg>/g, '')}</g>
+      <g transform="translate(140 52) scale(1.5)">${rvFruitSvg('tomato', 40).replace(/<svg[^>]*>|<\/svg>/g, '')}</g>
+      <g transform="translate(100 44) scale(1.7)">${rvFruitSvg('apple', 40).replace(/<svg[^>]*>|<\/svg>/g, '')}</g>
+      <g transform="translate(76 66) rotate(15) scale(1.3)">${rvFruitSvg('pear', 40).replace(/<svg[^>]*>|<\/svg>/g, '')}</g>
+      <g transform="translate(122 68) rotate(-10) scale(1.3)">${rvFruitSvg('apple', 40).replace(/<svg[^>]*>|<\/svg>/g, '')}</g>
+      ${RV_STINK(100, 22, 0.8)}
+      <g class="rv-flies"><circle cx="50" cy="20" r="4" fill="#111"/><circle cx="160" cy="16" r="4" fill="#111"/><circle cx="120" cy="0" r="3.5" fill="#111"/></g></g>` : '';
+  return `<svg viewBox="0 0 200 230" width="${w}" height="${(w * 1.15).toFixed(0)}" aria-hidden="true" style="overflow:visible">
+    <defs>
+      <linearGradient id="bnG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5d6871"/><stop offset=".3" stop-color="#e3e9ee"/><stop offset=".55" stop-color="#a7b2bb"/><stop offset=".8" stop-color="#7c8892"/><stop offset="1" stop-color="#3f4850"/></linearGradient>
+      <linearGradient id="bnK" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd3ab"/><stop offset="1" stop-color="#d98d5c"/></linearGradient>
+    </defs>
+    ${f}
+    <path d="M24 74 L176 74 L164 214 Q162 224 150 224 L50 224 Q38 224 36 214 Z" fill="url(#bnG)" stroke="#262c33" stroke-width="3.5"/>
+    <path d="M40 74 L48 222 M64 74 L68 223 M88 74 L90 224 M112 74 L110 224 M136 74 L132 223 M160 74 L152 222" stroke="#4a545d" stroke-width="2" opacity=".35"/>
+    <path d="M28 112 L172 112 M32 156 L168 156 M35 196 L165 196" stroke="#3a434b" stroke-width="6" opacity=".55"/>
+    <path d="M28 108 L172 108 M32 152 L168 152 M35 192 L165 192" stroke="#fff" stroke-width="2.5" opacity=".6"/>
+    <ellipse cx="72" cy="140" rx="16" ry="11" fill="#3a434b" opacity=".45"/><path d="M58 134 Q70 126 86 134" stroke="#fff" stroke-width="2.5" fill="none" opacity=".7"/>
+    <ellipse cx="138" cy="180" rx="12" ry="9" fill="#3a434b" opacity=".45"/><path d="M128 175 Q138 169 149 175" stroke="#fff" stroke-width="2" fill="none" opacity=".6"/>
+    <path d="M60 78 q-3 24 2 40 q4 4 4 -6 q0 -20 -2 -34z M150 78 q4 18 0 30 q-4 2 -4 -6 q0 -14 0 -24z" fill="#6b4a1a" opacity=".7"/>
+    <rect x="16" y="64" width="168" height="16" rx="7" fill="url(#bnG)" stroke="#262c33" stroke-width="3.5"/>
+    <path d="M12 96 Q2 96 4 110 Q6 122 18 120" stroke="#2f363d" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <path d="M188 96 Q198 96 196 110 Q194 122 182 120" stroke="#2f363d" stroke-width="6" fill="none" stroke-linecap="round"/>
+    ${hands ? `<path d="M-8 120 Q-14 100 4 96 Q20 94 24 112 Q26 132 8 136 Q-8 136 -8 120Z" fill="url(#bnK)" stroke="#6e3a17" stroke-width="3"/>
+      <path d="M208 120 Q214 100 196 96 Q180 94 176 112 Q174 132 192 136 Q208 136 208 120Z" fill="url(#bnK)" stroke="#6e3a17" stroke-width="3"/>
+      <path d="M-30 300 L-10 126 L18 132 L20 300Z M230 300 L210 126 L182 132 L180 300Z" fill="#e8352c" stroke="#5a1410" stroke-width="3"/>` : ''}
+  </svg>`;
+}
+// the bin seen mouth-first, flying at you
+function binMouthSvg(w) {
+  let ribs = '';
+  for (let i = 1; i <= 4; i++) ribs += `<circle r="${(92 - i * 15).toFixed(0)}" fill="none" stroke="#5a646d" stroke-width="3" opacity="${(0.6 - i * 0.1).toFixed(2)}"/>`;
+  return `<svg viewBox="-110 -110 220 220" width="${w}" height="${w}" aria-hidden="true" style="overflow:visible">
+    <defs><radialGradient id="bmI"><stop offset="0" stop-color="#05070a"/><stop offset=".7" stop-color="#1b2027"/><stop offset="1" stop-color="#39424b"/></radialGradient>
+      <linearGradient id="bmR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eef2f5"/><stop offset=".5" stop-color="#8f9aa4"/><stop offset="1" stop-color="#3f4850"/></linearGradient></defs>
+    <circle r="104" fill="url(#bmR)" stroke="#262c33" stroke-width="4"/>
+    <circle r="92" fill="url(#bmI)"/>${ribs}
+    <g transform="translate(-30 20) scale(1.6)">${rvFruitSvg('apple', 40).replace(/<svg[^>]*>|<\/svg>/g, '')}</g>
+    <g transform="translate(34 -10) rotate(30) scale(1.8)">${rvFruitSvg('banana', 40).replace(/<svg[^>]*>|<\/svg>/g, '')}</g>
+    <g transform="translate(10 44) scale(1.4)">${rvFruitSvg('tomato', 40).replace(/<svg[^>]*>|<\/svg>/g, '')}</g>
+  </svg>`;
+}
+function binIconSvg(w) {
+  return `<svg viewBox="-10 -30 220 270" width="${w}" height="${(w * 1.2).toFixed(0)}" aria-hidden="true" style="overflow:visible">${binSvg(200).replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '')}</svg>`;
+}
+// a lobed blob path round (0, 0): radius r, squashed to ry/r, with n lobes (for splats and puddles)
+function rvBlobPath(rnd, r, sq = 1, n = 11, spike = 0.35) {
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + (rnd() - 0.5) * 0.3, rr = r * (1 - spike / 2 + rnd() * spike);
+    pts.push([Math.cos(a) * rr, Math.sin(a) * rr * sq]);
+  }
+  const m = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], f = v => v.toFixed(1);
+  let d = `M${m(pts[n - 1], pts[0]).map(f).join(',')}`;
+  for (let i = 0; i < n; i++) { const c = pts[i], e = m(c, pts[(i + 1) % n]); d += `Q${f(c[0])},${f(c[1])} ${f(e[0])},${f(e[1])}`; }
+  return d + 'Z';
+}
+// rotten-fruit juice colours: [juice, dark, light]
+const RV_JUICE = { apple: ['#9a6a24', '#5a3a10', '#d0a050'], banana: ['#c8a83a', '#6a5418', '#f0dc80'], tomato: ['#d8402a', '#7a140c', '#ff8a6a'], pear: ['#9cba2e', '#566a10', '#d8ec70'] };
+// a splat of rotten juice on the felt, seen at an angle (w wide)
+function rvJuiceSvg(kind, w, seed) {
+  const rnd = rng(seed), [c, dk, lt] = RV_JUICE[kind] || RV_JUICE.apple;
+  let drops = '';
+  for (let i = 0; i < 6; i++) { const a = rnd() * Math.PI * 2, d = 56 + rnd() * 30, r = 4 + rnd() * 7; drops += `<ellipse cx="${(Math.cos(a) * d).toFixed(0)}" cy="${(Math.sin(a) * d * 0.5).toFixed(0)}" rx="${r.toFixed(1)}" ry="${(r * 0.6).toFixed(1)}"/>`; }
+  return `<svg viewBox="-100 -60 200 120" width="${w}" height="${(w * 0.6).toFixed(0)}" aria-hidden="true" style="overflow:visible">
+    <g fill="${c}" stroke="${dk}" stroke-width="3">${drops}<path d="${rvBlobPath(rnd, 50, 0.5, 12, 0.55)}"/></g>
+    <path d="${rvBlobPath(rnd, 26, 0.45, 8, 0.4)}" fill="${lt}" opacity=".55" transform="translate(-10 -6)"/>
+    <ellipse cx="-20" cy="-12" rx="9" ry="4" fill="#fff" opacity=".55"/></svg>`;
+}
+// a big squashed rotten fruit stuck to the inside of the bin, juice running down from it (w wide)
+function rvSquashSvg(kind, w, seed) {
+  const rnd = rng(seed), [c, dk, lt] = RV_JUICE[kind] || RV_JUICE.apple;
+  // two or three runs of juice of different lengths, each thin at the top and swelling into a drop
+  let drips = '';
+  const nd = 2 + Math.floor(rnd() * 2);
+  for (let i = 0; i < nd; i++) {
+    const x = -54 + (i + 0.2 + rnd() * 0.6) * (108 / nd), dw = 4 + rnd() * 4, len = 50 + rnd() * 100 + (i === 1 ? 50 : 0), f = v => v.toFixed(1);
+    drips += `<path class="rv-jdrip" style="animation-duration:${(3 + rnd() * 4).toFixed(1)}s; animation-delay:${(0.2 + rnd() * 0.8).toFixed(2)}s" d="M${f(x - dw)},10 C${f(x - dw * 0.45)},${f(len * 0.45)} ${f(x - dw * 0.7)},${f(len * 0.8)} ${f(x - dw * 1.4)},${f(len)} A${f(dw * 1.4)},${f(dw * 1.5)} 0 1 0 ${f(x + dw * 1.4)},${f(len)} C${f(x + dw * 0.7)},${f(len * 0.8)} ${f(x + dw * 0.45)},${f(len * 0.45)} ${f(x + dw)},10Z" fill="${c}" stroke="${dk}" stroke-width="2.5"/>`;
+  }
+  // a ring of flicked juice round the splat
+  let flecks = '';
+  for (let i = 0; i < 7; i++) { const a = rnd() * Math.PI * 2, d = 86 + rnd() * 24, r = 3 + rnd() * 6; flecks += `<circle cx="${(Math.cos(a) * d).toFixed(0)}" cy="${(Math.sin(a) * d * 0.6).toFixed(0)}" r="${r.toFixed(1)}"/>`; }
+  let bits = '';
+  if (kind === 'tomato') for (let i = 0; i < 9; i++) bits += `<ellipse cx="${((rnd() - 0.5) * 80).toFixed(0)}" cy="${((rnd() - 0.5) * 36).toFixed(0)}" rx="4.5" ry="2.6" fill="#fff4b0" stroke="#a88a20" stroke-width="1" transform="rotate(${(rnd() * 180).toFixed(0)})"/>`;
+  else if (kind === 'banana') bits = `<path d="M-60,-6 Q-20,-30 10,-12 Q40,-30 70,-4 Q40,6 10,2 Q-20,10 -60,-6Z" fill="#3a2c14" stroke="#120c04" stroke-width="3"/><path d="M-20,0 Q-40,30 -30,52 Q-14,30 -6,6Z M24,0 Q40,28 30,48 Q16,28 12,4Z" fill="#4a3816" stroke="#120c04" stroke-width="3"/>`;
+  else for (let i = 0; i < 6; i++) bits += `<circle cx="${((rnd() - 0.5) * 80).toFixed(0)}" cy="${((rnd() - 0.5) * 34).toFixed(0)}" r="${(4 + rnd() * 7).toFixed(1)}" fill="${dk}" opacity=".75"/>`;
+  return `<svg viewBox="-100 -60 200 240" width="${w}" height="${(w * 1.2).toFixed(0)}" aria-hidden="true" style="overflow:visible">
+    ${drips}<g fill="${c}" stroke="${dk}" stroke-width="2">${flecks}</g>
+    <path d="${rvBlobPath(rnd, 78, 0.55, 13, 0.5)}" fill="${c}" stroke="${dk}" stroke-width="4"/>
+    <path d="${rvBlobPath(rnd, 46, 0.5, 9, 0.4)}" fill="${lt}" opacity=".6"/>${bits}
+    <ellipse cx="-30" cy="-18" rx="16" ry="6" fill="#fff" opacity=".45" transform="rotate(-12 -30 -18)"/></svg>`;
+}
+// what the victim sees with a bin on their head: the corrugated inside wall all round them, lit sickly green,
+// a bright rim of daylight under its edge at the bottom, and squashed rotten fruit stuck to the metal
+function binInsideHtml(W, H) {
+  let ribs = '';
+  const n = 15;
+  for (let i = 0; i <= n; i++) {
+    // a cylinder seen from inside: the ribs bunch up towards the sides and lean in a little towards the top
+    const th = -Math.PI / 2 + (i / n) * Math.PI, x = W / 2 + Math.sin(th) * W * 0.62, xt = W / 2 + Math.sin(th) * W * 0.5;
+    const rw = Math.max(3, Math.cos(th) * W * 0.07), f = v => v.toFixed(1);
+    ribs += `<path d="M${f(xt - rw * 0.8)},0 L${f(xt)},0 L${f(x)},${H} L${f(x - rw)},${H}Z" fill="rgba(215,235,170,.20)"/>`;
+    ribs += `<path d="M${f(xt)},0 L${f(xt + rw * 0.8)},0 L${f(x + rw)},${H} L${f(x)},${H}Z" fill="rgba(0,0,0,.38)"/>`;
+    ribs += `<path d="M${f(xt)},0 L${f(x)},${H}" stroke="rgba(235,250,200,.35)" stroke-width="1.5"/>`;
+  }
+  const band = y => `<path d="M0,${y + 16} Q${W / 2},${y - 18} ${W},${y + 16}" stroke="rgba(0,0,0,.45)" stroke-width="16" fill="none"/><path d="M0,${y + 8} Q${W / 2},${y - 26} ${W},${y + 8}" stroke="rgba(210,235,160,.28)" stroke-width="4" fill="none"/>`;
+  const rimY = H * 0.9;
+  let dents = '';
+  for (let x = 0; x <= W; x += W / 8) dents += `Q${(x + W / 16).toFixed(0)},${(rimY + (Math.sin(x) * 6)).toFixed(0)} ${(x + W / 8).toFixed(0)},${rimY.toFixed(0)}`;
+  return `<svg class="rv-fill" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">
+    <defs><linearGradient id="biD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d120a"/><stop offset=".45" stop-color="#2a3520"/><stop offset=".85" stop-color="#55663a"/><stop offset="1" stop-color="#7d8f4a"/></linearGradient>
+      <radialGradient id="biG" cx="50%" cy="62%" r="65%"><stop offset="0" stop-color="rgba(170,230,60,.32)"/><stop offset="1" stop-color="rgba(90,140,20,0)"/></radialGradient>
+      <linearGradient id="biL" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="rgba(255,250,200,.95)"/><stop offset=".5" stop-color="rgba(230,250,140,.35)"/><stop offset="1" stop-color="rgba(200,240,120,0)"/></linearGradient></defs>
+    <rect width="${W}" height="${H}" fill="url(#biD)"/>${ribs}${band(H * 0.22)}${band(H * 0.58)}
+    <rect width="${W}" height="${H}" fill="url(#biG)"/>
+    <rect y="${(H * 0.62).toFixed(0)}" width="${W}" height="${(H * 0.38).toFixed(0)}" fill="url(#biL)"/>
+    <path d="M0,${H} L0,${rimY.toFixed(0)} ${dents} L${W},${H}Z" fill="#fffbe2"/>
+    <path d="M0,${rimY.toFixed(0)} ${dents}" stroke="#1a2010" stroke-width="14" fill="none"/>
+    <path d="M0,${(rimY - 6).toFixed(0)} ${dents.replace(/,(\d+(\.\d+)?)/g, (m, v) => ',' + (parseFloat(v) - 6).toFixed(0))}" stroke="rgba(230,245,190,.6)" stroke-width="3" fill="none"/>
+    <rect y="${(rimY + 7).toFixed(0)}" width="${W}" height="${(H - rimY).toFixed(0)}" fill="#fffbe2"/>
+  </svg><div class="rv-rimlight" style="top:${(rimY - H * 0.12).toFixed(0)}px"></div>`;
+}
+
+async function playBin(ev) {
+  const t0 = performance.now();
+  const { from, to, toPlate, victim, thrower } = rvPoints(ev);
+  const W = innerWidth, H = innerHeight, rnd = rng((ev.seq || 9) * 71);
+  const layer = rvLayer('rv-stage'), top = rvLayer('rv-top');
+  const seat = rvSeatBox(toPlate, to);
+  rvGlow(layer, 'rgba(90,120,40,.9)', 0.55, 1000);
+  const binW = Math.round(Math.max(130, seat.w * 2)), land = rvInward({ x: seat.x, y: seat.y - 4 }, binW * 1.15);
+  land.x = rvClamp(land.x, binW * 0.72, W - binW * 0.72);   // the whole (bigger) bin stays on screen, wobble included
+  land.y = Math.max(land.y, 64 + binW * 0.6);
+  // fruit and splats stay on the felt, not up in the header or off the rail
+  const feltR = ($('felt-wrap') || document.body).getBoundingClientRect();
+  // juice splats and the puddle go under everything else
+  const under = rvMk(layer, 'rv-fill');
+  let launch, throwAt, flyMs, startScale, binEl;
+  if (thrower) {
+    // first person: you heave a full bin up from the bottom (in view from the first frame), wind up and hurl it
+    const bw = Math.min(W * 0.7, 280);
+    binEl = rvAt(rvMk(layer, 'rv-bin', binSvg(bw, true, true)), W / 2, H);
+    const T = (x, y, r, s) => `translate(-50%, -100%) translate(${x.toFixed(0)}px, ${y.toFixed(0)}px) rotate(${r}deg) scale(${s})`;
+    await rvGo(binEl, [{ transform: T(0, bw * 0.6, -3, 1) }, { transform: T(0, bw * 0.1, -4, 1), offset: 0.35 }, { transform: T(0, bw * 0.22, 3, 1.02), offset: 0.55 },
+      { transform: T(W * 0.04, bw * 0.3, -14, 1.12), offset: 0.85, easing: 'cubic-bezier(.6,0,.4,1)' }, { transform: T(W * 0.04, bw * 0.3, -16, 1.14) }], { duration: 1050, easing: 'ease-in-out', fill: 'forwards' });
+    binEl.remove();
+    launch = { x: W / 2 + W * 0.04, y: H - bw * 0.55 }; startScale = (bw * 1.1) / binW; throwAt = 1050; flyMs = 760;
+  } else {
+    // the thrower lifts a full bin at their seat, rocks it back and throws it
+    const bw = 112, up = from.y < H * 0.45;
+    const base = { x: rvClamp(from.x + (W / 2 - from.x) * 0.2, bw * 0.55, W - bw * 0.55), y: up ? from.y + 128 : from.y + 10 };
+    binEl = rvAt(rvMk(layer, 'rv-bin', binSvg(bw, true, false)), base.x, base.y);
+    const sd = Math.sign((victim ? W / 2 : seat.x) - base.x) || 1;
+    const T = (x, y, r, s) => `translate(-50%, -100%) translate(${x}px, ${y}px) rotate(${r}deg) scale(${s})`;
+    await rvGo(binEl, [{ transform: T(0, 20, 0, 0.3), opacity: 0 }, { transform: T(0, 0, 0, 1.1), opacity: 1, offset: 0.22 }, { transform: T(0, -6, sd * 4, 1), opacity: 1, offset: 0.5 },
+      { transform: T(-sd * 14, 6, -sd * 24, 1.12), opacity: 1, offset: 0.9, easing: 'cubic-bezier(.6,0,.4,1)' }, { transform: T(-sd * 14, 6, -sd * 26, 1.14), opacity: 1 }], { duration: 950, easing: 'ease-in-out', fill: 'forwards' });
+    binEl.remove();
+    launch = { x: base.x, y: base.y - bw * 0.6 }; startScale = (bw * 1.14) / binW; throwAt = 950; flyMs = victim ? 640 : 720;
+  }
+  await rvUntil(t0, throwAt);
+  // the fruit flies out on its own arcs
+  const fruitN = victim ? 6 : 8;
+  if (victim) {
+    // the bin flies at you mouth-first, rotten fruit coming out ahead of it
+    const mouth = rvAt(rvMk(layer, 'rv-binmouth', binMouthSvg(220)), launch.x, launch.y);
+    for (let i = 0; i < fruitN; i++) {
+      const fr = rvAt(rvMk(top, 'rv-fruit', rvFruitSvg(RV_FRUITS[i % 4], 40)), launch.x, launch.y);
+      const ex = W * (i % 2 ? 1.25 : -0.25) + (rnd() - 0.5) * W * 0.4, ey = H * (0.1 + rnd() * 0.8);
+      rvGone(fr, [{ transform: 'translate(-50%,-50%) scale(.5) rotate(0deg)' }, { transform: `translate(calc(-50% + ${((ex - launch.x) * 0.4).toFixed(0)}px), calc(-50% + ${((ey - launch.y) * 0.4 - 40).toFixed(0)}px)) scale(1.8) rotate(200deg)`, offset: 0.5 },
+        { transform: `translate(calc(-50% + ${(ex - launch.x).toFixed(0)}px), calc(-50% + ${(ey - launch.y).toFixed(0)}px)) scale(4.5) rotate(420deg)` }], { duration: flyMs * 0.9, delay: i * 40, easing: 'ease-in', fill: 'both' });
+    }
+    await rvGo(mouth, [{ transform: 'translate(-50%,-50%) scale(.5) rotate(-40deg)' }, { transform: `translate(calc(-50% + ${((W / 2 - launch.x) * 0.6).toFixed(0)}px), calc(-50% + ${((H * 0.4 - launch.y) * 0.6).toFixed(0)}px)) scale(1.2) rotate(-10deg)`, offset: 0.6 },
+      { transform: `translate(calc(-50% + ${(W / 2 - launch.x).toFixed(0)}px), calc(-50% + ${(H * 0.42 - launch.y).toFixed(0)}px)) scale(${(Math.hypot(W, H) * 1.3 / 220).toFixed(2)}) rotate(8deg)` }],
+      { duration: flyMs, easing: 'cubic-bezier(.5,0,.9,.5)', fill: 'forwards' });
+    // CLONK: the bin is on your head
+    victimCover('bin', (cv) => {
+      cv.innerHTML = binInsideHtml(W, H);
+      cv.style.backgroundColor = '#0d120a';
+      // big squashed rotten fruit stuck to the inside, juice running down, sliding slowly
+      const spots = [[0.28, 0.17, 'tomato', 0.66], [0.76, 0.34, 'apple', 0.6], [0.3, 0.52, 'pear', 0.56], [0.78, 0.68, 'banana', 0.54], [0.2, 0.78, 'apple', 0.4]];
+      spots.forEach(([fx, fy, k, sz], i) => {
+        const w = W * sz * (0.92 + rnd() * 0.16);
+        const sp = rvAt(rvMk(cv, 'rv-squash', rvSquashSvg(k, w, (ev.seq || 9) * 7 + i)), W * (fx + (rnd() - 0.5) * 0.06), H * (fy + (rnd() - 0.5) * 0.05));
+        sp.style.setProperty('--fall', (H * (0.04 + rnd() * 0.07)).toFixed(0) + 'px');
+        sp.style.setProperty('--rot', ((rnd() - 0.5) * 30).toFixed(0) + 'deg');
+        sp.style.animationDuration = (6 + rnd() * 4).toFixed(1) + 's';
+        sp.style.animationDelay = (i * 0.05).toFixed(2) + 's';
+      });
+      for (let i = 0; i < 6; i++) {
+        const fl = rvAt(rvMk(cv, 'rv-fly'), W * (0.15 + rnd() * 0.7), H * (0.15 + rnd() * 0.55));
+        fl.style.animationDuration = (0.9 + rnd() * 0.9).toFixed(2) + 's, ' + (0.08 + rnd() * 0.05).toFixed(2) + 's';
+        fl.style.animationDelay = (-rnd() * 2).toFixed(2) + 's, 0s';
+      }
+      rvMk(cv, 'rv-binstink', `<svg viewBox="0 0 200 120" width="${(W * 0.6).toFixed(0)}">${RV_STINK(100, 100, 1.6)}</svg>`);
+    }, REVENGE_MS - (performance.now() - t0) - 600, t0);
+    mouth.remove();
+    const cv = document.querySelector('.rv-cover .rv-cv');
+    flash('#2a2f35', 0.9, 220);
+    shakeScreen(30, 700);
+    // muffled clangs ringing round the bin
+    shakeScreen(20, 360, cv);
+    setTimeout(() => cv && shakeScreen(12, 320, cv), 380);
+    setTimeout(() => cv && shakeScreen(7, 300, cv), 760);
+    rvWord(top, 'CLANG!', W / 2, H * 0.3, 'bin', { size: 64, life: 1200, rot: -6 });
+    setTimeout(() => layer.isConnected && rvWord(top, 'clong…', W * 0.62, H * 0.55, 'bin', { size: 34, life: 900, rot: 8 }), 520);
+  } else {
+    // the bin cartwheels across the table and lands upside down over their seat
+    const path = rvArc(launch, land, Math.max(110, Math.hypot(land.x - launch.x, land.y - launch.y) * 0.4));
+    // a puddle of rotten juice will ooze out from under it
+    const puddle = rvAt(rvMk(under, 'rv-binpuddle', `${rvJuiceSvg('pear', binW * 1.9, (ev.seq || 9) * 3)}<i></i><i></i><i></i><i></i>`), land.x + Math.sign(W / 2 - land.x) * binW * 0.22, land.y + binW * 0.62);
+    puddle.style.opacity = '0';
+    const bin = rvAt(rvMk(layer, 'rv-bin', binSvg(binW, true, false)), 0, 0);
+    bin.style.transformOrigin = '50% 60%';
+    const spin = 540 * (land.x < launch.x ? -1 : 1);
+    const kf = [];
+    for (let i = 0; i <= 12; i++) {
+      const t = i / 12, p = path(t), s = startScale + (1 - startScale) * t;
+      kf.push({ transform: `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%,-55%) rotate(${(spin * t * t).toFixed(0)}deg) scale(${s.toFixed(3)})` });
+    }
+    // fruit tumbles out mid-flight
+    const fallP = [];
+    for (let i = 0; i < fruitN; i++) {
+      const tOut = 0.25 + i * 0.06, p0 = path(tOut);
+      const a = rnd() * Math.PI * 2, d = binW * (0.6 + rnd() * 0.9);
+      const p1 = { x: rvClamp(land.x + Math.cos(a) * d, feltR.left + 40, feltR.right - 40), y: rvClamp(land.y + Math.sin(a) * d * 0.7 + binW * 0.3, feltR.top + 50, Math.min(H * 0.62, feltR.bottom - 50)) };
+      fallP.push([p0, p1, tOut]);
+    }
+    const flight = rvGo(bin, kf, { duration: flyMs, easing: 'linear', fill: 'forwards' });
+    bin.querySelector('.rv-binfruit').animate([{ opacity: 1 }, { opacity: 1, offset: 0.3 }, { opacity: 0, offset: 0.42 }, { opacity: 0 }], { duration: flyMs, fill: 'forwards' });
+    const FALL = 1700, LAND = 0.45;   // each fruit: an arc down to the felt (first 45%), then a couple of bounces and a roll
+    const fadeDelay = () => Math.max(0, REVENGE_MS - (performance.now() - t0) - 420);
+    fallP.forEach(([p0, p1, tOut], i) => {
+      const fs = thrower ? 40 : 38, kind = RV_FRUITS[i % 4];
+      // the juice splat it leaves where it first hits the felt
+      const sp = rvAt(rvMk(under, 'rv-juice', rvJuiceSvg(kind, fs * 1.9, (ev.seq || 9) * 11 + i)), p1.x, p1.y + fs * 0.25);
+      sp.animate([{ transform: 'translate(-50%,-50%) scale(.1, .05)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1.25, .9)', opacity: 1, offset: 0.3 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }],
+        { duration: 320, delay: flyMs * tOut + FALL * LAND - 20, easing: 'ease-out', fill: 'both' });
+      sp.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, delay: fadeDelay(), fill: 'forwards' });
+      const fr = rvAt(rvMk(layer, 'rv-fruit', rvFruitSvg(kind, fs)), 0, 0);
+      const mid = { x: (p0.x + p1.x) / 2, y: Math.min(p0.y, p1.y) - 60 };
+      const k2 = [];
+      for (let j = 0; j <= 8; j++) {
+        const t = j / 8, u = 1 - t;
+        const x = u * u * p0.x + 2 * u * t * mid.x + t * t * p1.x, y = u * u * p0.y + 2 * u * t * mid.y + t * t * p1.y;
+        k2.push({ transform: `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px) translate(-50%,-50%) rotate(${(t * 500).toFixed(0)}deg) scale(${(1 + (thrower ? 0.6 : 0.2) * (1 - t)).toFixed(2)})`, opacity: 1 });
+      }
+      // splat flat on landing, then a couple of bounces and a roll
+      k2[8].transform = k2[8].transform.replace(/scale\([^)]*\)$/, 'scale(1.3, .62)');
+      const bx = (rnd() - 0.5) * 70;
+      const end = { x: rvClamp(p1.x + bx, 16, W - 16), y: p1.y };
+      [[0.35, 26], [0.65, 10], [1, 0]].forEach(([f, hgt]) => {
+        const x = p1.x + (end.x - p1.x) * f;
+        k2.push({ transform: `translate(${(p1.x + (end.x - p1.x) * (f - 0.17)).toFixed(0)}px, ${(p1.y - hgt).toFixed(0)}px) translate(-50%,-50%) rotate(${(500 + 120 * f * 3).toFixed(0)}deg) scale(1)`, opacity: 1 });
+        k2.push({ transform: `translate(${x.toFixed(0)}px, ${p1.y.toFixed(0)}px) translate(-50%,-50%) rotate(${(560 + 120 * f * 3).toFixed(0)}deg) scale(1.15, .85)`, opacity: 1 });
+      });
+      k2.forEach((k, j) => { k.offset = j <= 8 ? (j / 8) * LAND : LAND + ((j - 8) / (k2.length - 9)) * (1 - LAND); });
+      fr.animate(k2, { duration: FALL, delay: flyMs * tOut, easing: 'linear', fill: 'both' });
+      fr.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, delay: fadeDelay(), fill: 'forwards' });
+    });
+    await flight;
+    // CLANG
+    const impactAt = performance.now() - t0;
+    const base = kf[12].transform, sq = v => base.replace(/scale\(([\d.]+)\)$/, `scale(${v})`);
+    bin.animate([{ transform: base }, { transform: sq('1.18, .8') }, { transform: sq('.94, 1.06') }, { transform: base }], { duration: 300, easing: 'ease-out' });
+    // the bin wobbles, then settles
+    setTimeout(() => bin.isConnected && bin.animate([0, 1, 2, 3, 4, 5].map(i => ({ transform: `${base} rotate(${(i % 2 ? 1 : -1) * 7 * (1 - i / 5)}deg)` })), { duration: 600, easing: 'ease-out' }), 300);
+    // the puddle of rotten juice oozes out from under it until near the end
+    puddle.style.opacity = '';
+    puddle.animate([{ transform: 'translate(-50%,-50%) scale(.15, .1)' }, { transform: 'translate(-50%,-50%) scale(.55, .5)', offset: 0.25 }, { transform: 'translate(-50%,-50%) scale(1)' }],
+      { duration: Math.max(600, 3600 - impactAt), easing: 'cubic-bezier(.3,.6,.5,1)', fill: 'both' });
+    const flies = rvAt(rvMk(layer, 'rv-binflies', `<svg viewBox="0 0 120 80" width="${(binW * 1.3).toFixed(0)}">${RV_STINK(60, 70, 0.6)}<g class="rv-flies"><circle cx="20" cy="40" r="3.5" fill="#111"/><circle cx="96" cy="30" r="3.5" fill="#111"/><circle cx="60" cy="10" r="3" fill="#111"/></g></svg>`), land.x, land.y - binW * 0.9);
+    flies.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 300, fill: 'both' });
+    flash('#e8f0d0', thrower ? 0.4 : 0.3, 140);
+    shakeScreen(thrower ? 18 : 15, 520);
+    rvJolt(seat.el, 12, 260);
+    rvLines(top, land.x, land.y, 'rgba(230,240,200,.85)', { r0: binW * 0.7, dur: 520 });
+    rvBits(layer, land.x, land.y + binW * 0.45, 12, { colors: ['#c9c2a6', '#a89f80', '#8a8268'], dist: [40, 120], size: [10, 22], grav: -30, grow: 2, dur: 600 });
+    const ws = rvWordSpot(land, binW * 0.75, 50);
+    rvWord(top, 'CLANG!', ws.x, ws.y, 'bin', { size: 50, life: 1000, rot: land.x < W / 2 ? -10 : 10 });
+    // ...and then whoever is under it thumps it: it rattles again, juice squirting out from under the rim
+    await rvUntil(t0, Math.max(2600, impactAt + 850));
+    bin.animate([0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => ({ transform: i === 8 ? base : `${base} translate(0, ${i % 2 ? -7 : 0}px) rotate(${(i % 2 ? 1 : -1) * 9 * (1 - i / 8)}deg)` })), { duration: 560, easing: 'ease-out' });
+    rvJolt(seat.el, 8, 220);
+    shakeScreen(thrower ? 8 : 6, 300);
+    rvBits(layer, land.x, land.y + binW * 0.5, 9, { colors: ['#9cba2e', '#c8a83a', '#7a8a20'], dist: [30, 90], size: [6, 12], grav: 120, dur: 520, ang: -Math.PI / 2, spread: 2.6 });
+    const ws2 = rvWordSpot(land, binW * 0.6, 34);
+    rvWord(top, 'clong!', ws2.x + (land.x < W / 2 ? 30 : -30), ws2.y + 26, 'bin', { size: 34, life: 700, rot: land.x < W / 2 ? 8 : -8 });
+    await rvUntil(t0, REVENGE_MS - 480);
+    [bin, flies, puddle].forEach(x => x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, fill: 'forwards' }));
+  }
+  await rvUntil(t0, REVENGE_MS - 60);
+  layer.remove(); top.remove();
+}
+
+
 async function playRevenge(ev) {
-  const run = { poo: playPoo, gun: playGun, hose: playHose }[ev.kind];
+  const run = { poo: playPoo, gun: playGun, hose: playHose, knife: playKnife, bin: playBin }[ev.kind];
   if (!run || !S) return;
   const name = id => (S.seats.find(p => p.id === id) || {}).name || '';
   // a one-line caption so everyone knows what's happening
   const cap = document.createElement('div');
   cap.className = 'rv-caption rv-caption-' + ev.kind;
   const youDo = ev.from === S.you.id;
-  const verb = (youDo ? { poo: 'throw poo at', gun: 'unload on', hose: 'hose down' } : { poo: 'throws poo at', gun: 'unloads on', hose: 'hoses down' })[ev.kind];
+  const verb = (youDo ? { poo: 'throw poo at', gun: 'unload on', hose: 'hose down', knife: 'stab', bin: 'bin' }
+    : { poo: 'throws poo at', gun: 'unloads on', hose: 'hoses down', knife: 'stabs', bin: 'bins' })[ev.kind];
   cap.innerHTML = `<b>${esc(youDo ? 'You' : name(ev.from))}</b> ${verb} <b>${esc(ev.to === S.you.id ? 'you' : name(ev.to))}</b>`;
   document.body.appendChild(cap);
   setTimeout(() => cap.remove(), REVENGE_MS);
   try { await run(ev); }
-  finally { document.querySelectorAll('.rv-stage, .rv-top, .rv-wetfelt').forEach(x => x.remove()); }
+  finally { document.querySelectorAll('.rv-stage, .rv-top, .rv-wetfelt, .rv-pool').forEach(x => x.remove()); }
 }
 
 const PLAY = {
@@ -3515,32 +4524,18 @@ const PLAY = {
     const size = boardSize();
 
     if (fresh.length === 3) {
-      // Flop in three clean steps, back to back with no overlap:
-      // 1) three cards dealt face down one at a time onto the first spot, each landing on top of the last,
-      // 2) the top card turns over, 3) the two underneath slide out to their spots.
-      const els = [];
+      // The flop: three separate animations played back to back, each ending exactly where the next begins.
       Sound.play('draw');
-      for (let i = 0; i < 3; i++) {
-        const el = makeFly(cardHtml('??', size), from);
-        el.style.zIndex = 1 + i;
-        els.push(el);
-        await move(el, { x: to[0].x - (2 - i) * 1.5, y: to[0].y + (2 - i) * 1.5 }, { dur: 190, s0: 0.7, o0: 0, rot: -12, easing: 'cubic-bezier(.25,.8,.35,1)' });
-      }
-      await sleep(70);
-      await flipTo(els[2], cardHtml(fresh[0], size), 300);
-      await sleep(70);
-      // the two cards underneath come out face up
-      els[1].querySelector('.inner').innerHTML = cardHtml(fresh[1], size);
-      els[0].querySelector('.inner').innerHTML = cardHtml(fresh[2], size);
+      const els = await flopDraw(from, to[0], size);              // 1) three cards face down onto one spot
+      await sleep(40);
+      await flopFlip(els, fresh, size);                           // 2) the pack turns over: the first card shows
+      await sleep(250);                                           //    …and holds for a quarter of a second
       Sound.play('draw', 0, true);
-      await Promise.all([
-        move(els[1], to[1], { dur: 300, easing: 'cubic-bezier(.3,.7,.2,1)' }),
-        move(els[0], to[2], { dur: 380, easing: 'cubic-bezier(.3,.7,.2,1)' }),
-      ]);
+      await flopSpread(els, to);                                  // 3) the other two slide out onto their spots
       P.boardShown = start + 3;
-      render();
+      render();                                                   // the real board takes over, pixel for pixel
       els.forEach(el => el.remove());
-      await sleep(200);
+      await sleep(150);
     } else if (ev.peel && fresh.length === 1) {
       // all-in river: a big face-down card covers the table and you peel it yourself
       await peelReveal(fresh[0], to[0], size);
@@ -4126,6 +5121,12 @@ function renderSheet() {
     if (confirm('Leave the table? Your chips will be lost and any hand you are in will be folded.')) send('leave');
   });
 }
+
+// tap any player's info (a seat's name plate, or your own stack under your cards) to switch £ / big blinds
+document.addEventListener('click', e => {
+  if (!S || !e.target.closest('#game')) return;
+  if (e.target.closest('.seat .plate') || e.target.closest('#me-area .meta')) toggleUnits();
+});
 
 // =====================================================================
 // boot

@@ -213,6 +213,17 @@ test('rebuy adds 100 big blinds between hands, not mid-hand', () => {
   else { t.rebuy(inHand.id); assert.strictEqual(inHand.bought, 1000 + 200); }
 });
 
+test('when bust: rebuy a fresh 100 BB or match the chip leader', () => {
+  const { t, ps } = makeTable([0, 750, 300], 1, 2);
+  assert.strictEqual(t.view(ps[0].id).you.matchLeader, 750);
+  assert.strictEqual(t.rebuy(ps[0].id, 'leader'), 750);
+  assert.strictEqual(ps[0].stack, 750);
+  assert.throws(() => t.rebuy(ps[0].id, '100'), /no chips left/, 'only when bust');
+  assert.strictEqual(t.view(ps[0].id).you.matchLeader, 0);
+  ps[2].stack = 0;
+  assert.strictEqual(t.rebuy(ps[2].id, '100'), 200);
+});
+
 test('rebuys never take you past the chip leader', () => {
   const { t, ps } = makeTable([150, 100, 40], 1, 2);
   assert.strictEqual(t.rebuyMax(ps[0].id), 0);                       // the chip leader can't top up
@@ -252,6 +263,33 @@ test('getting stacked lets the loser pick one revenge, aimed at whoever stacked 
     assert.strictEqual(t.view(ps[2].id).hand.stacked[0].kind, 'gun');
   }
   assert.ok(done, 'saw a bust');
+});
+
+test('losing a 100 BB+ pot (with 10 BB+ of your own in it) also earns a revenge', () => {
+  let done = false;
+  for (let i = 0; i < 300 && !done; i++) {
+    // deep stacks so nobody busts: Alex and Sam each put 60 BB in, Jo folds
+    const { t, ps } = makeTable([2000, 2000, 2000], 1, 2, { showEquity: false });
+    ps.forEach(p => { p.connected = 1; });
+    const [a, b, c] = ps;
+    t.startHand();
+    while (t.handActive()) {
+      const id = t.hand.toAct, L = t.legalActions(id);
+      if (id === c.id) t.act(id, L.canCheck ? 'check' : 'fold');
+      else if (L.currentBet < 120 && L.canRaise) t.act(id, 'raise', Math.max(L.minRaiseTo, 120));
+      else t.act(id, L.canCheck ? 'check' : 'call');
+    }
+    const res = t.hand.results || { winners: [] };
+    if (res.winners.length !== 1) continue;                    // skip chops
+    done = true;
+    const loser = res.winners[0].id === a.id ? b : a;
+    assert.ok(loser.stack > 0, 'not bust');
+    const r = t.revenges[loser.id];
+    assert.ok(r && r.why === 'pot' && r.by === res.winners[0].id, 'big-pot loser gets a revenge on the winner');
+    assert.ok(!t.revenges[c.id], 'the player who folded small gets none');
+    assert.ok(!t.revenges[res.winners[0].id], 'the winner gets none');
+  }
+  assert.ok(done);
 });
 
 test('the revenge offer survives a slow phone and the next hand starting', () => {

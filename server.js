@@ -130,7 +130,8 @@ function driveBots(entry) {
         else setTimeout(() => {
           try {
             if (!t.revengeFor(id)) return;
-            takeRevenge(entry, id, ['poo', 'gun', 'hose'][Math.floor(Math.random() * 3)]);
+            const kinds = ['poo', 'gun', 'hose', 'knife', 'bin'];
+            takeRevenge(entry, id, kinds[Math.floor(Math.random() * kinds.length)]);
             broadcast(entry);
           } catch (e) { console.error('bot revenge', e); }
         }, after + 1800 + Math.random() * 1500);
@@ -143,7 +144,7 @@ function driveBots(entry) {
       }
       if (p.stack === 0) {
         setTimeout(() => {
-          try { const q = t.player(id); if (q && q.stack === 0 && t.rebuyMax(id) > 0) { t.rebuy(id); broadcast(entry); } } catch (e) {}
+          try { const q = t.player(id); if (q && q.stack === 0) { t.rebuy(id, '100'); broadcast(entry); } } catch (e) {}
         }, after + 2500);
       }
     }
@@ -284,7 +285,7 @@ const api = {
       case 'sitout': t.setSittingOut(p.id, true); break;
       case 'straddle': t.setStraddle(p.id, !!body.on); break;
       case 'sitin': t.setSittingOut(p.id, false); break;
-      case 'rebuy': t.rebuy(p.id); break;
+      case 'rebuy': t.rebuy(p.id, ['100', 'leader'].includes(body.mode) ? body.mode : 'top'); break;
       case 'leave':
         t.removePlayer(p.id);
         // the last real person left: the AI players go too
