@@ -503,7 +503,7 @@ test('no straddle heads-up', () => {
   assert.strictEqual(t.hand.currentBet, 2);
 });
 
-test('7-2 game: winning with seven-deuce collects 4 BB from everyone dealt in', () => {
+test('7-2 game: winning with seven-deuce collects 5 BB from everyone dealt in', () => {
   const { t, ps } = makeTable([100, 100, 100], 1, 2, { sevenTwo: true });
   t.startHand();
   const h = t.hand;
@@ -513,10 +513,10 @@ test('7-2 game: winning with seven-deuce collects 4 BB from everyone dealt in', 
   t.act(ps[2].id, 'fold');                                 // SB wins uncontested
   const b = t.events.find(e => e.t === 'bounty');
   assert.ok(b, 'bounty paid');
-  assert.strictEqual(b.total, 16);                         // 2 players x 4 BB
-  assert.strictEqual(ps[0].stack, 100 - 8);
-  assert.strictEqual(ps[2].stack, 100 - 2 - 8);
-  assert.strictEqual(ps[1].stack, 100 + 2 + 16);
+  assert.strictEqual(b.total, 20);                         // 2 players x 5 BB
+  assert.strictEqual(ps[0].stack, 100 - 10);
+  assert.strictEqual(ps[2].stack, 100 - 2 - 10);
+  assert.strictEqual(ps[1].stack, 100 + 2 + 20);
   assert.deepStrictEqual(t.view(ps[0].id).seats.find(x => x.id === ps[1].id).cards, ['7c', '2d']);   // shown to all
   assert.strictEqual(ps.reduce((a, p) => a + p.stack, 0), 300);
 });

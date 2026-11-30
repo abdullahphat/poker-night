@@ -49,7 +49,7 @@ No-limit Texas Hold'em for you and your friends, played online in the browser an
   - **Next hand:** starts as soon as everyone in the hand has peeled.
   - **Drawing dead:** if any player has 0% going into the river, there's no peel; the river is dealt normally.
 - **7-2 game:** pick "7-2 game" when you create a table.
-  - **Bounty:** win a hand with 7-2 (suited or not) and your cards are turned face up automatically. Every other player dealt in pays you 4 big blinds (or whatever they have left), with a "7-2 bounty!" banner and their chips sliding to you.
+  - **Bounty:** win a hand with 7-2 (suited or not) and your cards are turned face up automatically. Every other player dealt in pays you 5 big blinds (or whatever they have left), with a "7-2 bounty!" banner and their chips sliding to you.
   - **Shine:** at a 7-2 table, being dealt 7-2 gets the premium-hand shine.
 - **All-in equity:** when players are all-in and the hands are turned face up, each player's chance of winning shows by their cards. It updates as the flop, turn and river land; the leader is in green.
 - **See the rest of the board:** if a hand ends before the river, anyone can tap the board to quickly see what the remaining cards would have been. These are the real next cards from the deck, shown dashed.
@@ -100,7 +100,7 @@ No-limit Texas Hold'em for you and your friends, played online in the browser an
 - **Board size:** the board grows as large as the table allows.
 - Turn timer (a player who times out is checked or folded and sat out). Players reconnect after a refresh or phone lock. Also sitting out.
 - **Rejoin your last table:** the start page remembers the last table you sat at on this phone and shows a Rejoin card at the top. It takes you straight back to your seat, or to the join screen if you'd left. It disappears by itself once the table closes, or tap ✕ to forget it.
-- Add it to the iPhone home screen and it opens full-screen like an app.
+- Add it to the iPhone home screen and it opens full-screen like an app, using the whole screen down to the curved corners. The buttons sit just above the home bar, and on taller iPhones the table and your cards grow to fill the space.
 
 Chips are play chips. If you play for anything real, settle up between yourselves: running real-money games through an app needs a gambling licence.
 

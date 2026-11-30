@@ -178,6 +178,7 @@ const ANIM = { start: 650, blind: 580, dealBase: 800, dealCard: 170, fold: 550, 
   squid: 2900, revenge: 4300, revengePick: 12000, revengeWait: 30000, revengeKeep: 120000 };
 
 // Revenge for a player who loses all their chips in a hand: one of these, aimed at whoever stacked them.
+const SEVEN_TWO_BB = 5;   // the 7-2 bounty each player pays, in big blinds
 const REVENGES = { poo: 'throws poo at', gun: 'empties a revolver at', hose: 'hoses down', knife: 'stabs', bin: 'dumps a bin of rotten fruit on' };
 
 // End-of-hand emotes (key -> emoji). One per player per hand.
@@ -194,7 +195,7 @@ class Table {
     this.turnSeconds = turnSeconds;
     this.showEquity = showEquity;
     this.squid = !!squid;           // squid game: win 3+ hands in a row and everyone pays you 1, 2, 4, 8… BB
-    this.sevenTwo = !!sevenTwo;     // 7-2 game: winning a hand with 7-2 collects a 4 BB bounty from everyone dealt in
+    this.sevenTwo = !!sevenTwo;     // 7-2 game: winning a hand with 7-2 collects a 5 BB bounty from everyone dealt in
     this.players = [];      // seated players
     this.hand = null;       // current hand, null between hands
     this.dealerSeat = -1;
@@ -649,7 +650,7 @@ class Table {
   }
 
   // 7-2 game: a winner holding seven-deuce (suited or not) turns it face up and every other player dealt in
-  // pays them 4 big blinds (or whatever they have left).
+  // pays them SEVEN_TWO_BB (5) big blinds (or whatever they have left).
   payBounties(results) {
     const h = this.hand;
     for (const w of results.winners) {
@@ -663,7 +664,7 @@ class Table {
         if (id === w.id) continue;
         const p = this.player(id);
         if (!p) continue;
-        const amt = Math.min(this.bb * 4, p.stack);
+        const amt = Math.min(this.bb * SEVEN_TWO_BB, p.stack);
         if (amt <= 0) continue;
         p.stack -= amt; winner.stack += amt;
         payments.push({ id, amount: amt, stack: p.stack });

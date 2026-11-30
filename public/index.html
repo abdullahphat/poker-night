@@ -7,6 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Abdis Poker">
+<script>if (navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) document.documentElement.classList.add('standalone');</script>
 <meta name="theme-color" content="#0b1f17">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png?v=2">
@@ -18,6 +19,7 @@
     --text: #f3efe4; --muted: #a9b8ae; --gold: #e8b84a; --gold-dark: #b98a24;
     --red: #c8453b; --panel: #10291f; --line: rgba(255,255,255,.1);
     --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
+    --pad-b: max(6px, calc(var(--safe-b) - 14px));   /* under the buttons: just clear of the home indicator */
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
@@ -63,6 +65,12 @@
   /* ---------- game ---------- */
   #game { position: fixed; inset: 0; display: flex; flex-direction: column;
     padding-top: var(--safe-t); background: radial-gradient(120% 80% at 50% 40%, #12382a, var(--bg)); }
+  /* Opened from the home screen, use every pixel down to the curved corners: iOS sometimes reports a viewport a
+     little shorter than the screen there, which used to leave a green band under the buttons. */
+  html.standalone #game { bottom: auto; height: 100lvh; min-height: 100%; }
+  @media (display-mode: standalone) { #game { bottom: auto; height: 100lvh; min-height: 100%; } }
+  /* and whatever is below the button bar is the bar's colour, never the table's green */
+  .actions::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 160px; background: #050f0b; pointer-events: none; }
   .topbar { height: 46px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; }
   .topbar .info { font-size: 13px; color: var(--muted); line-height: 1.2; flex: 1 1 auto; min-width: 0; margin-right: 8px; }
   .topbar .info span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -72,13 +80,13 @@
   .top-actions { display: flex; gap: 8px; }
   .conn { font-size: 12px; color: #ffcf7a; text-align: center; height: 0; overflow: visible; position: relative; top: -2px; }
 
-  .felt-wrap { flex: 1; position: relative; min-height: 0; margin: 4px 6px 0; }
+  .felt-wrap { flex: 1; position: relative; min-height: 0; margin: 2px 0 0; }
   /* the rail: polished wood with a light catching its top edge */
-  .felt-wrap::before { content: ''; position: absolute; inset: 23px 15px 33px; border-radius: 47% / 33%; pointer-events: none;
+  .felt-wrap::before { content: ''; position: absolute; inset: 18px 7px 26px; border-radius: 47% / 33%; pointer-events: none;
     background: linear-gradient(180deg, #8a5a33 0%, #5a3720 18%, #3b2313 55%, #2a170c 100%);
     box-shadow: inset 0 2px 1px rgba(255,225,180,.35), inset 0 -3px 6px rgba(0,0,0,.6), 0 24px 46px rgba(0,0,0,.65), 0 8px 16px rgba(0,0,0,.45); }
   /* the felt: lit from above, darker towards the rail, with a slow drifting sheen */
-  .felt { position: absolute; inset: 34px 26px 44px; border-radius: 46% / 32%; overflow: hidden;
+  .felt { position: absolute; inset: 29px 18px 37px; border-radius: 46% / 32%; overflow: hidden;
     background:
       radial-gradient(70% 50% at 50% 34%, rgba(255,255,255,.10), transparent 70%),
       radial-gradient(120% 95% at 50% 38%, #23885e 0%, #1b7350 30%, var(--felt) 58%, var(--felt-dark) 88%, #0a2d1f 100%);
@@ -146,16 +154,16 @@
   @keyframes winpop { 0% { transform: scale(.5); opacity: 0; } 60% { opacity: 1; } 100% { transform: none; opacity: 1; } }
   @keyframes titleshine { to { background-position: -200% 0; } }
   .c.hl { box-shadow: 0 0 0 2px var(--gold), 0 2px 6px rgba(0,0,0,.5); }
-  .c.sm { width: 26px; height: 37px; border-radius: 4px; }
-  .c.sm .r { font-size: 13px; top: 2px; left: 3px; }
-  .c.sm .s { font-size: 21px; bottom: 1px; right: 2px; }
+  .c.sm { width: 30px; height: 43px; border-radius: 5px; }
+  .c.sm .r { font-size: 15px; top: 2px; left: 3px; }
+  .c.sm .s { font-size: 24px; bottom: 1px; right: 2px; }
   .c.sm.back { border-width: 1.5px; }
   /* face-up cards at a seat: the plate covers their lower edge, so show rank and suit as a corner index */
-  .seat .c.sm:not(.back) .s { top: 15px; left: 3px; bottom: auto; right: auto; font-size: 12px; }
+  .seat .c.sm:not(.back) .s { top: 17px; left: 3px; bottom: auto; right: auto; font-size: 14px; }
   .seat.up .tag { top: auto; bottom: -9px; }
-  .c.lg { width: 62px; height: 88px; border-radius: 8px; }
-  .c.lg .r { font-size: 28px; top: 5px; left: 7px; }
-  .c.lg .s { font-size: 52px; bottom: 4px; right: 5px; }
+  .c.lg { width: 71px; height: 101px; border-radius: 9px; }
+  .c.lg .r { font-size: 32px; top: 5px; left: 8px; }
+  .c.lg .s { font-size: 59px; bottom: 4px; right: 6px; }
   .c.lg.back { border-width: 3px; }
 
   /* chips: side-on stacks, one column per denomination */
@@ -188,7 +196,7 @@
 
   /* seats */
   .seat { position: absolute; width: 74px; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; z-index: 2; }
-  .seat .hole { display: flex; gap: 2px; height: 37px; margin-bottom: -8px; z-index: 1; }
+  .seat .hole { display: flex; gap: 2px; height: 43px; margin-bottom: -9px; z-index: 1; }
   .plate { width: 100%; background: #0c1913; border: 1.5px solid rgba(255,255,255,.14); border-radius: 12px;
     padding: 5px 4px 4px; text-align: center; position: relative; z-index: 2; transition: border-color .2s, box-shadow .2s; }
   .plate .nm { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -217,14 +225,14 @@
   .fly .inner { will-change: transform; }
 
   /* my hand + actions */
-  .me-area { flex: none; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 4px 14px 6px; height: 98px; box-sizing: border-box; }
+  .me-area { flex: none; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 4px 14px 4px; height: 112px; box-sizing: border-box; }
   .me-area .cards { display: flex; gap: 6px; }
   .me-area .cards.folded { transform: translateY(10px) scale(.94); }
   .me-area .meta { font-size: 13px; color: var(--muted); max-width: 150px; line-height: 1.35; }
   .me-area .meta b { color: var(--text); font-size: 15px; display: block; }
   /* fixed height: whatever the bar shows (your turn, waiting, end of hand), the table above keeps its exact shape */
-  .actions { flex: none; padding: 8px 12px calc(10px + var(--safe-b)); background: rgba(5,15,11,.85);
-    border-top: 1px solid var(--line); height: calc(78px + var(--safe-b)); box-sizing: border-box;
+  .actions { flex: none; padding: 7px 10px var(--pad-b); background: #050f0b;
+    border-top: 1px solid var(--line); height: calc(72px + var(--pad-b)); box-sizing: border-box;
     display: flex; flex-direction: column; justify-content: center; }
   .actions > * { width: 100%; }
   .act-row { display: grid; grid-template-columns: 1fr 1.2fr 1.2fr; gap: 8px; }
@@ -242,7 +250,7 @@
   .status.row .btn { width: auto; margin: 0; padding: 13px 18px; font-size: 16px; flex: none; }
   .status .btn { margin: 0; width: auto; flex: none; padding: 13px 18px; font-size: 16px; }
   .actions { position: relative; }
-  .raise-panel { position: absolute; left: 0; right: 0; bottom: 0; z-index: 12; padding: 14px 12px calc(10px + var(--safe-b));
+  .raise-panel { position: absolute; left: 0; right: 0; bottom: 0; z-index: 12; padding: 14px 12px var(--pad-b);
     background: #08160f; border-top: 1px solid var(--line); border-radius: 18px 18px 0 0;
     box-shadow: 0 -10px 30px rgba(0,0,0,.45); animation: slideup .18s ease-out; }
   @keyframes slideup { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -478,7 +486,7 @@
   }
   /* board cards (and the cards flying to the board) share one size. fitBoard() sets --bs as large as the
      table allows (up to 1.5x) without touching any seat. */
-  :root { --bw: 42px; --bh: 60px; --bfr: 19px; --bfs: 36px; --bgap: 5px; --bs: 1; }
+  :root { --bw: 46px; --bh: 66px; --bfr: 21px; --bfs: 39px; --bgap: 5px; --bs: 1; }
   .board { gap: calc(var(--bgap) * var(--bs)); min-height: calc(var(--bh) * var(--bs)); }
   .board .c, .fly .c.bd { width: calc(var(--bw) * var(--bs)); height: calc(var(--bh) * var(--bs)); border-radius: calc(6px * var(--bs));
     box-shadow: 0 calc(2px * var(--bs)) calc(6px * var(--bs)) rgba(0,0,0,.45); }
@@ -490,9 +498,16 @@
   .fly .c.bd.win-card { box-shadow: 0 0 0 2px var(--gold), 0 0 18px rgba(240,199,94,.8), 0 8px 14px rgba(0,0,0,.5); }
   @media (max-width: 440px) { .result { font-size: 13px; } }
   @media (max-height: 640px) {
-    .me-area { height: 78px; }
-    .c.lg { width: 48px; height: 68px; }
-    .c.lg .r { font-size: 22px; } .c.lg .s { font-size: 40px; }
+    .me-area { height: 88px; }
+    .c.lg { width: 55px; height: 78px; }
+    .c.lg .r { font-size: 25px; } .c.lg .s { font-size: 45px; }
+  }
+  /* tall phones (iPhone 12 and up, from the home screen): bigger hole cards to fill the space */
+  @media (min-height: 780px) {
+    .me-area { height: 128px; }
+    .c.lg { width: 82px; height: 117px; border-radius: 10px; }
+    .c.lg .r { font-size: 37px; top: 6px; left: 9px; } .c.lg .s { font-size: 68px; bottom: 5px; right: 7px; }
+    .me-area .meta { font-size: 14px; } .me-area .meta b { font-size: 17px; }
   }
   @media (prefers-reduced-motion: reduce) { .result.pop { animation: none; } }
   .bot-ic { margin-right: 3px; font-size: .95em; }
@@ -873,7 +888,7 @@
     <label class="f">Game</label>
     <div class="pills" id="games">
       <button class="pill on" data-g="0">Normal</button>
-      <button class="pill" data-g="72">7-2 game · 4 BB bounty</button>
+      <button class="pill" data-g="72">7-2 game · 5 BB bounty</button>
       <button class="pill" data-g="squid">🦑 Squid game</button>
     </div>
     <p class="hint" id="games-hint">7-2 and Squid can be played together.</p>
@@ -1517,7 +1532,7 @@ function seatPos(i, n) {
   let y = 47 + (sin < 0 ? 41 : 45) * sin + (sin < -0.5 && n >= 7 ? 2 : 0);
   // on short screens keep room above a top seat for its cards (about 60 px), clear of the header
   const fh = $('felt-wrap').clientHeight || 500;
-  y = Math.max(y, Math.min(16, (62 / fh) * 100));
+  y = Math.max(y, Math.min(17, (68 / fh) * 100));
   // A seat level with the middle of the table (4-player tables) would squeeze the board: lift it above it.
   if (n <= 6 && Math.abs(Math.cos(a)) > 0.85 && Math.abs(y - 46) < 14) y = 24;
   return { x: 50 + rx * Math.cos(a), y };
@@ -1621,6 +1636,7 @@ const myCardEls = () => [...document.querySelectorAll('#me-area .slot .c:not(.gh
 // Gold glow + light sweep over the cards, a few sparkles, a small label and the shine sound. Drawn on the effects
 // layer above the cards, so the table redrawing underneath never cuts it short.
 function shineCards(els, label) {
+  if (typeof raiseOpen !== 'undefined' && raiseOpen) return;   // never over the open raise panel
   els = els.filter(Boolean);
   if (!els.length) return;
   Sound.play('shine');
@@ -1828,7 +1844,7 @@ function fitBoard() {
   // other players' name plates plus the space their two cards take above them
   const obstacles = [...document.querySelectorAll('#seats .seat:not(.me) .plate')].map(el => {
     const r = el.getBoundingClientRect();
-    return { left: Math.min(r.left, r.left + r.width / 2 - 28), right: Math.max(r.right, r.left + r.width / 2 + 28), top: r.top - 31, bottom: r.bottom };
+    return { left: Math.min(r.left, r.left + r.width / 2 - 32), right: Math.max(r.right, r.left + r.width / 2 + 32), top: r.top - 36, bottom: r.bottom };
   });
   let scale = 0.72;
   for (let sc = 1.5; sc >= 0.72; sc -= 0.02) {
@@ -2003,7 +2019,7 @@ function renderActions() {
       <button class="act a-raise" id="b-raise" ${A.canRaise ? '' : 'disabled'}>${A.isBet ? 'Bet' : 'Raise'}</button></div>`;
     $('b-fold').onclick = () => { if (A.canCheck && !confirmFold()) return; send('fold'); };
     $('b-call').onclick = () => send(A.canCheck ? 'check' : 'call');
-    $('b-raise').onclick = () => { if (!A.canRaise) return; raiseOpen = true; raiseAmt = 0; renderActions(); };
+    $('b-raise').onclick = () => { if (!A.canRaise) return; raiseOpen = true; raiseAmt = 0; clearShine(); renderActions(); };
     return;
   }
 
@@ -2320,6 +2336,15 @@ async function flopSpread(els, to) {
     move(els[1], to[1], { dur: 260, easing: 'cubic-bezier(.25,.85,.3,1)' }),
     move(els[0], to[2], { dur: 320, easing: 'cubic-bezier(.25,.85,.3,1)' }),
   ]);
+}
+
+// The premium-hand / nuts shine lives on the animation layer, above everything: when the raise panel slides up
+// over your cards, fade it straight out so it never shows through the bet buttons.
+function clearShine() {
+  document.querySelectorAll('.shine-fx, .shine-label, .sparkle').forEach(el => {
+    el.animate([{ opacity: getComputedStyle(el).opacity }, { opacity: 0 }], { duration: 160, fill: 'forwards' })
+      .finished.then(() => el.remove(), () => el.remove());
+  });
 }
 
 async function flipTo(el, html, dur = 340) {
@@ -4631,7 +4656,7 @@ const PLAY = {
     await sleep(600);
   },
 
-  // 7-2 game: the winner's seven-deuce flips face up, the table flashes and everyone's 4 BB slides over to them.
+  // 7-2 game: the winner's seven-deuce flips face up, the table flashes and everyone's 5 BB slides over to them.
   async bounty(ev) {
     P.shown[ev.id] = true;
     if (ev.id !== S.you.id) { P.reveal[ev.id] = ev.cards; P.holes[ev.id] = 2; }
