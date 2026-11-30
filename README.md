@@ -54,6 +54,7 @@ No-limit Texas Hold'em for you and your friends, played online in the browser an
   - **Revolver:** six shots their way. On their phone, bullet holes (black voids with black pixel debris) punch through the screen while the table shakes.
   - **💦 Hose:** a jet of water sprays across the table and soaks their screen.
   - **Their screen:** it stays covered until they tap it away.
+  - **Always offered:** every time you lose your whole stack, the picker appears once your phone has finished showing the hand, and you get 12 seconds to choose. The next hand waits for you, for up to 30 seconds. If it has already started (say your phone was locked), you can still take your revenge for a couple of minutes.
   - **Timing:** the game carries on about 4–5 seconds after you pick. Tap "Not this time" to skip.
   - **Sounds:** poo has a fart, a throw and a splat for everyone. The revolver fires 6 shots everyone hears, and the targeted player also hears bullets flying past. The hose sprays for everyone, and the targeted player also hears drowning.
 - **Board size:** the board grows as large as the table allows.

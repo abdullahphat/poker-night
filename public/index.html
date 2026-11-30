@@ -1217,6 +1217,7 @@ let lastEmoteSeq = null;
 function receive(st) {
   const prev = S;
   S = st;
+  S._at = Date.now();   // when this view arrived (for countdowns the server gives as 'ms left')
   pending = false;
   const em = st.emotes || [];
   if (lastEmoteSeq !== null) em.filter(e => e.seq > lastEmoteSeq).forEach(e => setTimeout(() => showEmote(e), 0));
@@ -2428,27 +2429,42 @@ function hoseIconSvg(w) {
 }
 
 // ---------- the picker (only on the stacked player's phone) ----------
-const rvSeen = {};      // hand no -> local deadline
+// The revenge offer lives on the table (S.you.revenge), so it survives a slow phone or the next hand
+// starting. It first appears once this phone has finished showing the hand you were stacked in; from then on it
+// stays up (even while the next hand plays) until you pick, skip or the time runs out.
 let rvSent = -1;
 function revengeMine() {
-  const h = S && S.hand;
-  if (!h || h.street !== 'done' || !h.stacked) return null;
-  return h.stacked.find(x => x.id === S.you.id && !x.done) || null;
+  const r = S && S.you && S.you.revenge;
+  if (!r || r.hand === rvSent) return null;
+  return r;
 }
 function updateRevengePicker() {
   const mine = revengeMine();
-  const h = S && S.hand;
   let box = $('rv-pick');
-  if (mine && rvSeen[h.no] == null) rvSeen[h.no] = Date.now() + (h.revengeLeft || 0) - 300;
-  const show = mine && !animating && !P && rvSent !== h.no && Date.now() < rvSeen[h.no];
+  // until this phone has told the server it's done with the hand, show the normal 12 s (the real clock starts then)
+  const dl = mine ? S._at + (mine.seen ? mine.left : Math.min(mine.left, 12500)) - 250 : 0;
+  // don't jump in before the bust hand has finished playing out on this phone
+  const ready = mine && (mine.seen || box || (!animating && !P));
+  const show = ready && Date.now() < dl;
   if (!show) { if (box) box.remove(); return; }
-  if (box && box.dataset.no === String(h.no)) return;
+  if (box && box.dataset.no === String(mine.hand)) {
+    // same offer: if the server gave more time (this phone finished the hand), restart the countdown bar
+    if (Math.abs(Number(box.dataset.dl) - dl) > 1500) {
+      box.dataset.dl = dl;
+      const bar = box.querySelector('.rv-timer i'), clone = bar.cloneNode();
+      clone.style.animationDuration = Math.max(0, dl - Date.now()) + 'ms';
+      bar.replaceWith(clone);
+      clearTimeout(box._t); box._t = setTimeout(updateRevengePicker, Math.max(0, dl - Date.now()) + 50);
+    }
+    return;
+  }
   if (box) box.remove();
+  const h = { no: mine.hand };
   const villain = (S.seats.find(p => p.id === mine.by) || {}).name || 'them';
-  const left = Math.max(0, rvSeen[h.no] - Date.now());
+  const left = Math.max(0, dl - Date.now());
   const icon = k => k === 'poo' ? pooIconSvg(52) : k === 'gun' ? revolverSvg(70) : hoseIconSvg(72);
   box = document.createElement('div');
-  box.id = 'rv-pick'; box.className = 'rv-pick'; box.dataset.no = h.no;
+  box.id = 'rv-pick'; box.className = 'rv-pick'; box.dataset.no = h.no; box.dataset.dl = dl;
   box.innerHTML = `<div class="rv-dim"></div><div class="rv-card">
       <div class="rv-kicker"><span>REVENGE!</span></div>
       <div class="rv-title"><b>${esc(villain)}</b> stacked you</div>
@@ -2465,7 +2481,7 @@ function updateRevengePicker() {
   };
   box.querySelectorAll('.rv-opt').forEach(b => b.onclick = () => send(b.dataset.k));
   box.querySelector('.rv-skip').onclick = () => send('skip');
-  setTimeout(() => { if ($('rv-pick') === box) updateRevengePicker(); }, left + 50);
+  box._t = setTimeout(() => { if ($('rv-pick') === box) updateRevengePicker(); }, left + 50);
 }
 
 // ---------- effect helpers ----------

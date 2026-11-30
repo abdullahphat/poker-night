@@ -243,9 +243,40 @@ test('getting stacked lets the loser pick one revenge, aimed at whoever stacked 
     t.revenge(ps[0].id, 'gun');
     const ev = t.events.at(-1);
     assert.deepStrictEqual([ev.t, ev.from, ev.to, ev.kind], ['revenge', ps[0].id, ps[1].id, 'gun']);
-    assert.throws(() => t.revenge(ps[0].id, 'hose'), /already/);
+    assert.throws(() => t.revenge(ps[0].id, 'hose'), /only for the player/);   // one revenge per bust
     assert.ok(!t.revengePending());
     assert.strictEqual(t.view(ps[2].id).hand.stacked[0].kind, 'gun');
+  }
+  assert.ok(done, 'saw a bust');
+});
+
+test('the revenge offer survives a slow phone and the next hand starting', () => {
+  let done = false;
+  for (let i = 0; i < 300 && !done; i++) {
+    const { t, ps } = makeTable([100, 300, 300], 1, 2, { showEquity: false });
+    ps.forEach(p => { p.connected = 1; });
+    t.startHand();
+    while (t.handActive()) t.act(t.hand.toAct, ps[0].id === t.hand.toAct || ps[1].id === t.hand.toAct ? 'allin' : 'fold');
+    if (ps[0].stack !== 0) continue;
+    done = true;
+    const r = t.revenges[ps[0].id];
+    assert.ok(r && r.by === ps[1].id);
+    // the phone finishes the hand late: the window restarts from then
+    assert.ok(r.until - Date.now() > 100000, 'the offer lasts a couple of minutes'); 
+    assert.ok(t.revengeHold() - Date.now() <= t.animMs + 30050, 'but the next hand only waits ~30 s after the animations');
+    assert.ok(t.revengeSeen(ps[0].id));
+    assert.ok(t.revenges[ps[0].id].until >= Date.now() + 11000);
+    assert.ok(!t.revengeSeen(ps[0].id), 'only once');
+    assert.ok(t.view(ps[0].id).you.revenge.left > 10000);
+    assert.strictEqual(t.view(ps[2].id).you.revenge, null);
+    // the next hand starts anyway (e.g. they went offline): they can still take it
+    t.startHand();
+    assert.ok(t.handActive());
+    const before = t.hand.deadline;
+    t.revenge(ps[0].id, 'hose');
+    assert.strictEqual(t.events.at(-1).t, 'revenge');
+    assert.strictEqual(t.hand.deadline, before + 4300, 'turn clock paused for the revenge');
+    assert.strictEqual(t.view(ps[0].id).you.revenge, null);
   }
   assert.ok(done, 'saw a bust');
 });

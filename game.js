@@ -175,7 +175,7 @@ function money(p) {
 // timers and the between-hands pause so nobody is rushed while animations play.
 const ANIM = { start: 650, blind: 580, dealBase: 800, dealCard: 170, fold: 550, check: 500, chips: 720,
   collect: 850, flop: 2300, street: 1300, runoutPause: 800, reveal: 900, refund: 650, win: 1300, showdown: 3600, show: 1100, rabbit: 2200, bounty: 2600, peel: 7500,
-  revenge: 4300, revengePick: 9000 };
+  revenge: 4300, revengePick: 12000, revengeWait: 30000, revengeKeep: 120000 };
 
 // Revenge for a player who loses all their chips in a hand: one of these, aimed at whoever stacked them.
 const REVENGES = { poo: 'throws poo at', gun: 'empties a revolver at', hose: 'hoses down' };
@@ -205,6 +205,7 @@ class Table {
     this.departed = [];     // results of players who have left
     this.emotes = [];       // recent emotes, shown on every phone straight away
     this.emoteSeq = 0;
+    this.revenges = {};   // loser id -> { by, hand, until, seen } : a revenge they're still owed
     this.chat = [];         // recent chat messages
     this.chatSeq = 0;
     this.events = [];       // public, ordered list of things that happened (drives animations)
@@ -657,33 +658,60 @@ class Table {
       if (!by && biggest) by = biggest.id;
       if (!by || by === id || !this.player(by)) continue;
       h.stacked.push({ id, by, kind: null, done: false });
+      // the offer lives on the table, not the hand, so it survives a slow phone or the next hand starting.
+      // The clock really starts once the loser's phone has finished showing the hand (revengeSeen).
+      // `hold`: how long the next hand waits for them; `until`: how long the offer itself lasts
+      const now = Date.now();
+      this.revenges[id] = { by, hand: h.no, seen: false, hold: now + this.animMs + ANIM.revengeWait, until: now + this.animMs + ANIM.revengeKeep };
     }
-    // the stacked player gets a few seconds (after the hand's animations) to pick their revenge
-    h.revengeDeadline = h.stacked.length ? Date.now() + this.animMs + ANIM.revengePick : 0;
   }
 
-  // Is the next hand on hold for revenge? (someone stacked who's still online and hasn't picked yet, before the deadline)
-  revengePending(now = Date.now()) {
-    const h = this.hand;
-    if (!h || !h.stacked || !h.stacked.length || h.street !== 'done') return false;
-    if (now > h.revengeDeadline) return false;
-    return h.stacked.some(s => !s.done && this.player(s.id) && this.player(s.id).connected > 0);
+  // The loser's phone has finished the hand's animations and is showing the picker: give them the full window.
+  revengeSeen(id) {
+    const r = this.revenges[id];
+    if (!r || r.seen) return false;
+    r.seen = true;
+    r.until = r.hold = Date.now() + ANIM.revengePick;
+    return true;
   }
+
+  // the revenge offer `id` still has, if any (expired ones are dropped)
+  revengeFor(id, now = Date.now()) {
+    const r = this.revenges[id];
+    if (!r) return null;
+    if (now > r.until + 1500 || !this.player(r.by) || !this.player(id)) { delete this.revenges[id]; return null; }
+    return r;
+  }
+
+  // Is the next hand on hold for revenge? Someone stacked in the hand just finished, still online, who hasn't
+  // picked or skipped yet. Returns when the hold ends (ms timestamp) or 0.
+  revengeHold(now = Date.now()) {
+    const h = this.hand;
+    if (!h || h.street !== 'done') return 0;
+    let until = 0;
+    for (const id of Object.keys(this.revenges)) {
+      const r = this.revengeFor(id, now);
+      if (r && r.hand === h.no && now < r.hold && this.player(id).connected > 0) until = Math.max(until, r.hold);
+    }
+    return until;
+  }
+  revengePending(now = Date.now()) { return this.revengeHold(now) > 0; }
 
   // The stacked player picks a revenge ('poo' | 'gun' | 'hose'), or skips with kind 'skip'.
+  // Allowed until their offer runs out, even if the next hand has already started.
   revenge(id, kind) {
-    const h = this.hand;
-    const s = h && h.street === 'done' && h.stacked && h.stacked.find(x => x.id === id);
-    if (!s) throw new Error('Revenge is only for the player who just got stacked');
-    if (s.done) throw new Error('You already got your revenge');
+    const r = this.revengeFor(id);
+    if (!r) throw new Error('Revenge is only for the player who just got stacked');
     if (kind !== 'skip' && !REVENGES[kind]) throw new Error('Unknown revenge');
-    s.done = true;
+    delete this.revenges[id];
+    const s = this.hand && this.hand.no === r.hand && this.hand.stacked && this.hand.stacked.find(x => x.id === id);
+    if (s) { s.done = true; if (kind !== 'skip') s.kind = kind; }
     if (kind === 'skip') return false;
-    s.kind = kind;
-    const from = this.player(id), to = this.player(s.by);
-    this.addLog(`${from.name} ${REVENGES[kind]} ${to ? to.name : 'the table'}`);
-    this.animMs = 0;
-    this.emit('revenge', { from: id, to: s.by, kind }, ANIM.revenge);
+    const from = this.player(id), to = this.player(r.by);
+    this.addLog(`${from.name} ${REVENGES[kind]} ${to.name}`);
+    if (!this.handActive()) this.animMs = 0;
+    else if (this.hand.toAct) this.hand.deadline += ANIM.revenge;   // picked mid-hand: nobody's clock runs while it plays
+    this.emit('revenge', { from: id, to: r.by, kind }, ANIM.revenge);
     return true;
   }
 
@@ -836,6 +864,7 @@ class Table {
       table: { id: this.id, sb: this.sb, bb: this.bb, buyIn: this.buyIn, started: this.started,
         handNo: this.handNo, turnSeconds: this.turnSeconds, maxSeats: MAX_SEATS, sevenTwo: this.sevenTwo },
       you: me ? { id: me.id, seat: me.seat, isHost: me.isHost, stack: me.stack, sittingOut: me.sittingOut, straddle: !!me.straddle, rebuyMax: this.rebuyMax(me.id),
+        revenge: (r => r ? { by: r.by, hand: r.hand, seen: r.seen, left: Math.max(0, r.until - Date.now()) } : null)(this.revengeFor(me.id)),
         inHand: !!(h && h.ps[forId] && this.handActive()) } : null,
       seats,
       hand: h ? {
@@ -845,7 +874,6 @@ class Table {
         currentBet: h.currentBet, toAct: h.toAct, deadline: h.deadline,
         rabbit: h.rabbit || null,
         stacked: h.stacked && h.street === 'done' ? h.stacked.map(x => ({ id: x.id, by: x.by, done: x.done, kind: x.kind })) : null,
-        revengeLeft: h.stacked && h.street === 'done' ? Math.max(0, h.revengeDeadline - Date.now()) : 0,
       } : null,
       events: this.events.slice(-150),
       actions: me ? this.legalActions(forId) : null,

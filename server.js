@@ -91,7 +91,7 @@ function scheduleNextHand(entry) {
     ? Math.max(400, (t.handEndedAt || Date.now()) + t.animMs + HAND_PAUSE_MS - Date.now())
     : FIRST_HAND_DELAY_MS;
   // someone just got stacked: hold the next hand while they pick their revenge
-  if (t.revengePending()) delay = Math.max(delay, t.hand.revengeDeadline - Date.now() + 200);
+  if (t.revengePending()) delay = Math.max(delay, t.revengeHold() - Date.now() + 200);
   startNextHandIn(entry, delay);
 }
 
@@ -204,7 +204,15 @@ const api = {
         }
         break;
       }
-      case 'idle': markIdle(entry, p.token, Number(body.no)); return { ok: true };
+      case 'idle':
+        // a stacked player's phone is done with the hand and showing the picker: start their full pick window
+        // now (not from when the server finished the hand), and hold the next hand for it
+        if (t.revengeSeen(p.id)) {
+          if (entry.nextHandTimer && t.revengePending()) startNextHandIn(entry, Math.max(entry.nextHandAt - Date.now(), t.revengeHold() - Date.now() + 200));
+          markIdle(entry, p.token, Number(body.no));
+          break;
+        }
+        markIdle(entry, p.token, Number(body.no)); return { ok: true };
       case 'peeled':
         // everyone still in the hand has turned the river over: no need to wait out the peel time limit
         // ...but never cut short the revenge picker or a revenge that's playing
