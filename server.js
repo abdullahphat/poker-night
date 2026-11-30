@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { Table, money, ANIM } = require('./game');
+const Bot = require('./bot');
 
 const PORT = process.env.PORT || 3000;
 const FIRST_HAND_DELAY_MS = 3000;     // once a second player sits down, deal after a short beat
@@ -27,6 +28,7 @@ function send(res, status, body, headers = {}) {
   res.writeHead(status, {
     'Content-Type': isObj ? 'application/json' : 'text/plain',
     'Cache-Control': 'no-store',
+    'X-Build': BUILD,
     ...headers,
   });
   res.end(isObj ? JSON.stringify(body) : body);
@@ -69,14 +71,105 @@ function auth(entry, token) {
 }
 
 // ---------- live updates ----------
+// Which version of the app this server is running. Phones that kept an old page open across an update
+// (the server restarts on every deploy) see a different build here and reload themselves at a safe moment.
+const BUILD = crypto.createHash('sha1')
+  .update(fs.readFileSync(path.join(__dirname, 'public', 'index.html')))
+  .update(fs.readFileSync(path.join(__dirname, 'game.js')))
+  .digest('hex').slice(0, 10);
+
 function broadcast(entry) {
   entry.lastActive = Date.now();
   for (const c of entry.clients) {
     const p = entry.table.players.find(x => x.token === c.token);
     const payload = p ? entry.table.view(p.id) : { gone: true };
+    payload.build = BUILD;
     c.res.write(`data: ${JSON.stringify(payload)}\n\n`);
   }
   scheduleNextHand(entry);
+  driveBots(entry);
+}
+
+// ---------- AI opponents ----------
+// The server plays the bots' seats: when it's a bot's turn it waits for everyone's animations to finish
+// (the same allowance the turn timer gets), "thinks" for a moment, then acts. After a hand it may emote,
+// take its revenge if it was stacked, and rebuy if it's bust.
+function driveBots(entry) {
+  const t = entry.table, h = t.hand;
+  if (!t.players.some(p => p.bot)) return;
+  if (h && t.handActive() && h.toAct) {
+    const p = t.player(h.toAct);
+    const key = `${h.no}:${h.toAct}:${t.seq}`;
+    if (p && p.bot && entry.botKey !== key) {
+      entry.botKey = key;
+      clearTimeout(entry.botTimer);
+      const animLeft = Math.max(0, h.deadline - t.turnSeconds * 1000 - Date.now());
+      entry.botTimer = setTimeout(() => {
+        try {
+          if (!t.handActive() || t.hand.toAct !== p.id) return;
+          let a = null;
+          try { a = Bot.decide(t, p.id); } catch (e) { console.error('bot decide', e); }
+          try { if (!a) throw new Error('no move'); t.act(p.id, a.type, a.amount); }
+          catch (e) { const L = t.legalActions(p.id); t.act(p.id, L.canCheck ? 'check' : 'fold'); }
+          broadcast(entry);
+        } catch (e) { console.error('bot act', e); }
+      }, animLeft + Bot.thinkMs(t, p.id));
+    }
+  }
+  if (h && h.street === 'done' && entry.botDoneFor !== h.no) {
+    entry.botDoneFor = h.no;
+    const after = Math.max(0, (t.handEndedAt || Date.now()) + t.animMs - Date.now());
+    const res = h.results || { winners: [], shown: {} };
+    for (const p of t.players.filter(x => x.bot)) {
+      const id = p.id;
+      const rv = t.revengeFor(id);
+      if (rv) {
+        // an AI always hits back at a person who stacked it; at another AI only sometimes, so all-AI tables keep moving
+        const at = t.player(rv.by);
+        if (at && at.bot && Math.random() < 0.6) { try { takeRevenge(entry, id, 'skip'); } catch (e) {} }
+        else setTimeout(() => {
+          try {
+            if (!t.revengeFor(id)) return;
+            takeRevenge(entry, id, ['poo', 'gun', 'hose'][Math.floor(Math.random() * 3)]);
+            broadcast(entry);
+          } catch (e) { console.error('bot revenge', e); }
+        }, after + 1800 + Math.random() * 1500);
+      }
+      const won = res.winners.some(w => w.id === id);
+      const showed = res.shown && res.shown[id];
+      if ((won || showed) && Math.random() < 0.3) {
+        const pick = won ? ['laughing', 'fire', 'thanks', 'gg', 'sorry'] : ['nicehand', 'angry', 'thinking', 'gg', 'vomit'];
+        setTimeout(() => { try { t.emote(id, pick[Math.floor(Math.random() * pick.length)]); broadcast(entry); } catch (e) {} }, after + 600 + Math.random() * 900);
+      }
+      if (p.stack === 0) {
+        setTimeout(() => {
+          try { const q = t.player(id); if (q && q.stack === 0 && t.rebuyMax(id) > 0) { t.rebuy(id); broadcast(entry); } } catch (e) {}
+        }, after + 2500);
+      }
+    }
+  }
+}
+
+// sit an AI with this profile down, with a name from that profile's list that isn't taken yet
+function addBotTo(t, prof) {
+  const used = new Set(t.players.map(x => x.name.toLowerCase()));
+  const pool = Bot.PROFILES[prof].names.concat(Bot.NAMES);
+  const name = pool.find(n => !used.has(n.toLowerCase())) || `Bot ${t.players.length + 1}`;
+  return t.addBot(name, Bot.persona(prof));
+}
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+// a stacked player (or bot) takes revenge: it plays for ~4 s, then the game carries on
+function takeRevenge(entry, id, kind) {
+  const t = entry.table;
+  const played = t.revenge(id, kind);
+  if (played) entry.revengeUntil = Date.now() + ANIM.revenge;
+  if (entry.nextHandTimer && !t.revengePending()) {
+    // never before the hand's own animations (showdown, run-out) have finished on everyone's phone
+    const handAnimsDone = t.hand && t.hand.street === 'done' ? (t.handEndedAt || 0) + t.animMs + HAND_PAUSE_MS : 0;
+    startNextHandIn(entry, Math.max(HAND_PAUSE_MS, (entry.revengeUntil || 0) - Date.now() + 400, handAnimsDone - Date.now()));
+  }
+  return played;
 }
 
 function scheduleNextHand(entry) {
@@ -84,6 +177,7 @@ function scheduleNextHand(entry) {
   // Hands deal automatically whenever at least two players are sat in with chips.
   if (t.handActive() || entry.nextHandTimer) return;
   if (t.eligible().length < 2) return;
+  if (!t.players.some(p => !p.bot && p.connected > 0)) return;   // nobody watching: don't let the bots play on alone
   // Normally every phone reports when it has finished animating the hand ('idle') and the next hand is dealt
   // 1 s after the last one. This timer is only the backstop, counted from when the hand actually ended
   // (so a rebuy or someone sitting in long after a hand doesn't wait out the old animation time again).
@@ -101,7 +195,7 @@ function markIdle(entry, token, no) {
   if (!t.hand || t.hand.no !== no || t.handActive()) return;
   if (entry.idleFor !== no) { entry.idleFor = no; entry.idle = new Set(); }
   entry.idle.add(token);
-  const waiting = t.players.filter(p => p.connected > 0 && !entry.idle.has(p.token));
+  const waiting = t.players.filter(p => p.connected > 0 && !p.bot && !entry.idle.has(p.token));
   if (t.revengePending() || Date.now() < (entry.revengeUntil || 0)) return;   // revenge picker open / playing
   if (!waiting.length && entry.nextHandTimer && entry.nextHandAt - Date.now() > HAND_PAUSE_MS) startNextHandIn(entry, HAND_PAUSE_MS);
 }
@@ -139,11 +233,19 @@ const api = {
     const buyIn = int(body.buyIn, 'Buy-in', bb * 10, bb * 1000, money);
     const turnSeconds = int(body.turnSeconds || 30, 'Turn timer', 10, 120);
     const id = code();
-    const table = new Table({ id, smallBlind: sb, bigBlind: bb, buyIn, turnSeconds, sevenTwo: !!body.sevenTwo });
+    const table = new Table({ id, smallBlind: sb, bigBlind: bb, buyIn, turnSeconds, sevenTwo: !!body.sevenTwo, squid: !!body.squid });
     const entry = { table, clients: new Set(), lastActive: Date.now(), nextHandTimer: null };
     tables.set(id, entry);
     const token = crypto.randomBytes(16).toString('hex');
     table.addPlayer(cleanName(body.name), token);
+    // solo mode: sit some AI opponents down straight away
+    const bots = int(body.bots || 0, 'AI opponents', 0, 8);
+    // one profile for every AI, or 'mixed': a different profile in each seat
+    const mix = shuffle(Bot.PROFILE_KEYS.slice());
+    for (let i = 0; i < bots; i++) {
+      const prof = Bot.PROFILES[body.botProfile] ? body.botProfile : body.botLevel === 'pro' ? 'reg' : mix[i % mix.length];
+      addBotTo(table, prof);
+    }
     return { tableId: id, token };
   },
 
@@ -162,7 +264,7 @@ const api = {
   async info(body) {
     const entry = getEntry(body.tableId);
     const t = entry.table;
-    return { tableId: t.id, sb: t.sb, bb: t.bb, buyIn: t.buyIn, players: t.players.length, full: t.players.length >= 9, sevenTwo: t.sevenTwo };
+    return { tableId: t.id, sb: t.sb, bb: t.bb, buyIn: t.buyIn, players: t.players.length, full: t.players.length >= 9, sevenTwo: t.sevenTwo, squid: t.squid };
   },
 
   async whoami(body) {
@@ -183,7 +285,11 @@ const api = {
       case 'straddle': t.setStraddle(p.id, !!body.on); break;
       case 'sitin': t.setSittingOut(p.id, false); break;
       case 'rebuy': t.rebuy(p.id); break;
-      case 'leave': t.removePlayer(p.id); break;
+      case 'leave':
+        t.removePlayer(p.id);
+        // the last real person left: the AI players go too
+        if (!t.players.some(x => !x.bot)) for (const b of t.players.slice()) t.removePlayer(b.id);
+        break;
       case 'show':
         t.showCards(p.id);
         // give everyone a moment to see the cards before the next hand is dealt
@@ -196,12 +302,21 @@ const api = {
         break;
       case 'say': t.say(p.id, body.text); break;
       case 'revenge': {
-        const played = t.revenge(p.id, String(body.kind || ''));
-        if (played) entry.revengeUntil = Date.now() + ANIM.revenge;
-        // the revenge plays for ~4 s, then the game carries on (or straight away if they skipped)
-        if (entry.nextHandTimer && !t.revengePending()) {
-          startNextHandIn(entry, Math.max(HAND_PAUSE_MS, (entry.revengeUntil || 0) - Date.now() + 400));
-        }
+        takeRevenge(entry, p.id, String(body.kind || ''));
+        break;
+      }
+      case 'addbot': {
+        if (!p.isHost) throw new Error('Only the host can add AI players');
+        const prof = Bot.PROFILES[body.profile] ? body.profile : body.level === 'pro' ? 'reg'
+          : Bot.PROFILE_KEYS[Math.floor(Math.random() * Bot.PROFILE_KEYS.length)];
+        addBotTo(t, prof);
+        break;
+      }
+      case 'removebot': {
+        if (!p.isHost) throw new Error('Only the host can remove AI players');
+        const b = t.player(String(body.id || ''));
+        if (!b || !b.bot) throw new Error('That is not an AI player');
+        t.removePlayer(b.id);
         break;
       }
       case 'idle':
@@ -242,7 +357,7 @@ function serveStatic(req, res, urlPath) {
     if (err) return send(res, 404, 'Not found');
     res.writeHead(200, { 'Content-Type': TYPES[path.extname(full)] || 'application/octet-stream',
       'Cache-Control': file === '/index.html' ? 'no-cache' : 'public, max-age=3600' });
-    res.end(data);
+    res.end(file === '/index.html' ? data.toString().replace('__BUILD__', BUILD) : data);
   });
 }
 

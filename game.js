@@ -175,7 +175,7 @@ function money(p) {
 // timers and the between-hands pause so nobody is rushed while animations play.
 const ANIM = { start: 650, blind: 580, dealBase: 800, dealCard: 170, fold: 550, check: 500, chips: 720,
   collect: 850, flop: 2300, street: 1300, runoutPause: 800, reveal: 900, refund: 650, win: 1300, showdown: 3600, show: 1100, rabbit: 2200, bounty: 2600, peel: 7500,
-  revenge: 4300, revengePick: 12000, revengeWait: 30000, revengeKeep: 120000 };
+  squid: 2900, revenge: 4300, revengePick: 12000, revengeWait: 30000, revengeKeep: 120000 };
 
 // Revenge for a player who loses all their chips in a hand: one of these, aimed at whoever stacked them.
 const REVENGES = { poo: 'throws poo at', gun: 'empties a revolver at', hose: 'hoses down' };
@@ -186,13 +186,14 @@ const EMOTES = { confused: '😕', angry: '😡', laughing: '😂', freezing: '�
   nicehand: '👏', gg: '🤝', thanks: '🙏', sorry: '😬' };
 
 class Table {
-  constructor({ id, smallBlind, bigBlind, buyIn, turnSeconds = 30, showEquity = true, sevenTwo = false }) {
+  constructor({ id, smallBlind, bigBlind, buyIn, turnSeconds = 30, showEquity = true, sevenTwo = false, squid = false }) {
     this.id = id;
     this.sb = smallBlind;
     this.bb = bigBlind;
     this.buyIn = buyIn;
     this.turnSeconds = turnSeconds;
     this.showEquity = showEquity;
+    this.squid = !!squid;           // squid game: win 3+ hands in a row and everyone pays you 1, 2, 4, 8… BB
     this.sevenTwo = !!sevenTwo;     // 7-2 game: winning a hand with 7-2 collects a 4 BB bounty from everyone dealt in
     this.players = [];      // seated players
     this.hand = null;       // current hand, null between hands
@@ -215,6 +216,8 @@ class Table {
 
   emit(t, data, ms = 0) {
     this.events.push({ seq: ++this.seq, t, ...data });
+    // the betting of the current hand, street by street (the AI reads this to estimate everyone's range)
+    if ((t === 'act' || t === 'blind') && this.hand) (this.hand.actions = this.hand.actions || []).push({ street: this.hand.street, t, ...data });
     if (this.events.length > 300) this.events.splice(0, this.events.length - 300);
     this.animMs += ms;
   }
@@ -237,6 +240,15 @@ class Table {
 
   player(id) { return this.players.find(p => p.id === id); }
 
+  // An AI opponent: a normal seat that the server plays for (see bot.js). Always "connected".
+  addBot(name, persona) {
+    const p = this.addPlayer(name, 'bot:' + crypto.randomBytes(8).toString('hex'));
+    p.bot = true;
+    p.connected = 1;
+    p.persona = persona;
+    return p;
+  }
+
   removePlayer(id) {
     const p = this.player(id);
     if (!p) return;
@@ -256,7 +268,7 @@ class Table {
     // keep their result so the results table still adds up for settling up
     this.departed.push({ name: p.name, bought: p.bought, stack: p.stack, net: p.stack - p.bought });
     this.addLog(`${p.name} left the table`);
-    if (p.isHost && this.players.length) this.players[0].isHost = true;
+    if (p.isHost && this.players.length) (this.players.find(x => !x.bot) || this.players[0]).isHost = true;
   }
 
   setSittingOut(id, value) {
@@ -284,6 +296,7 @@ class Table {
     });
     if (!others.length) return full;               // alone at the table: normal 100 BB
     const leader = Math.max(...others);
+    if (leader <= 0) return full;                  // nobody has any chips (the winner left): anyone can rebuy
     return Math.max(0, Math.min(full, leader - p.stack));
   }
   rebuy(id) {
@@ -642,20 +655,53 @@ class Table {
     }
   }
 
+  // Squid game: count each player's wins in a row ("buttons"). Whoever wins a hand outright adds a button and
+  // everyone else's count goes back to 0; a chopped pot resets everyone to 0. From 3 in a row, every other player
+  // dealt in pays the winner a penalty: 1 BB at 3, 2 BB at 4, 4 BB at 5, doubling with every win after that.
+  paySquid(results) {
+    const h = this.hand;
+    const top = [...results.winners].sort((a, b) => b.amount - a.amount);
+    const chopped = top.length > 1 && top[1].amount === top[0].amount;
+    if (chopped) for (const p of this.players) p.streak = 0;     // a chop: nobody won it outright, everyone starts again
+    else if (top.length) {
+      const wid = top[0].id;
+      for (const p of this.players) if (p.id !== wid) p.streak = 0;
+      const w = this.player(wid);
+      if (w) {
+        w.streak = (w.streak || 0) + 1;
+        if (w.streak >= 3) {
+          const per = this.bb * 2 ** (w.streak - 3);
+          const payments = [];
+          for (const id of h.order) {
+            if (id === wid) continue;
+            const p = this.player(id);
+            if (!p) continue;
+            const amt = Math.min(per, p.stack);
+            if (amt <= 0) continue;
+            p.stack -= amt; w.stack += amt;
+            payments.push({ id, amount: amt, stack: p.stack });
+          }
+          const total = payments.reduce((a, x) => a + x.amount, 0);
+          this.addLog(`${w.name} has won ${w.streak} in a row: everyone pays ${money(per)} (${money(total)})`);
+          this.emit('squid', { id: wid, streak: w.streak, per, payments, stack: w.stack, total }, payments.length ? ANIM.squid : 900);
+        }
+      }
+    }
+    this.emit('streak', { streaks: Object.fromEntries(this.players.map(p => [p.id, p.streak || 0])) }, 350);
+  }
+
   // Who got stacked this hand: anyone dealt in who started with chips and has none left.
   // Their "villain" is whoever won the main pot they were in (or the 7-2 bounty winner / biggest winner).
   findStacked(results, pots, live) {
     const h = this.hand;
     h.stacked = [];
-    const biggest = [...results.winners].sort((a, b) => b.amount - a.amount)[0];
     for (const id of h.order) {
       const p = this.player(id);
-      if (!p || p.stack > 0) continue;
-      if (results.winners.some(w => w.id === id)) continue;
+      if (!p || p.stack > 0) continue;   // anyone left with nothing, even if they won a sliver and then paid a 7-2 bounty
       let by = null;
       const potIdx = pots.findIndex(pt => pt.eligible.includes(id));
       if (potIdx >= 0) by = results.pots[potIdx].winners.find(w => w !== id) || null;
-      if (!by && biggest) by = biggest.id;
+      if (!by) { const b = results.winners.filter(w => w.id !== id).sort((a, b) => b.amount - a.amount)[0]; if (b) by = b.id; }
       if (!by || by === id || !this.player(by)) continue;
       h.stacked.push({ id, by, kind: null, done: false });
       // the offer lives on the table, not the hand, so it survives a slow phone or the next hand starting.
@@ -824,6 +870,7 @@ class Table {
     for (const w of results.winners) stacks[w.id] = this.player(w.id).stack;
     this.emit('win', { no: h.no, result: results, stacks }, showdown ? ANIM.showdown : ANIM.win);
     if (this.sevenTwo) this.payBounties(results);
+    if (this.squid) this.paySquid(results);
     this.findStacked(results, pots, live);
     if (h.peelPending) h.afterPeelMs = this.animMs - h.animAtPeel + 700;
     h.street = 'done';
@@ -851,7 +898,7 @@ class Table {
       return {
         id: p.id, name: p.name, seat: p.seat, stack: p.stack, bought: p.bought,
         net: p.stack + (hp && this.handActive() ? hp.total : 0) - p.bought,
-        sittingOut: p.sittingOut, connected: p.connected > 0, isHost: p.isHost,
+        sittingOut: p.sittingOut, connected: p.connected > 0, isHost: p.isHost, bot: p.bot ? ((p.persona && p.persona.profile) || 'casual') : false, streak: p.streak || 0,
         inHand: !!hp, folded: hp ? hp.folded : false, allIn: hp ? hp.allIn : false,
         bet: hp ? hp.bet : 0, last: hp ? hp.last : '', cards,
         isDealer: h ? h.dealerId === p.id : false,
@@ -862,7 +909,7 @@ class Table {
     if (h && h.ps[forId] && h.board.length >= 3) myHand = bestHand([...h.ps[forId].cards, ...h.board]).name;
     return {
       table: { id: this.id, sb: this.sb, bb: this.bb, buyIn: this.buyIn, started: this.started,
-        handNo: this.handNo, turnSeconds: this.turnSeconds, maxSeats: MAX_SEATS, sevenTwo: this.sevenTwo },
+        handNo: this.handNo, turnSeconds: this.turnSeconds, maxSeats: MAX_SEATS, sevenTwo: this.sevenTwo, squid: this.squid },
       you: me ? { id: me.id, seat: me.seat, isHost: me.isHost, stack: me.stack, sittingOut: me.sittingOut, straddle: !!me.straddle, rebuyMax: this.rebuyMax(me.id),
         revenge: (r => r ? { by: r.by, hand: r.hand, seen: r.seen, left: Math.max(0, r.until - Date.now()) } : null)(this.revengeFor(me.id)),
         inHand: !!(h && h.ps[forId] && this.handActive()) } : null,

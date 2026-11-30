@@ -53,10 +53,40 @@ No-limit Texas Hold'em for you and your friends, played online in the browser an
   - **💩 Poo:** a hand scoops up a handful and throws it. It splats over their name and cards, and on their phone a brown mush slams into the screen.
   - **Revolver:** six shots their way. On their phone, bullet holes (black voids with black pixel debris) punch through the screen while the table shakes.
   - **💦 Hose:** a jet of water sprays across the table and soaks their screen.
-  - **Their screen:** it stays covered until they tap it away.
+  - **Their screen:** it stays covered until they tap it away, or fades by itself after 10 seconds. The game carries on either way.
   - **Always offered:** every time you lose your whole stack, the picker appears once your phone has finished showing the hand, and you get 12 seconds to choose. The next hand waits for you, for up to 30 seconds. If it has already started (say your phone was locked), you can still take your revenge for a couple of minutes.
   - **Timing:** the game carries on about 4–5 seconds after you pick. Tap "Not this time" to skip.
   - **Sounds:** poo has a fart, a throw and a splat for everyone. The revolver fires 6 shots everyone hears, and the targeted player also hears bullets flying past. The hose sprays for everyone, and the targeted player also hears drowning.
+- **Squid game:** pick "🦑 Squid game" when you create a table. It can be combined with the 7-2 game.
+  - **Buttons:** every hand you win in a row earns a "button", shown as a small pink mark on your seat. When someone else wins a hand, everyone else's count goes back to 0, and a chopped pot resets everyone to 0.
+  - **Penalties:** at 3 in a row, every other player dealt in pays you 1 BB. It's 2 BB at 4, 4 BB at 5, 8 BB at 6, and it keeps doubling. A pink "3 in a row!" banner shows, and the chips slide over to you.
+- **Solo mode:** on the start page, choose "🤖 Solo vs AI" under "Who's playing". Pick 1 (heads-up), 2, 3 or 5 AI opponents and an opponent type, then tap "Deal me in". You're dealt in within a few seconds using the stakes, buy-in and game options you chose. Friends can still join with the table link later.
+- **Player profiles (for practising exploits):** in solo mode, pick an opponent type, or "🎲 Mixed" for a different type in every seat. The host can also add any type from the menu. Each AI wears a badge showing its type.
+  - **🧠 REG:** an estimated GTO style (see below). Balanced and hard to exploit.
+  - **🦈 TAG (tight-aggressive):** tighter than GTO, bets value and strong draws hard, few pure bluffs. Steal its blinds, and fold marginal hands to its raises.
+  - **🪨 NIT (tight-passive):** plays very few hands and mostly calls. It folds too much, so bluff it; when it raises, believe it.
+  - **🔥 LAG (loose-aggressive):** wide opens, light 3-bets, lots of semi-bluffs. Call down lighter and trap it.
+  - **🐟 FISH (loose-passive):** limps and calls far too much, and rarely raises or folds. Value-bet thin and big, and never bluff it.
+  - **🤪 MANIAC:** raises almost everything, overbets and bluffs constantly. Let it bluff into you.
+  - **Measured over 3,000 simulated 6-player hands:**
+
+    | | VPIP | PFR | Aggression | Folds to a bet |
+    |---|---|---|---|---|
+    | 🧠 REG | 18% | 11% | 1.3 | 36% |
+    | 🦈 TAG | 16% | 10% | 2.5 | 47% |
+    | 🪨 NIT | 14% | 6% | 0.7 | 52% |
+    | 🔥 LAG | 35% | 28% | 2.7 | 40% |
+    | 🐟 FISH | 50% | 5% | 0.2 | 12% |
+    | 🤪 MANIAC | 54% | 44% | 8.1 | 26% |
+- **REG in detail (estimated GTO):** it's based on the principles solvers find. A real solver needs hours per spot, so this is an approximation.
+  - **Before the flop:** solver-like ranges for each seat, from about 14% of hands in early position to about 46% on the button. It mixes its play at the edges of its ranges, 3-bets and 4-bets with value hands plus bluffs, and defends the big blind wide.
+  - **After the flop:** it estimates everyone's range from the betting. It bets more often when its range is ahead, sizes bets to the board, value-bets its best hands and bluffs its worst in GTO ratios. When you bet, it defends at least the "minimum defence frequency".
+- **AI opponents:** the host can tap "🤖 Play against AI" when they're alone, or "Add an AI player" in the menu (as many as there are seats). Each AI is marked 🤖 and has its own playing style.
+  - **Fair play:** it only knows what a real player would: its own cards, the board and the betting.
+  - **How it plays:** it raises good hands, folds bad ones, weighs pot odds and bluffs now and then.
+  - **Between hands:** it rebuys when it's bust, sends the odd emote, and takes its revenge if you stack it.
+  - **Removing it:** the host can remove an AI from the menu. AIs leave when the last person does, and nothing deals while no one is connected.
+- **Always the latest version:** when you upload an update, every open phone reloads to the new version by itself as soon as it isn't playing a hand.
 - **Board size:** the board grows as large as the table allows.
 - Turn timer (a player who times out is checked or folded and sat out). Players reconnect after a refresh or phone lock. Also sitting out.
 - **Rejoin your last table:** the start page remembers the last table you sat at on this phone and shows a Rejoin card at the top. It takes you straight back to your seat, or to the join screen if you'd left. It disappears by itself once the table closes, or tap ✕ to forget it.
@@ -114,6 +144,9 @@ To try it with your phone on the same Wi-Fi, open `http://<your-computer's-IP>:3
 
 | File | What it does |
 |---|---|
+| `profiles.js` | The TAG, NIT, LAG, FISH and MANIAC player types: each plays its style, with its own leaks. |
+| `gto.js` | The Pro (GTO-style) AI: pre-flop ranges, range estimates, and balanced betting and defending after the flop. |
+| `bot.js` | The AI opponents: hand strength from a quick simulation against random hands, and the betting decisions. |
 | `game.js` | The poker engine: deck, betting rules, side pots, hand ranking, and the per-player view that hides other players' cards. It also records a public list of events (deal, bet, collect, flop, etc.) that every phone plays back as animations. All amounts are whole pence. |
 | `server.js` | Web server with no dependencies. Serves the page, handles join/create/actions (`POST /api/...`) and pushes live table updates to each phone over Server-Sent Events (`/api/stream`). |
 | `public/sounds/` | The recorded sound clips: `chips.wav`, `check.wav`, `draw1-3.wav` (card draws), `allin.mp3` (all-in music), `shine.mp3` and the `rv_*.mp3` revenge sounds. See `README.txt` there. |
@@ -123,6 +156,5 @@ To try it with your phone on the same Wi-Fi, open `http://<your-computer's-IP>:3
 
 ### Ideas for next steps
 - Save tables to a database so they survive restarts.
-- Chat or emoji reactions at the table.
 - Pre-action buttons (check/fold, call any).
 - A native iPhone wrapper (e.g. Capacitor) if you ever want it in the App Store.

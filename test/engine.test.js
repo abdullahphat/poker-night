@@ -223,6 +223,10 @@ test('rebuys never take you past the chip leader', () => {
   const { t: t2, ps: q } = makeTable([5000, 0], 1, 2);
   assert.strictEqual(t2.rebuy(q[1].id), 200);                        // still capped at 100 BB
   assert.strictEqual(t2.view(q[1].id).you.rebuyMax, 200);
+  // the chip leader leaves and everyone left is bust: they can still rebuy a full 100 BB
+  const { t: t3, ps: r } = makeTable([0, 0, 500], 1, 2);
+  t3.removePlayer(r[2].id);
+  assert.strictEqual(t3.rebuyMax(r[0].id), 200);
 });
 
 test('getting stacked lets the loser pick one revenge, aimed at whoever stacked them', () => {
@@ -279,6 +283,116 @@ test('the revenge offer survives a slow phone and the next hand starting', () =>
     assert.strictEqual(t.view(ps[0].id).you.revenge, null);
   }
   assert.ok(done, 'saw a bust');
+});
+
+test('AI players only ever make legal moves, and chips are never created or lost', () => {
+  const Bot = require('../bot');
+  const t = new Table({ id: 'BOTS', smallBlind: 1, bigBlind: 2, buyIn: 200, showEquity: false });
+  const bots = Bot.NAMES.slice(0, 5).map(n => t.addBot(n, Bot.persona()));
+  const counts = {};
+  for (let hand = 0; hand < 250; hand++) {
+    for (const b of bots) if (b.stack === 0) t.rebuy(b.id);
+    if (!t.canStartHand()) break;
+    t.startHand();
+    let guard = 0;
+    while (t.handActive() && guard++ < 200) {
+      const id = t.hand.toAct, a = Bot.decide(t, id);
+      counts[a.type] = (counts[a.type] || 0) + 1;
+      t.act(id, a.type, a.amount);        // throws if the move were illegal
+    }
+    assert.ok(!t.handActive(), 'hand finished');
+    const inPlay = t.players.reduce((s, p) => s + p.stack, 0);
+    assert.strictEqual(inPlay, t.players.reduce((s, p) => s + p.bought, 0), 'chips conserved');
+  }
+  for (const k of ['fold', 'call', 'raise', 'check']) assert.ok(counts[k] > 0, 'bots ' + k);
+});
+
+test('Pro (GTO-style) AIs only make legal moves, mixed with Casual ones', () => {
+  const Bot = require('../bot');
+  const t = new Table({ id: 'PRO', smallBlind: 1, bigBlind: 2, buyIn: 200, showEquity: false, sevenTwo: true, squid: true });
+  const bots = [0, 1, 2, 3].map(i => t.addBot('P' + i, Bot.persona('pro'))).concat([0, 1].map(i => t.addBot('C' + i, Bot.persona('casual'))));
+  const counts = {};
+  for (let hand = 0; hand < 200; hand++) {
+    for (const b of bots) if (b.stack === 0) t.rebuy(b.id);
+    if (!t.canStartHand()) break;
+    t.startHand();
+    let guard = 0;
+    while (t.handActive() && guard++ < 200) {
+      const id = t.hand.toAct, a = Bot.decide(t, id);
+      if (t.player(id).persona.level === 'pro') counts[a.type] = (counts[a.type] || 0) + 1;
+      t.act(id, a.type, a.amount);
+    }
+    assert.ok(!t.handActive());
+    assert.strictEqual(t.players.reduce((s, p) => s + p.stack, 0), t.players.reduce((s, p) => s + p.bought, 0), 'chips conserved');
+  }
+  for (const k of ['fold', 'call', 'raise', 'check']) assert.ok(counts[k] > 0, 'pro ' + k);
+});
+
+test('every player profile (REG, TAG, NIT, LAG, FISH, MANIAC) only makes legal moves', () => {
+  const Bot = require('../bot');
+  const t = new Table({ id: 'PROF', smallBlind: 1, bigBlind: 2, buyIn: 200, showEquity: false });
+  const bots = Bot.PROFILE_KEYS.map(k => t.addBot(k, Bot.persona(k)));
+  const raised = {};
+  for (let hand = 0; hand < 150; hand++) {
+    for (const b of bots) if (b.stack < 20) t.rebuy(b.id);
+    t.startHand();
+    let guard = 0;
+    while (t.handActive() && guard++ < 200) {
+      const id = t.hand.toAct, a = Bot.decide(t, id);
+      if (a.type === 'raise' || a.type === 'allin') raised[t.player(id).name] = (raised[t.player(id).name] || 0) + 1;
+      t.act(id, a.type, a.amount);
+    }
+    assert.strictEqual(t.players.reduce((s, p) => s + p.stack, 0), t.players.reduce((s, p) => s + p.bought, 0));
+  }
+  assert.ok((raised.maniac || 0) > (raised.nit || 0) * 3, 'the maniac raises far more than the nit');
+  assert.ok((raised.lag || 0) > (raised.fish || 0), 'the LAG raises more than the fish');
+});
+
+test('Pro pre-flop ranges: tight up front, wide on the button, aces always raised', () => {
+  const G = require('../gto');
+  assert.ok(G.pctOf(['As', 'Ad']) < 0.01 && G.pctOf(['7c', '2d']) > 0.9);
+  assert.ok(G.openPct(6) < G.openPct(3) && G.openPct(3) < G.openPct(2));
+  assert.strictEqual(G.drawOuts(['As', '5s'], ['Ks', '7s', '2d']), 9, 'flush draw');
+  assert.strictEqual(G.drawOuts(['9h', '8c'], ['7d', '6s', '2c']), 8, 'open-ended straight draw');
+});
+
+test('a strong bot hand bets and a weak one folds to a big bet', () => {
+  const Bot = require('../bot');
+  assert.ok(Bot.strength(['As', 'Ah'], [], 1, 2000) > 0.8);
+  assert.ok(Bot.strength(['7c', '2d'], [], 1, 2000) < 0.4);
+  assert.ok(Bot.strength(['As', 'Ks'], ['Qs', 'Js', 'Ts'], 3, 300) === 1, 'royal flush never loses');
+});
+
+test('squid game: buttons for wins in a row, doubling penalties from 3, reset when someone else wins', () => {
+  const { t, ps } = makeTable([1000, 1000, 1000], 1, 2, { showEquity: false, squid: true });
+  const win = id => {   // everyone folds to `id` (or it wins the blinds)
+    t.startHand();
+    while (t.handActive()) t.act(t.hand.toAct, t.hand.toAct === id ? (t.legalActions(id).canCheck ? 'check' : 'call') : 'fold');
+  };
+  const [a, b] = ps;
+  const stacksBefore = () => Object.fromEntries(ps.map(p => [p.id, p.stack]));
+  win(a.id); win(a.id);
+  assert.strictEqual(a.streak, 2);
+  assert.ok(!t.events.some(e => e.t === 'squid'), 'no penalty below 3');
+  let before = stacksBefore(); win(a.id);
+  let ev = t.events.filter(e => e.t === 'squid').at(-1);
+  assert.strictEqual(a.streak, 3); assert.strictEqual(ev.per, 2);                 // 1 BB
+  assert.strictEqual(ev.payments.length, 2);
+  win(a.id); ev = t.events.filter(e => e.t === 'squid').at(-1);
+  assert.strictEqual(ev.per, 4);                                                    // 2 BB at 4
+  win(a.id); ev = t.events.filter(e => e.t === 'squid').at(-1);
+  assert.strictEqual(ev.per, 8);                                                    // 4 BB at 5
+  win(a.id); ev = t.events.filter(e => e.t === 'squid').at(-1);
+  assert.strictEqual(ev.per, 16);                                                   // 8 BB at 6
+  assert.strictEqual(t.view(b.id).seats.find(s => s.id === a.id).streak, 6);
+  win(b.id);
+  assert.strictEqual(a.streak, 0); assert.strictEqual(b.streak, 1);
+  assert.strictEqual(t.players.reduce((s, p) => s + p.stack, 0), 3000, 'chips conserved');
+  assert.deepStrictEqual(t.events.filter(e => e.t === 'streak').at(-1).streaks[b.id], 1);
+  // a chopped pot resets everyone
+  win(b.id); assert.strictEqual(b.streak, 2);
+  t.paySquid({ winners: [{ id: a.id, amount: 5 }, { id: b.id, amount: 5 }] });
+  assert.ok(ps.every(p => p.streak === 0), 'chop resets all buttons');
 });
 
 test('show cards after the hand, and one emote per hand', () => {
@@ -417,7 +531,7 @@ test('fuzz: thousands of random hands keep chips conserved', () => {
   let hands = 0, sidePots = 0;
   for (let game = 0; game < 400; game++) {
     const n = 2 + Math.floor(Math.random() * 8);
-    const { t } = makeTable(Array.from({ length: n }, () => 20 + Math.floor(Math.random() * 300)), 1, 2, { showEquity: false, sevenTwo: Math.random() < 0.5 });
+    const { t } = makeTable(Array.from({ length: n }, () => 20 + Math.floor(Math.random() * 300)), 1, 2, { showEquity: false, sevenTwo: Math.random() < 0.5, squid: Math.random() < 0.5 });
     let total = chips(t);
     for (let k = 0; k < 50 && t.canStartHand(); k++) {
       for (const p of t.players) p.straddle = Math.random() < 0.3;

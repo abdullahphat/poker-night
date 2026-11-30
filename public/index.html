@@ -64,7 +64,8 @@
   #game { position: fixed; inset: 0; display: flex; flex-direction: column;
     padding-top: var(--safe-t); background: radial-gradient(120% 80% at 50% 40%, #12382a, var(--bg)); }
   .topbar { height: 46px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; }
-  .topbar .info { font-size: 13px; color: var(--muted); line-height: 1.2; }
+  .topbar .info { font-size: 13px; color: var(--muted); line-height: 1.2; flex: 1 1 auto; min-width: 0; margin-right: 8px; }
+  .topbar .info span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .topbar .info b { color: var(--text); font-size: 15px; letter-spacing: 1px; }
   .icon-btn { width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,.07);
     display: grid; place-items: center; font-size: 18px; }
@@ -313,7 +314,9 @@
   .tgl.on { color: var(--text); border-color: rgba(240,199,94,.5); }
   .tgl.on i { background: var(--gold-dark); }
   .tgl.on i::after { transform: translateX(11px); background: #fff3c4; }
-  .status.row > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .status.row > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    line-height: 1.25; font-size: 13.5px; }
+  @media (max-width: 400px) { .tgl { padding: 9px 9px; font-size: 13px; gap: 5px; } .toggles { gap: 6px; } }
   @media (max-width: 360px) { .tgl { padding: 9px 8px; font-size: 13px; gap: 5px; } .tgl i { width: 22px; } .tgl.on i::after { transform: translateX(7px); } }
   /* shine (premium hand / the nuts) */
   .shine-fx { position: absolute; pointer-events: none; z-index: 18; overflow: hidden;
@@ -370,7 +373,7 @@
     padding: 1px 7px; border-radius: 999px; background: #3a2b2b; color: #ffd6d1; box-shadow: 0 2px 6px rgba(0,0,0,.5); white-space: nowrap;
     font-variant-numeric: tabular-nums; }
   .eqb.lead { background: #2f7a43; color: #eaffef; }
-  .eqme { margin-top: 3px; display: inline-block; font-size: 13px; font-weight: 900; padding: 2px 9px; border-radius: 999px;
+  .eqme { margin-top: 3px; display: table; font-size: 13px; font-weight: 900; padding: 2px 9px; border-radius: 999px;
     background: #3a2b2b; color: #ffd6d1; font-variant-numeric: tabular-nums; }
   .eqme.lead { background: #2f7a43; color: #eaffef; }
   /* rabbit hunt */
@@ -488,6 +491,35 @@
     .c.lg .r { font-size: 22px; } .c.lg .s { font-size: 40px; }
   }
   @media (prefers-reduced-motion: reduce) { .result.pop { animation: none; } }
+  .bot-ic { margin-right: 3px; font-size: .95em; }
+  .ptag { position: absolute; bottom: -8px; right: -6px; z-index: 3; font: 800 8.5px/1 -apple-system, system-ui, sans-serif; letter-spacing: .4px;
+    color: #fff; padding: 3px 5px; border-radius: 7px; box-shadow: 0 2px 5px rgba(0,0,0,.45); background: #555; }
+  .pt-reg { background: #6a4bc4; } .pt-tag { background: #1f8a5b; } .pt-nit { background: #6b7280; }
+  .pt-lag { background: #e0582b; } .pt-fish { background: #2b8fd6; } .pt-maniac { background: #d61f6a; }
+  .add-ai { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+  .add-ai button { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); color: #fff; border-radius: 12px; padding: 8px 2px;
+    font: 700 11px/1.2 -apple-system, system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .add-ai button b { font-size: 20px; }
+  .add-ai button:active { transform: scale(.94); }
+  /* squid game */
+  .sq-mark { position: absolute; bottom: -9px; left: -7px; z-index: 3; display: flex; align-items: center; gap: 2px;
+    background: #ed1b76; color: #fff; font: 800 11px/1 -apple-system, system-ui, sans-serif; padding: 2px 6px 2px 3px; border-radius: 10px;
+    box-shadow: 0 2px 6px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.35); }
+  .sq-mark i { width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; box-sizing: border-box; }
+  .sq-mark.hot { background: linear-gradient(#ff3d8b, #c3085a); animation: sq-hot 1.2s ease-in-out infinite; }
+  @keyframes sq-hot { 50% { box-shadow: 0 0 12px 3px rgba(255,40,130,.8), inset 0 1px 0 rgba(255,255,255,.35); } }
+  .squid-banner { position: absolute; transform: translate(-50%, -50%); z-index: 20; pointer-events: none; text-align: center;
+    background: linear-gradient(#ff2f86, #b5064f); color: #fff; padding: 10px 18px 12px; border-radius: 16px; border: 2px solid #fff;
+    box-shadow: 0 8px 30px rgba(237,27,118,.6), 0 4px 12px rgba(0,0,0,.5); animation: sq-ban 2.6s ease-in-out forwards; white-space: nowrap; }
+  @keyframes sq-ban { 0% { transform: translate(-50%,-50%) scale(.3); opacity: 0; } 10% { transform: translate(-50%,-50%) scale(1.12); opacity: 1; }
+    16%, 85% { transform: translate(-50%,-50%) scale(1); opacity: 1; } 100% { transform: translate(-50%,-60%) scale(.95); opacity: 0; } }
+  .sq-shapes { display: flex; justify-content: center; gap: 8px; margin-bottom: 4px; }
+  .sq-shapes i { width: 16px; height: 16px; border: 2.5px solid #fff; box-sizing: border-box; }
+  .sq-shapes .o { border-radius: 50%; }
+  .sq-shapes .t { width: 0; height: 0; border: 0; border-left: 9px solid transparent; border-right: 9px solid transparent; border-bottom: 16px solid #fff; }
+  .sq-title { font-size: 24px; font-weight: 900; letter-spacing: .5px; }
+  .sq-line { font-size: 13px; font-weight: 600; margin-top: 2px; }
+  .sq-line b { color: #ffe3f0; }
   /* ---------- revenge ---------- */
   /* the picker: a dramatic red vignette over the table and a card that slams up from the bottom */
   .rv-pick { position: fixed; inset: 0; z-index: 25; pointer-events: none; display: flex; flex-direction: column; justify-content: flex-end;
@@ -669,7 +701,7 @@
 <!-- ============ HOME ============ -->
 <div id="home">
   <div class="brand">
-    <svg class="chip-logo" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#c8453b"/><circle cx="24" cy="24" r="22" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="8 9.27"/><circle cx="24" cy="24" r="13" fill="#fbfaf6"/><text x="24" y="29.5" text-anchor="middle" font-size="15" font-weight="800" fill="#c8453b" font-family="-apple-system,sans-serif">♠</text></svg>
+    <svg class="chip-logo" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#c8453b"/><circle cx="24" cy="24" r="22" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="8 9.27"/><circle cx="24" cy="24" r="13" fill="#fbfaf6"/><text x="24" y="30.5" text-anchor="middle" font-size="17" font-weight="900" fill="#1a1a1a" font-family="Georgia,'Times New Roman',serif">A</text></svg>
     <div><h1>Abdis Poker Night</h1><p>No-limit hold'em with friends</p></div>
   </div>
 
@@ -696,6 +728,31 @@
     <h2>Start a table</h2>
     <label class="f" for="c-name">Your name</label>
     <input id="c-name" class="input" maxlength="16" autocomplete="nickname" placeholder="e.g. Alex">
+    <label class="f">Who's playing</label>
+    <div class="pills" id="modes">
+      <button class="pill on" data-m="friends">👥 With friends</button>
+      <button class="pill" data-m="solo">🤖 Solo vs AI</button>
+    </div>
+    <div id="solo-opts" class="hidden">
+      <label class="f">AI opponents</label>
+      <div class="pills" id="nbots">
+        <button class="pill on" data-n="1">1 · heads-up</button>
+        <button class="pill" data-n="2">2</button>
+        <button class="pill" data-n="3">3</button>
+        <button class="pill" data-n="5">5 · full ring</button>
+      </div>
+      <label class="f">Opponent type</label>
+      <div class="pills" id="bprofiles">
+        <button class="pill on" data-p="mixed">🎲 Mixed</button>
+        <button class="pill" data-p="reg">🧠 REG</button>
+        <button class="pill" data-p="tag">🦈 TAG</button>
+        <button class="pill" data-p="nit">🪨 NIT</button>
+        <button class="pill" data-p="lag">🔥 LAG</button>
+        <button class="pill" data-p="fish">🐟 FISH</button>
+        <button class="pill" data-p="maniac">🤪 MANIAC</button>
+      </div>
+      <p class="hint" id="bprofile-hint" style="margin-top:6px"></p>
+    </div>
     <label class="f">Stakes (small / big blind)</label>
     <div class="pills" id="stakes">
       <button class="pill" data-sb="1" data-bb="2">1p / 2p</button>
@@ -725,11 +782,13 @@
     <label class="f">Game</label>
     <div class="pills" id="games">
       <button class="pill on" data-g="0">Normal</button>
-      <button class="pill" data-g="1">7-2 game · 4 BB bounty</button>
+      <button class="pill" data-g="72">7-2 game · 4 BB bounty</button>
+      <button class="pill" data-g="squid">🦑 Squid game</button>
     </div>
+    <p class="hint" id="games-hint">7-2 and Squid can be played together.</p>
     <button id="create-btn" class="btn btn-gold">Create table</button>
     <div id="create-err" class="err"></div>
-    <p class="hint">You'll get a link to send to friends. Up to 9 players. Play chips only.</p>
+    <p class="hint" id="create-hint">You'll get a link to send to friends. Up to 9 players. Play chips only.</p>
   </div>
 
   <div class="card-box">
@@ -744,7 +803,7 @@
 <!-- ============ GAME ============ -->
 <div id="game" class="hidden">
   <div class="topbar">
-    <div class="info"><b id="t-code"></b><br><span id="t-stakes"></span></div>
+    <div class="info"><b id="t-code"></b><span id="t-stakes"></span></div>
     <div class="top-actions">
       <button class="icon-btn chat-btn" id="chat-btn" aria-label="Chat">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.3A8 8 0 1 1 21 12z"/></svg>
@@ -802,6 +861,9 @@ function stakeLabel(p) { return p < 100 ? p + 'p' : money(p); }
 async function post(path, body) {
   const res = await fetch('/api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const data = await res.json().catch(() => ({ error: 'Network error' }));
+  // the server has been updated since this page loaded (e.g. on the home screen after a table closed): reload
+  const b = res.headers.get('X-Build');
+  if (b) reloadIfOutdated({ build: b, hand: S && S.hand, you: S && S.you, seats: (S && S.seats) || [] });
   if (!res.ok) throw new Error(data.error || 'Something went wrong');
   return data;
 }
@@ -1096,7 +1158,17 @@ function cardHtml(c, cls = '', style = '') {
 // =====================================================================
 // home screen
 // =====================================================================
-let choice = { sb: 1, bb: 2, x: 100, s: 30, custom: false };
+let choice = { sb: 1, bb: 2, x: 100, s: 30, custom: false, solo: false, bots: 1, botProfile: 'mixed' };
+// AI player types, for practising exploits (the server has the matching strategies in profiles.js)
+const BOT_PROFILES = {
+  reg: { icon: '🧠', label: 'REG', blurb: 'a GTO-style regular', tip: 'Balanced and hard to exploit. Play solid and look for small edges.' },
+  tag: { icon: '🦈', label: 'TAG', blurb: 'tight-aggressive', tip: 'Strong when they bet. Steal their blinds, and fold marginal hands to their raises.' },
+  nit: { icon: '🪨', label: 'NIT', blurb: 'tight-passive', tip: 'Folds too much: bluff them often. When they raise, believe it and fold.' },
+  lag: { icon: '🔥', label: 'LAG', blurb: 'loose-aggressive', tip: 'Bluffs a lot: call down lighter, trap with strong hands, 4-bet their light 3-bets.' },
+  fish: { icon: '🐟', label: 'FISH', blurb: 'loose-passive', tip: 'Calls everything: value-bet thin and big, and never bluff them.' },
+  maniac: { icon: '🤪', label: 'MANIAC', blurb: 'very loose, very aggressive', tip: 'Let them bluff into you: check strong hands and call down with medium ones.' },
+};
+const botIcon = k => (BOT_PROFILES[k] ? BOT_PROFILES[k].icon : '🤖');
 function setupPills(id, onPick) {
   const box = $(id);
   box.addEventListener('click', e => {
@@ -1121,8 +1193,36 @@ setupPills('stakes', d => {
   updateBuyinLabels();
 });
 setupPills('buyins', d => { choice.x = +d.x; });
+// solo mode: you against AI opponents, dealt straight in (friends can still join with the link later)
+setupPills('modes', d => {
+  choice.solo = d.m === 'solo';
+  $('solo-opts').classList.toggle('hidden', !choice.solo);
+  $('create-btn').textContent = choice.solo ? 'Deal me in' : 'Create table';
+  $('create-hint').textContent = choice.solo
+    ? 'A private table with AI opponents. You can still invite friends with the link later. Play chips only.'
+    : "You'll get a link to send to friends. Up to 9 players. Play chips only.";
+});
+setupPills('nbots', d => { choice.bots = +d.n; });
+function profileHint() {
+  const k = choice.botProfile, v = BOT_PROFILES[k];
+  $('bprofile-hint').innerHTML = v ? `<b>${v.icon} ${v.label}: ${v.blurb}.</b> ${v.tip}`
+    : '<b>🎲 Mixed:</b> a different player type in every seat. Their badge shows who is who, so you can adjust to each one.';
+}
+setupPills('bprofiles', d => { choice.botProfile = d.p; profileHint(); });
+profileHint();
 setupPills('timers', d => { choice.s = +d.s; });
-setupPills('games', d => { choice.sevenTwo = d.g === '1'; });
+// game options: Normal, or any mix of 7-2 and Squid
+$('games').addEventListener('click', e => {
+  const b = e.target.closest('.pill'); if (!b) return;
+  const pills = [...$('games').querySelectorAll('.pill')], normal = pills[0];
+  if (b === normal) pills.forEach(p => p.classList.toggle('on', p === normal));
+  else { b.classList.toggle('on'); normal.classList.toggle('on', !pills.slice(1).some(p => p.classList.contains('on'))); }
+  choice.sevenTwo = $('games').querySelector('[data-g="72"]').classList.contains('on');
+  choice.squid = $('games').querySelector('[data-g="squid"]').classList.contains('on');
+  $('games-hint').textContent = choice.squid
+    ? 'Squid game: win 3 hands in a row and everyone pays you 1 BB, then 2, 4, 8… for every win after that.'
+    : '7-2 and Squid can be played together.';
+});
 $('c-sb').oninput = $('c-bb').oninput = updateBuyinLabels;
 document.querySelector('#stakes .pill').classList.add('on');
 document.querySelector('#buyins [data-x="100"]').classList.add('on');
@@ -1141,7 +1241,7 @@ $('create-btn').onclick = async () => {
     }
     const name = $('c-name').value.trim();
     store.set('poker:name', name);
-    const r = await post('create', { name, smallBlind: sb, bigBlind: bb, buyIn: bb * choice.x, turnSeconds: choice.s, sevenTwo: !!choice.sevenTwo });
+    const r = await post('create', { name, smallBlind: sb, bigBlind: bb, buyIn: bb * choice.x, turnSeconds: choice.s, sevenTwo: !!choice.sevenTwo, squid: !!choice.squid, bots: choice.solo ? choice.bots : 0, botProfile: choice.botProfile });
     enterTable(r.tableId, r.token);
   } catch (e) { $('create-err').textContent = e.message; }
 };
@@ -1156,7 +1256,7 @@ async function showJoin(code) {
   $('join-title').textContent = 'Join table ' + code;
   try {
     const info = await post('info', { tableId: code });
-    $('join-info').textContent = `Blinds ${stakeLabel(info.sb)}/${stakeLabel(info.bb)} · Buy-in ${money(info.buyIn)} · ${info.players} seated${info.sevenTwo ? ' · 7-2 game' : ''}`;
+    $('join-info').textContent = `Blinds ${stakeLabel(info.sb)}/${stakeLabel(info.bb)} · Buy-in ${money(info.buyIn)} · ${info.players} seated${info.sevenTwo ? ' · 7-2 game' : ''}${info.squid ? ' · Squid game' : ''}`;
     if (info.full) { $('join-err').textContent = 'This table is full (9 players).'; $('join-btn').disabled = true; }
   } catch (e) { $('join-info').textContent = ''; $('join-err').textContent = e.message; $('join-btn').disabled = true; }
   $('join-btn').onclick = async () => {
@@ -1213,11 +1313,24 @@ function connect() {
   };
 }
 
+// The version of the app this page is (the server stamps it in when it sends the page). If the server has
+// been updated since this page was opened, reload to the new version as soon as you're not playing a hand.
+const BUILD = '__BUILD__';
+function reloadIfOutdated(st) {
+  if (!st || !st.build || BUILD.startsWith('__') || st.build === BUILD || reloadIfOutdated.going) return;
+  const playing = st.hand && st.hand.street !== 'done' && st.you && st.you.inHand && !(st.seats.find(p => p.id === st.you.id) || {}).folded;
+  if (playing) return;
+  reloadIfOutdated.going = true;
+  toast('Updating to the latest version…');
+  setTimeout(() => location.reload(), 700);
+}
+
 let lastEmoteSeq = null;
 function receive(st) {
   const prev = S;
   S = st;
   S._at = Date.now();   // when this view arrived (for countdowns the server gives as 'ms left')
+  reloadIfOutdated(st);
   pending = false;
   const em = st.emotes || [];
   if (lastEmoteSeq !== null) em.filter(e => e.seq > lastEmoteSeq).forEach(e => setTimeout(() => showEmote(e), 0));
@@ -1269,6 +1382,7 @@ function presFromState(st) {
     holes: {}, reveal: {}, board: h ? h.board.slice() : [], boardShown: h ? h.board.length : 0,
     collected: h ? h.collected || 0 : 0, result: st.result || null, toAct: h && h.street !== 'done' ? h.toAct : null,
     myCards: null, shown: {}, equity: null, rabbit: h ? h.rabbit || null : null,
+    streak: Object.fromEntries(st.seats.map(s => [s.id, s.streak || 0])),
   };
   for (const id of st.shownAfter || []) M.shown[id] = true;
   for (const s of st.seats) {
@@ -1294,6 +1408,9 @@ function seatPos(i, n) {
   const sin = Math.sin(a);
   // Seats near the top sit a little lower so their cards never slide under the top-bar buttons.
   let y = 47 + (sin < 0 ? 41 : 45) * sin + (sin < -0.5 && n >= 7 ? 2 : 0);
+  // on short screens keep room above a top seat for its cards (about 60 px), clear of the header
+  const fh = $('felt-wrap').clientHeight || 500;
+  y = Math.max(y, Math.min(16, (62 / fh) * 100));
   // A seat level with the middle of the table (4-player tables) would squeeze the board: lift it above it.
   if (n <= 6 && Math.abs(Math.cos(a)) > 0.85 && Math.abs(y - 46) < 14) y = 24;
   return { x: 50 + rx * Math.cos(a), y };
@@ -1442,7 +1559,8 @@ function render() {
   if (!S) return;
   const t = S.table, you = S.you, M = model();
   $('t-code').textContent = t.id;
-  $('t-stakes').textContent = `Blinds ${stakeLabel(t.sb)}/${stakeLabel(t.bb)}${t.sevenTwo ? ' · 7-2' : ''}`;
+  // "Blinds 1p/2p", or just "1p/2p · 7-2 · 🦑" when there are game options to fit in
+  $('t-stakes').textContent = `${t.sevenTwo || t.squid ? '' : 'Blinds '}${stakeLabel(t.sb)}/${stakeLabel(t.bb)}${t.sevenTwo ? ' · 7-2' : ''}${t.squid ? ' · 🦑' : ''}`;
   const live = M.no > 0 && !M.result && (P || (S.hand && S.hand.street !== 'done'));
   const winners = new Set(M.result ? M.result.winners.map(w => w.id) : []);
 
@@ -1505,7 +1623,7 @@ function render() {
     const eqLead = eq != null && Math.max(...Object.values(M.equity)) === eq;
     items.push(['s' + p.id, `<div class="${cls}" data-id="${p.id}" style="left:${pos.x}%;top:${pos.y}%">
       <div class="hole">${hole}${eq != null ? `<div class="eqb${eqLead ? ' lead' : ''}">${fmtEq(eq)}</div>` : ''}</div>
-      <div class="plate">${tag}<div class="nm">${esc(p.name)}${isMe ? ' (you)' : ''}</div><div class="st">${stackLine}</div>${timer}</div>
+      <div class="plate">${tag}${sqMark(M, p.id)}${p.bot && BOT_PROFILES[p.bot] ? `<span class="ptag pt-${p.bot}">${BOT_PROFILES[p.bot].label}</span>` : ''}<div class="nm">${p.bot ? `<span class="bot-ic" aria-label="AI player">${botIcon(p.bot)}</span>` : ''}${esc(p.name)}${isMe ? ' (you)' : ''}</div><div class="st">${stackLine}</div>${timer}</div>
       ${M.dealerId === p.id && M.no ? '<div class="dealer">D</div>' : ''}
       ${!p.connected ? '<div class="offline" title="Offline"></div>' : ''}
     </div>`]);
@@ -1551,7 +1669,7 @@ function render() {
     patchKeyed(qs('#center .pot-area'), [['ps', `<div id="potstack">${stackHtml(M.collected, 'lg')}</div>`], ['pl', potLine]]);
   } else {
     const others = S.seats.length - 1;
-    patchKeyed($('center'), [['wait', `<div class="waiting">${others === 0 ? 'Waiting for friends to join…<br>Tap the share button to invite them.' :
+    patchKeyed($('center'), [['wait', `<div class="waiting">${others === 0 ? 'Waiting for friends to join…<br>Tap the share button to invite them, or play an AI.' :
       (activePlayers() >= 2 ? 'Shuffling up and dealing…' : 'Waiting for another player to sit in…')}</div>`]]);
   }
 
@@ -1786,6 +1904,7 @@ function renderActions() {
   if (animating) msg = '';
   else if (S.seats.length < 2) {
     msg = 'Waiting for players… tap ⇪ to invite friends';
+    if (S.you.isHost) btn = `<button class="btn btn-gold" id="b-addbot">🤖 Play against AI</button>`;
   } else if (mine && mine.sittingOut) {
     msg = live && mine.inHand && !mine.folded ? "You'll sit out after this hand" : "You're sitting out";
     btn = `<button class="btn btn-gold" id="b-sitin">I'm back, deal me in</button>`;
@@ -1808,6 +1927,10 @@ function renderActions() {
   box.innerHTML = html;
   if ($('b-sitin')) $('b-sitin').onclick = () => send('sitin');
   if ($('b-rebuy')) $('b-rebuy').onclick = () => send('rebuy');
+  if ($('b-addbot')) $('b-addbot').onclick = () => {
+    post('action', { tableId: me.table, token: me.token, type: 'addbot', profile: 'mixed' }).catch(e => toast(e.message));
+    toast('An AI player sat down. Good luck!');
+  };
   if ($('t-straddle')) $('t-straddle').onclick = () => {
     const on = !S.you.straddle;
     post('action', { tableId: me.table, token: me.token, type: 'straddle', on }).catch(e => toast(e.message));
@@ -1816,6 +1939,15 @@ function renderActions() {
   if ($('t-sitout')) $('t-sitout').onclick = () => { send('sitout'); toast('You\'ll sit out from the next hand'); };
 }
 
+// squid game: a small pink "button" on a seat showing how many hands in a row that player has won
+function sqMark(M, id) {
+  if (!S.table.squid) return '';
+  const n = (M.streak || {})[id] || 0;
+  if (!n) return '';
+  const next = n >= 2 ? ` · next win: ${2 ** Math.max(0, n - 2)} BB each` : '';
+  return `<span class="sq-mark${n >= 3 ? ' hot' : ''}${sqMark.last[id] !== n ? ' new' : ''}" title="${n} in a row${next}"><i></i>${n}</span>`;
+}
+sqMark.last = {};
 const activePlayers = () => S.seats.filter(p => !p.sittingOut && p.stack > 0).length;
 // ---------- end of hand: show your cards, send an emote ----------
 const EMOTES = { confused: '😕', angry: '😡', laughing: '😂', freezing: '🥶', fire: '🔥', exploding: '🤯', fighting: '🥊',
@@ -2608,7 +2740,7 @@ function rvJolt(el, p = 8, dur = 180) {
   el.animate([{ transform: 'translate(-50%,-50%)' }, { transform: j() }, { transform: j() }, { transform: 'translate(-50%,-50%)' }], { duration: dur });
 }
 
-// the victim's cover: stays until tapped (with a 25 s failsafe), then wipes away
+// the victim's cover: wipes away when tapped; if they leave it, it fades away by itself after 10 s
 const RV_HINT = { poo: 'Tap to wipe it off', gun: 'Tap to clear the glass', hose: 'Tap to squeegee it off' };
 const RV_WIPE = {
   // smeared off sideways, leaving brown streaks that fade
@@ -2688,16 +2820,19 @@ function victimCover(kind, build, hintAfter = 1800) {
     if (t) hint.classList.add('on');
   }, 300);
   let gone = false, fs = 0;
-  const clear = () => {
+  const clear = (fade = false) => {
     if (gone) return; gone = true;
     clearTimeout(ht); clearTimeout(fs); clearInterval(turnCheck);
     cov.style.pointerEvents = 'none';
     cov.classList.replace('rv-cover', 'rv-wiping');   // no longer a cover: just the wipe playing out
     hint.remove();
-    (RV_WIPE[kind] || RV_WIPE.poo)(cov, cv).then(() => cov.remove(), () => cov.remove());
+    const out = fade
+      ? cov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1200, easing: 'ease-in-out', fill: 'forwards' }).finished
+      : (RV_WIPE[kind] || RV_WIPE.poo)(cov, cv);
+    out.then(() => cov.remove(), () => cov.remove());
   };
   cov.addEventListener('pointerdown', e => { e.preventDefault(); clear(); });
-  fs = setTimeout(clear, 25000);
+  fs = setTimeout(() => clear(true), 10000);   // left alone: it fades away by itself
   return cov;
 }
 
@@ -3248,7 +3383,8 @@ const PLAY = {
     const myCards = S.hand && S.hand.no === ev.no ? (S.seats.find(p => p.id === S.you.id) || {}).cards : null;
     const stacks = { ...(P ? P.stacks : {}), ...ev.stacks };
     P = { no: ev.no, dealerId: ev.dealerId, inHand: {}, stacks, bets: {}, folded: {}, last: {}, allIn: {}, holes: {}, reveal: {},
-      board: [], boardShown: 0, collected: 0, result: null, toAct: null, myCards, shown: {}, equity: null, rabbit: null };
+      board: [], boardShown: 0, collected: 0, result: null, toAct: null, myCards, shown: {}, equity: null, rabbit: null,
+      streak: P && P.streak ? P.streak : Object.fromEntries(S.seats.map(s => [s.id, s.streak || 0])) };
     endBarKey = '';
     ev.order.forEach(id => { P.inHand[id] = true; P.holes[id] = 0; });
     fx.querySelectorAll('.fly').forEach(e => e.remove());
@@ -3453,6 +3589,51 @@ const PLAY = {
     } finally { animatingRabbit = false; }
     render();
     await sleep(150);
+  },
+
+  // squid game: everyone's count of wins in a row, after the hand's chips have been paid out
+  async streak(ev) {
+    if (P) P.streak = ev.streaks;
+    render();
+    document.querySelectorAll('.sq-mark.new').forEach(el => el.animate([{ transform: 'scale(2.2)', filter: 'brightness(2)' }, { transform: 'scale(1)', filter: 'none' }],
+      { duration: 450, easing: 'cubic-bezier(.2,1.4,.4,1)' }));
+    sqMark.last = { ...ev.streaks };
+    if (S.table.squid) await sleep(350);
+  },
+
+  // squid game: a 3+ win streak. A pink banner, and everyone's penalty slides over to the winner.
+  async squid(ev) {
+    const name = (S.seats.find(p => p.id === ev.id) || {}).name || '';
+    if (P) { P.streak = { ...(P.streak || {}) }; for (const id in P.streak) P.streak[id] = 0; P.streak[ev.id] = ev.streak; render(); }
+    const board = qs('.board');
+    const at = board ? center(board) : { x: innerWidth / 2, y: innerHeight / 2 };
+    const felt = qs('.felt');
+    if (felt) felt.animate([{ filter: 'none' }, { filter: 'hue-rotate(-40deg) brightness(1.4) saturate(1.5)', offset: 0.25 }, { filter: 'none' }], { duration: 1000, easing: 'ease-out' });
+    const ban = document.createElement('div');
+    ban.className = 'squid-banner';
+    const perBB = ev.per / S.table.bb;
+    ban.innerHTML = `<div class="sq-shapes"><i class="o"></i><i class="t"></i><i class="q"></i></div>
+      <div class="sq-title">${ev.streak} in a row!</div>
+      <div class="sq-line"><b>${esc(ev.id === S.you.id ? 'You' : name)}</b> ${ev.id === S.you.id ? 'collect' : 'collects'} ${perBB} BB from everyone · ${money(ev.total)}</div>`;
+    ban.style.left = at.x + 'px'; ban.style.top = at.y + 'px';
+    fx.appendChild(ban);
+    setTimeout(() => ban.remove(), 2600);
+    await sleep(450);
+    const winPlate = plateOf(ev.id);
+    await Promise.all(ev.payments.map((pay, i) => (async () => {
+      const from = plateOf(pay.id);
+      if (!from || !winPlate) { P && (P.stacks[pay.id] = pay.stack); return; }
+      await sleep(i * 110);
+      if (P) P.stacks[pay.id] = pay.stack;
+      render();
+      const el = makeFly(stackHtml(pay.amount, 'sm'), center(plateOf(pay.id)));
+      await land(el, center(plateOf(ev.id)), { dur: 600, easing: 'cubic-bezier(.35,.1,.3,1)', s1: 0.8 }, () => {});
+    })()));
+    if (P) P.stacks[ev.id] = ev.stack;
+    if (ev.payments.length) Sound.play('chips', 0, 0.45);
+    render();
+    pulse(plateOf(ev.id), 1.15);
+    await sleep(600);
   },
 
   // 7-2 game: the winner's seven-deuce flips face up, the table flashes and everyone's 4 BB slides over to them.
@@ -3863,7 +4044,7 @@ $('chat-btn').onclick = () => { sheet = 'chat'; renderChat(); };
 function resultsHtml() {
   const t = S.table;
   const people = [
-    ...S.seats.map(p => ({ name: p.name, me: p.id === S.you.id, bought: p.bought, stack: p.stack, net: p.net, host: p.isHost })),
+    ...S.seats.map(p => ({ name: (p.bot ? botIcon(p.bot) + ' ' : '') + p.name + (p.bot && BOT_PROFILES[p.bot] ? ` (${BOT_PROFILES[p.bot].label})` : ''), me: p.id === S.you.id, bought: p.bought, stack: p.stack, net: p.net, host: p.isHost })),
     ...(S.departed || []).map(p => ({ ...p, left: true })),
   ].sort((a, b) => b.net - a.net);
   const sign = v => `<span class="${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${v > 0 ? '+' : ''}${money(v)}</span>`;
@@ -3911,6 +4092,10 @@ function renderSheet() {
       ${canRebuy() ? `<button class="menu-btn" id="m-rebuy">${rebuyLabel()}</button>` : ''}
       <button class="menu-btn" id="m-sound">Sound: ${Sound.on ? 'On' : 'Off'}</button>
       <button class="menu-btn" id="m-share">Invite friends</button>
+      ${S.you.isHost && S.seats.length < t.maxSeats ? `<h3>Add an AI player</h3>
+        <div class="add-ai">${Object.entries(BOT_PROFILES).map(([k, v]) => `<button data-addbot="${k}"><b>${v.icon}</b>${v.label}</button>`).join('')}
+          <button data-addbot="mixed"><b>🎲</b>Random</button></div>` : ''}
+      ${S.you.isHost ? S.seats.filter(p => p.bot).map(p => `<button class="menu-btn" data-rmbot="${p.id}">Remove ${botIcon(p.bot)} ${esc(p.name)}${BOT_PROFILES[p.bot] ? ` (${BOT_PROFILES[p.bot].label})` : ''}</button>`).join('') : ''}
       <button class="menu-btn danger" id="m-leave">Leave table</button>
       <p class="hint">Blinds ${stakeLabel(t.sb)}/${stakeLabel(t.bb)} · Buy-in ${money(t.buyIn)} · ${t.turnSeconds}s per move · Hand #${t.handNo}</p>
       <h3>Chip colours</h3>
@@ -3928,6 +4113,15 @@ function renderSheet() {
   on('m-results', () => { sheet = 'results'; renderSheet(); });
   on('m-sound', () => { Sound.toggle(); renderSoundBtn(); renderSheet(); });
   on('m-share', () => { closeSheet(); $('share-btn').click(); });
+  $('sheet-root').querySelectorAll('[data-addbot]').forEach(b => b.onclick = () => {
+    const k = b.dataset.addbot;
+    post('action', { tableId: me.table, token: me.token, type: 'addbot', profile: k }).catch(e => toast(e.message));
+    closeSheet(); toast(BOT_PROFILES[k] ? `A ${BOT_PROFILES[k].label} sat down: ${BOT_PROFILES[k].tip}` : 'An AI player sat down');
+  });
+  $('sheet-root').querySelectorAll('[data-rmbot]').forEach(b => b.onclick = () => {
+    post('action', { tableId: me.table, token: me.token, type: 'removebot', id: b.dataset.rmbot }).catch(e => toast(e.message));
+    closeSheet();
+  });
   on('m-leave', () => {
     if (confirm('Leave the table? Your chips will be lost and any hand you are in will be folded.')) send('leave');
   });
@@ -3943,7 +4137,7 @@ async function showLastTable() {
     const info = await post('info', { tableId: code });
     const seated = !!store.get('poker:t:' + code);
     $('last-code').textContent = code;
-    $('last-info').textContent = `Blinds ${stakeLabel(info.sb)}/${stakeLabel(info.bb)} · ${info.players} seated${info.sevenTwo ? ' · 7-2 game' : ''}${seated ? ' · your seat is saved' : ''}`;
+    $('last-info').textContent = `Blinds ${stakeLabel(info.sb)}/${stakeLabel(info.bb)} · ${info.players} seated${info.sevenTwo ? ' · 7-2 game' : ''}${info.squid ? ' · Squid game' : ''}${seated ? ' · your seat is saved' : ''}`;
     $('last-go').textContent = seated ? 'Rejoin' : 'Join';
     $('last-go').onclick = () => {
       const token = store.get('poker:t:' + code);
