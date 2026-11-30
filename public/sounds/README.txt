@@ -1,4 +1,4 @@
-Recorded sound effects for Poker Night (short clips cut from the recordings supplied by the table owner).
+Recorded sound effects for Abdis Poker Night (short clips cut from the recordings supplied by the table owner).
 
   chips.wav  - played when a player bets, calls, raises or goes all-in, for as long as the chips fly (~0.4-0.5 s).
   check.wav  - a quiet double knock, played when a player checks.
@@ -13,3 +13,10 @@ index.html) then sits every sound at, or just under, the chips.
 
 If a file is missing the game still works: chips, draws and the all-in music are silent, and check uses a soft built-in knock.
   shine.mp3  - a quiet shimmer (under 3 s) for a premium starting hand or making the nuts.
+
+Revenge clips (played when a stacked player takes revenge; every clip is loudness-matched to chips.wav):
+  rv_fart.mp3, rv_throw.mp3, rv_splat.mp3 - poo: the scoop, the throw and the splat (everyone hears all three).
+  rv_shot.mp3   - one revolver shot (cut from a machine-gun burst), played on each of the 6 shots for everyone.
+  rv_flyby.mp3  - bullets flying past: the targeted player only, on top of the shots.
+  rv_hose.mp3   - the fire hose, for everyone while the water sprays.
+  rv_drown.mp3  - drowning: the targeted player only, on top of the hose.

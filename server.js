@@ -5,7 +5,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { Table, money } = require('./game');
+const { Table, money, ANIM } = require('./game');
 
 const PORT = process.env.PORT || 3000;
 const FIRST_HAND_DELAY_MS = 3000;     // once a second player sits down, deal after a short beat
@@ -84,8 +84,26 @@ function scheduleNextHand(entry) {
   // Hands deal automatically whenever at least two players are sat in with chips.
   if (t.handActive() || entry.nextHandTimer) return;
   if (t.eligible().length < 2) return;
-  const delay = t.hand ? HAND_PAUSE_MS + t.animMs : FIRST_HAND_DELAY_MS;
+  // Normally every phone reports when it has finished animating the hand ('idle') and the next hand is dealt
+  // 1 s after the last one. This timer is only the backstop, counted from when the hand actually ended
+  // (so a rebuy or someone sitting in long after a hand doesn't wait out the old animation time again).
+  let delay = t.hand
+    ? Math.max(400, (t.handEndedAt || Date.now()) + t.animMs + HAND_PAUSE_MS - Date.now())
+    : FIRST_HAND_DELAY_MS;
+  // someone just got stacked: hold the next hand while they pick their revenge
+  if (t.revengePending()) delay = Math.max(delay, t.hand.revengeDeadline - Date.now() + 200);
   startNextHandIn(entry, delay);
+}
+
+// A phone has finished showing hand `no`. Once every connected player's phone has, deal 1 s later.
+function markIdle(entry, token, no) {
+  const t = entry.table;
+  if (!t.hand || t.hand.no !== no || t.handActive()) return;
+  if (entry.idleFor !== no) { entry.idleFor = no; entry.idle = new Set(); }
+  entry.idle.add(token);
+  const waiting = t.players.filter(p => p.connected > 0 && !entry.idle.has(p.token));
+  if (t.revengePending() || Date.now() < (entry.revengeUntil || 0)) return;   // revenge picker open / playing
+  if (!waiting.length && entry.nextHandTimer && entry.nextHandAt - Date.now() > HAND_PAUSE_MS) startNextHandIn(entry, HAND_PAUSE_MS);
 }
 
 function startNextHandIn(entry, delay) {
@@ -177,10 +195,22 @@ const api = {
         if (entry.nextHandTimer) startNextHandIn(entry, Math.max(entry.nextHandAt - Date.now(), t.animMs + 1500));
         break;
       case 'say': t.say(p.id, body.text); break;
+      case 'revenge': {
+        const played = t.revenge(p.id, String(body.kind || ''));
+        if (played) entry.revengeUntil = Date.now() + ANIM.revenge;
+        // the revenge plays for ~4 s, then the game carries on (or straight away if they skipped)
+        if (entry.nextHandTimer && !t.revengePending()) {
+          startNextHandIn(entry, Math.max(HAND_PAUSE_MS, (entry.revengeUntil || 0) - Date.now() + 400));
+        }
+        break;
+      }
+      case 'idle': markIdle(entry, p.token, Number(body.no)); return { ok: true };
       case 'peeled':
         // everyone still in the hand has turned the river over: no need to wait out the peel time limit
-        if (t.peeled(p.id) && entry.nextHandTimer && t.hand.afterPeelMs != null) {
-          startNextHandIn(entry, Math.min(entry.nextHandAt - Date.now(), t.hand.afterPeelMs + HAND_PAUSE_MS));
+        // ...but never cut short the revenge picker or a revenge that's playing
+        if (t.peeled(p.id) && entry.nextHandTimer && t.hand.afterPeelMs != null && !t.revengePending()) {
+          startNextHandIn(entry, Math.max((entry.revengeUntil || 0) - Date.now() + 400,
+            Math.min(entry.nextHandAt - Date.now(), t.hand.afterPeelMs + HAND_PAUSE_MS)));
         }
         return { ok: true };
       default: throw new Error('Unknown action');

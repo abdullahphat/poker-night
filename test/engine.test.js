@@ -202,13 +202,52 @@ test('uncalled part of a big all-in comes back before the board runs out', () =>
 });
 
 test('rebuy adds 100 big blinds between hands, not mid-hand', () => {
-  const { t, ps } = makeTable([100, 100], 1, 2);
+  const { t, ps } = makeTable([1000, 100], 1, 2);
   t.startHand();
-  assert.throws(() => t.rebuy(ps[0].id), /once this hand is over/);
-  t.act(ps[0].id, 'fold');
-  t.rebuy(ps[1].id);           // hand over: allowed
-  assert.strictEqual(ps[1].stack, 101 + 200);
-  assert.strictEqual(ps[1].bought, 100 + 200);
+  const inHand = ps.find(p => t.hand.toAct === p.id);
+  const other = ps.find(p => p !== inHand);
+  assert.throws(() => t.rebuy(inHand.id), /once this hand is over/);
+  t.act(inHand.id, 'fold');
+  const before = other.stack;
+  if (other.stack < inHand.stack) { t.rebuy(other.id); assert.strictEqual(other.stack, before + 200); }
+  else { t.rebuy(inHand.id); assert.strictEqual(inHand.bought, 1000 + 200); }
+});
+
+test('rebuys never take you past the chip leader', () => {
+  const { t, ps } = makeTable([150, 100, 40], 1, 2);
+  assert.strictEqual(t.rebuyMax(ps[0].id), 0);                       // the chip leader can't top up
+  assert.throws(() => t.rebuy(ps[0].id), /chip leader/);
+  assert.strictEqual(t.rebuy(ps[1].id), 50);                         // 100 -> 150, level with the leader
+  assert.strictEqual(ps[1].stack, 150);
+  assert.strictEqual(t.rebuy(ps[2].id), 110);                        // 40 -> 150
+  const { t: t2, ps: q } = makeTable([5000, 0], 1, 2);
+  assert.strictEqual(t2.rebuy(q[1].id), 200);                        // still capped at 100 BB
+  assert.strictEqual(t2.view(q[1].id).you.rebuyMax, 200);
+});
+
+test('getting stacked lets the loser pick one revenge, aimed at whoever stacked them', () => {
+  let done = false;
+  for (let i = 0; i < 200 && !done; i++) {
+    const { t, ps } = makeTable([100, 300, 300], 1, 2, { showEquity: false });
+    ps.forEach(p => { p.connected = 1; });
+    t.startHand();
+    while (t.handActive()) t.act(t.hand.toAct, ps[0].id === t.hand.toAct || ps[1].id === t.hand.toAct ? 'allin' : 'fold');
+    if (ps[0].stack !== 0) { assert.ok(!t.hand.stacked.some(x => x.id === ps[0].id)); continue; }
+    done = true;
+    const s = t.hand.stacked.find(x => x.id === ps[0].id);
+    assert.ok(s, 'busted player is listed as stacked');
+    assert.strictEqual(s.by, ps[1].id);
+    assert.ok(t.revengePending(), 'next hand waits for the pick');
+    assert.throws(() => t.revenge(ps[1].id, 'poo'), /only for the player/);
+    assert.throws(() => t.revenge(ps[0].id, 'banana'), /Unknown revenge/);
+    t.revenge(ps[0].id, 'gun');
+    const ev = t.events.at(-1);
+    assert.deepStrictEqual([ev.t, ev.from, ev.to, ev.kind], ['revenge', ps[0].id, ps[1].id, 'gun']);
+    assert.throws(() => t.revenge(ps[0].id, 'hose'), /already/);
+    assert.ok(!t.revengePending());
+    assert.strictEqual(t.view(ps[2].id).hand.stacked[0].kind, 'gun');
+  }
+  assert.ok(done, 'saw a bust');
 });
 
 test('show cards after the hand, and one emote per hand', () => {
@@ -223,9 +262,9 @@ test('show cards after the hand, and one emote per hand', () => {
   assert.strictEqual(v.seats.find(x => x.id === ps[1].id).cards, null);   // others stay hidden
   assert.strictEqual(t.events.at(-1).t, 'show');
   t.emote(ps[1].id, 'laughing');
-  assert.throws(() => t.emote(ps[1].id, 'angry'), /One emote per hand/);
+  t.emote(ps[1].id, 'angry');                                // as many emotes as you like
   assert.throws(() => t.emote(ps[2].id, 'nope'), /Unknown emote/);
-  assert.strictEqual(t.view(ps[0].id).emotes.at(-1).key, 'laughing');
+  assert.strictEqual(t.view(ps[0].id).emotes.at(-1).key, 'angry');
 });
 
 test('rabbit hunt deals the real remaining cards once; chat is limited', () => {
@@ -311,12 +350,36 @@ test('all-in run-out: the river is peeled and the server knows when everyone has
   const { t, ps } = makeTable([100, 100]);
   ps.forEach(p => { p.connected = 1; });
   t.startHand();
+  const h = t.hand;
+  // AK vs QQ on 2-7-9-3: both still live going to the river
+  h.ps[ps[0].id].cards = ['As', 'Kd'];
+  h.ps[ps[1].id].cards = ['Qh', 'Qc'];
+  const used = ['As', 'Kd', 'Qh', 'Qc', 'Js', '4c', '3h', '5d', '9s', '7d', '2c', '6c'];
+  h.deck = h.deck.filter(c => !used.includes(c));
+  h.deck.push('Js', '4c', '3h', '5d', '9s', '7d', '2c', '6c');
   t.act(ps[0].id, 'allin'); t.act(ps[1].id, 'call');
   const river = t.events.filter(e => e.t === 'board').at(-1);
   assert.ok(river.peel && river.street === 'river');
   assert.strictEqual(t.peeled(ps[0].id), false);
   assert.strictEqual(t.peeled(ps[1].id), true);
   assert.ok(t.hand.afterPeelMs > 0);
+});
+
+test('no river peel when someone is drawing dead', () => {
+  const { t, ps } = makeTable([100, 100]);
+  t.startHand();
+  const h = t.hand;
+  // rig: P0 has quads already on the turn, P1 can't catch up
+  h.ps[ps[0].id].cards = ['As', 'Ah'];
+  h.ps[ps[1].id].cards = ['2c', '7d'];
+  const used = ['As', 'Ah', '2c', '7d', 'Ad', 'Ac', 'Ks', '9h'];
+  h.deck = h.deck.filter(c => !used.includes(c));
+  // pops from the end: burn, flop x3, burn, turn, burn, river
+  h.deck.push('5s', 'Th', 'Jd', '6h', '9h', 'Ks', 'Ac', 'Ad', '4d');
+  t.act(ps[0].id, 'allin'); t.act(ps[1].id, 'call');
+  const river = t.events.filter(e => e.t === 'board').at(-1);
+  assert.strictEqual(river.street, 'river');
+  assert.ok(!river.peel, 'drawing dead: no peel');
 });
 
 test('fuzz: thousands of random hands keep chips conserved', () => {

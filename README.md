@@ -1,16 +1,16 @@
-# Poker Night
+# Abdis Poker Night
 
 No-limit Texas Hold'em for you and your friends, played online in the browser and designed for iPhone.
 
 - Create a table and choose the stakes, from 1p/2p up to £25/£50 or any custom blinds. Then choose the buy-in and the time per move.
 - Send the invite link. Friends tap it, enter a name and sit down, with no app to install and no account needed.
-- Hands deal automatically whenever at least two players are sat in with chips, and the next hand starts 1 second after the last one finishes.
+- Hands deal automatically whenever at least two players are sat in with chips, and the next hand starts 1 second after every phone has finished showing the last one.
 - Up to 9 players. The server shuffles with a cryptographically secure shuffle, and nobody's phone ever receives anyone else's hidden cards.
 - Full no-limit rules: blinds, minimum raises, all-ins, side pots, split pots, uncalled bets returned, and heads-up blind rules.
 - **Chips:** 10 colour-coded denominations (1p, 5p, 25p, £1, £5, £25, £100, £500, £1k, £5k). Every bet and the pot are drawn as real chip stacks, with the amount shown. The menu has a colour key.
 - **Animations:**
   - Hole cards are dealt one at a time around the table.
-  - The flop lands face down; the first card flips, then the other two slide out. The turn and river come one at a time.
+  - The flop comes in three quick steps with no overlap: three cards land face down on the first spot one at a time, the top one flips, then the other two slide out to their spots. The turn and river come one at a time.
   - Bets fly in front of each player, then slide together into the pot before the next street is dealt.
   - Folded cards go to the muck, and the pot slides to the winner(s).
   - Between hands the table is swept and the dealer button moves on.
@@ -24,10 +24,11 @@ No-limit Texas Hold'em for you and your friends, played online in the browser an
   - Every sound is mixed soft and at the same loudness as the chips, never louder.
   - The recordings are in `public/sounds/`.
   - There's a mute button in the top bar. On iPhone, the silent switch also mutes them.
+  - **Tap for sound:** iPhones only start sound after a tap. If you reopen the game or come back to it, a small "Tap for sound" reminder appears until you touch the screen.
 - **Betting:** after the flop, there are presets for 33%, 50%, 75% and Pot. Before the flop, the presets are 2x, 2.5x, 3x and Pot. Each preset shows its amount, and there's a slider and an All-in button.
 - **Winner animation:** the winning five cards lift one by one with a gold glow, the rest dim, and a WINNER banner shows the hand and amount.
 - **Results table:** tap the small chart button for live buy-ins, stacks and win/loss for every player, including anyone who has left.
-- **Rebuy:** adds 100 big blinds any time you're not playing a hand.
+- **Rebuy:** adds up to 100 big blinds any time you're not playing a hand, but never takes you past the chip leader's stack. If you're short of the leader by less than 100 BB, the button says "Top up to chip leader" and adds just enough to draw level. The chip leader can't top up.
 - **Shine:**
   - **Premium hand:** if you're dealt TT or better, or AQ/AK, your two cards glow with a light sweep, sparkles and a "Premium hand" tag.
   - **The nuts:** when the flop, turn or river gives you the best possible hand (and your cards are part of it), the five cards that make it shine with "The nuts".
@@ -39,6 +40,7 @@ No-limit Texas Hold'em for you and your friends, played online in the browser an
   - **How it works:** drag its corner to bend it up and sneak a look (the big pip shows first). Pull far enough and it flips; let go early and it springs back.
   - **If nobody peels:** it peels itself after 6 s. Players not in the hand watch it peel.
   - **Next hand:** starts as soon as everyone in the hand has peeled.
+  - **Drawing dead:** if any player has 0% going into the river, there's no peel; the river is dealt normally.
 - **7-2 game:** pick "7-2 game" when you create a table.
   - **Bounty:** win a hand with 7-2 (suited or not) and your cards are turned face up automatically. Every other player dealt in pays you 4 big blinds (or whatever they have left), with a "7-2 bounty!" banner and their chips sliding to you.
   - **Shine:** at a 7-2 table, being dealt 7-2 gets the premium-hand shine.
@@ -46,9 +48,17 @@ No-limit Texas Hold'em for you and your friends, played online in the browser an
 - **See the rest of the board:** if a hand ends before the river, anyone can tap the board to quickly see what the remaining cards would have been. These are the real next cards from the deck, shown dashed.
 - **Chat:** tap the speech-bubble button to type messages. Each message pops up above the sender's seat, and unread messages show a red badge. Emoji suggestions sit under the text box, ranked by what you type (e.g. "lol" → 😂, "wtf" → 😲, "hmm" → 🤔).
 - **Show cards:** when a hand ends, anyone whose cards weren't shown can tap Show cards. Their cards flip face up for everyone and the table flashes.
-- **Emotes:** at the end of each hand you get 3 emotes that fit how it went. There are 11 in total: 😕 confused, 😡 angry, 😂 laughing, 🥶 freezing, 🔥 on fire, 🤯 head exploding, 🥊 fighting, 🖕 middle finger, 🤮 vomit, 😲 shock and 🤔 thinking. Each pops up animated above your seat, one per hand.
+- **Emotes:** at the end of each hand you get 3 emotes that fit how it went. There are 15 in total: 😕 confused, 😡 angry, 😂 laughing, 🥶 freezing, 🔥 on fire, 🤯 head exploding, 🥊 fighting, 🖕 middle finger, 🤮 vomit, 😲 shock, 🤔 thinking, plus four with a caption: 👏 Nice hand, 🤝 Good game, 🙏 Thank you and 😬 Sorry. Each pops up animated above your seat. Send as many as you like.
+- **Revenge when you get stacked:** if you lose all your chips in a hand, you get a few seconds to pick one of three revenges on whoever stacked you:
+  - **💩 Poo:** a hand scoops up a handful and throws it. It splats over their name and cards, and on their phone a brown mush slams into the screen.
+  - **Revolver:** six shots their way. On their phone, bullet holes (black voids with black pixel debris) punch through the screen while the table shakes.
+  - **💦 Hose:** a jet of water sprays across the table and soaks their screen.
+  - **Their screen:** it stays covered until they tap it away.
+  - **Timing:** the game carries on about 4–5 seconds after you pick. Tap "Not this time" to skip.
+  - **Sounds:** poo has a fart, a throw and a splat for everyone. The revolver fires 6 shots everyone hears, and the targeted player also hears bullets flying past. The hose sprays for everyone, and the targeted player also hears drowning.
 - **Board size:** the board grows as large as the table allows.
 - Turn timer (a player who times out is checked or folded and sat out). Players reconnect after a refresh or phone lock. Also sitting out.
+- **Rejoin your last table:** the start page remembers the last table you sat at on this phone and shows a Rejoin card at the top. It takes you straight back to your seat, or to the join screen if you'd left. It disappears by itself once the table closes, or tap ✕ to forget it.
 - Add it to the iPhone home screen and it opens full-screen like an app.
 
 Chips are play chips. If you play for anything real, settle up between yourselves: running real-money games through an app needs a gambling licence.
@@ -105,7 +115,7 @@ To try it with your phone on the same Wi-Fi, open `http://<your-computer's-IP>:3
 |---|---|
 | `game.js` | The poker engine: deck, betting rules, side pots, hand ranking, and the per-player view that hides other players' cards. It also records a public list of events (deal, bet, collect, flop, etc.) that every phone plays back as animations. All amounts are whole pence. |
 | `server.js` | Web server with no dependencies. Serves the page, handles join/create/actions (`POST /api/...`) and pushes live table updates to each phone over Server-Sent Events (`/api/stream`). |
-| `public/sounds/` | The recorded sound clips: `chips.wav`, `check.wav`, `draw1-3.wav` (card draws) and `allin.mp3` (all-in music). |
+| `public/sounds/` | The recorded sound clips: `chips.wav`, `check.wav`, `draw1-3.wav` (card draws), `allin.mp3` (all-in music), `shine.mp3` and the `rv_*.mp3` revenge sounds. See `README.txt` there. |
 | `public/index.html` | The whole iPhone-friendly front end: lobby, table, chips, animations, sound effects, action buttons, raise slider and menu. |
 | `test/engine.test.js` | Rule tests plus a fuzz test that plays thousands of random hands and checks no chips are created or lost. |
 | `render.yaml` | Optional Render config (Render can also be set up by hand as above). |

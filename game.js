@@ -174,11 +174,16 @@ function money(p) {
 // Rough length of each client animation (ms). The server adds these to turn
 // timers and the between-hands pause so nobody is rushed while animations play.
 const ANIM = { start: 650, blind: 580, dealBase: 800, dealCard: 170, fold: 550, check: 500, chips: 720,
-  collect: 850, flop: 2300, street: 1300, runoutPause: 800, reveal: 900, refund: 650, win: 1800, showdown: 3600, show: 1100, rabbit: 2200, bounty: 2600, peel: 7500 };
+  collect: 850, flop: 2300, street: 1300, runoutPause: 800, reveal: 900, refund: 650, win: 1300, showdown: 3600, show: 1100, rabbit: 2200, bounty: 2600, peel: 7500,
+  revenge: 4300, revengePick: 9000 };
+
+// Revenge for a player who loses all their chips in a hand: one of these, aimed at whoever stacked them.
+const REVENGES = { poo: 'throws poo at', gun: 'empties a revolver at', hose: 'hoses down' };
 
 // End-of-hand emotes (key -> emoji). One per player per hand.
 const EMOTES = { confused: '😕', angry: '😡', laughing: '😂', freezing: '🥶', fire: '🔥', exploding: '🤯', fighting: '🥊',
-  middlefinger: '🖕', vomit: '🤮', shock: '😲', thinking: '🤔' };
+  middlefinger: '🖕', vomit: '🤮', shock: '😲', thinking: '🤔',
+  nicehand: '👏', gg: '🤝', thanks: '🙏', sorry: '😬' };
 
 class Table {
   constructor({ id, smallBlind, bigBlind, buyIn, turnSeconds = 30, showEquity = true, sevenTwo = false }) {
@@ -264,17 +269,34 @@ class Table {
     if (p) p.straddle = !!value;
   }
 
-  // Rebuy: add 100 big blinds, any time you're not still playing a hand.
+  // Rebuy: add up to 100 big blinds, any time you're not still playing a hand,
+  // but never more than takes you level with the chip leader (the biggest stack among the others,
+  // counting chips they have in the pot this hand).
+  rebuyMax(id) {
+    const p = this.player(id);
+    if (!p) return 0;
+    const full = this.bb * 100;
+    const live = this.handActive();
+    const others = this.players.filter(o => o !== p).map(o => {
+      const hp = this.hand && this.hand.ps[o.id];
+      return o.stack + (live && hp && !hp.folded ? hp.total : 0);
+    });
+    if (!others.length) return full;               // alone at the table: normal 100 BB
+    const leader = Math.max(...others);
+    return Math.max(0, Math.min(full, leader - p.stack));
+  }
   rebuy(id) {
     const p = this.player(id);
     if (!p) throw new Error('Not at this table');
     const hp = this.hand && this.hand.ps[id];
     if (hp && !hp.folded && this.hand.street !== 'done') throw new Error('You can rebuy once this hand is over (or after you fold)');
-    const add = this.bb * 100;
+    const add = this.rebuyMax(id);
+    if (add <= 0) throw new Error("You can't top up past the chip leader's stack");
     p.stack += add;
     p.bought += add;
     p.sittingOut = false;
     this.addLog(`${p.name} rebought for ${money(add)}`);
+    return add;
   }
 
   // After a hand ends, a player may turn their cards face up for everyone (until the next hand starts).
@@ -323,9 +345,6 @@ class Table {
     const p = this.player(id);
     if (!p) throw new Error('Not at this table');
     if (!EMOTES[key]) throw new Error('Unknown emote');
-    const handKey = this.hand ? this.hand.no : 0;
-    if (p.lastEmote === handKey) throw new Error('One emote per hand');
-    p.lastEmote = handKey;
     this.emotes.push({ seq: ++this.emoteSeq, id, key, at: Date.now() });
     if (this.emotes.length > 20) this.emotes.shift();
   }
@@ -569,9 +588,13 @@ class Table {
     const deal = k => { h.deck.pop(); for (let i = 0; i < k; i++) h.board.push(h.deck.pop()); };
     if (h.street === 'preflop') { deal(3); h.street = 'flop'; }
     else if (h.street === 'flop') { deal(1); h.street = 'turn'; }
-    else if (h.street === 'turn') { deal(1); h.street = 'river'; }
+    else if (h.street === 'turn') {
+      // Peel the river only if it can still change something: nobody is drawing dead (0%) going into it.
+      h.riverMatters = !!h.liveCards && !Object.values(equity(h.liveCards, h.board)).some(v => v === 0);
+      deal(1); h.street = 'river';
+    }
     this.addLog(`${h.street[0].toUpperCase() + h.street.slice(1)}: ${h.board.join(' ')}`);
-    const peel = !!h.allInRunout && h.street === 'river';
+    const peel = !!h.allInRunout && h.street === 'river' && !!h.riverMatters;
     this.emit('board', { street: h.street, cards: [...h.board], runout: !!h.allInRunout, peel,
       equity: this.showEquity && h.allInRunout && h.liveCards ? equity(h.liveCards, h.board) : null },
       (h.street === 'flop' ? ANIM.flop : ANIM.street) + (h.allInRunout ? ANIM.runoutPause : 0) + (peel ? ANIM.peel : 0));
@@ -616,6 +639,52 @@ class Table {
       this.addLog(`${winner.name} wins with 7-2: bounty ${money(total)}`);
       this.emit('bounty', { id: w.id, cards, payments, stack: winner.stack, total }, ANIM.bounty);
     }
+  }
+
+  // Who got stacked this hand: anyone dealt in who started with chips and has none left.
+  // Their "villain" is whoever won the main pot they were in (or the 7-2 bounty winner / biggest winner).
+  findStacked(results, pots, live) {
+    const h = this.hand;
+    h.stacked = [];
+    const biggest = [...results.winners].sort((a, b) => b.amount - a.amount)[0];
+    for (const id of h.order) {
+      const p = this.player(id);
+      if (!p || p.stack > 0) continue;
+      if (results.winners.some(w => w.id === id)) continue;
+      let by = null;
+      const potIdx = pots.findIndex(pt => pt.eligible.includes(id));
+      if (potIdx >= 0) by = results.pots[potIdx].winners.find(w => w !== id) || null;
+      if (!by && biggest) by = biggest.id;
+      if (!by || by === id || !this.player(by)) continue;
+      h.stacked.push({ id, by, kind: null, done: false });
+    }
+    // the stacked player gets a few seconds (after the hand's animations) to pick their revenge
+    h.revengeDeadline = h.stacked.length ? Date.now() + this.animMs + ANIM.revengePick : 0;
+  }
+
+  // Is the next hand on hold for revenge? (someone stacked who's still online and hasn't picked yet, before the deadline)
+  revengePending(now = Date.now()) {
+    const h = this.hand;
+    if (!h || !h.stacked || !h.stacked.length || h.street !== 'done') return false;
+    if (now > h.revengeDeadline) return false;
+    return h.stacked.some(s => !s.done && this.player(s.id) && this.player(s.id).connected > 0);
+  }
+
+  // The stacked player picks a revenge ('poo' | 'gun' | 'hose'), or skips with kind 'skip'.
+  revenge(id, kind) {
+    const h = this.hand;
+    const s = h && h.street === 'done' && h.stacked && h.stacked.find(x => x.id === id);
+    if (!s) throw new Error('Revenge is only for the player who just got stacked');
+    if (s.done) throw new Error('You already got your revenge');
+    if (kind !== 'skip' && !REVENGES[kind]) throw new Error('Unknown revenge');
+    s.done = true;
+    if (kind === 'skip') return false;
+    s.kind = kind;
+    const from = this.player(id), to = this.player(s.by);
+    this.addLog(`${from.name} ${REVENGES[kind]} ${to ? to.name : 'the table'}`);
+    this.animMs = 0;
+    this.emit('revenge', { from: id, to: s.by, kind }, ANIM.revenge);
+    return true;
   }
 
   // A player has peeled the river. Returns true when everyone still in the hand (and online) has.
@@ -727,8 +796,10 @@ class Table {
     for (const w of results.winners) stacks[w.id] = this.player(w.id).stack;
     this.emit('win', { no: h.no, result: results, stacks }, showdown ? ANIM.showdown : ANIM.win);
     if (this.sevenTwo) this.payBounties(results);
+    this.findStacked(results, pots, live);
     if (h.peelPending) h.afterPeelMs = this.animMs - h.animAtPeel + 700;
     h.street = 'done';
+    this.handEndedAt = Date.now();
     h.results = results;
     this.lastResult = results;
 
@@ -764,7 +835,7 @@ class Table {
     return {
       table: { id: this.id, sb: this.sb, bb: this.bb, buyIn: this.buyIn, started: this.started,
         handNo: this.handNo, turnSeconds: this.turnSeconds, maxSeats: MAX_SEATS, sevenTwo: this.sevenTwo },
-      you: me ? { id: me.id, seat: me.seat, isHost: me.isHost, stack: me.stack, sittingOut: me.sittingOut, straddle: !!me.straddle,
+      you: me ? { id: me.id, seat: me.seat, isHost: me.isHost, stack: me.stack, sittingOut: me.sittingOut, straddle: !!me.straddle, rebuyMax: this.rebuyMax(me.id),
         inHand: !!(h && h.ps[forId] && this.handActive()) } : null,
       seats,
       hand: h ? {
@@ -773,6 +844,8 @@ class Table {
         collected: this.handActive() ? this.potTotal() - h.order.reduce((s, id) => s + h.ps[id].bet, 0) : 0,
         currentBet: h.currentBet, toAct: h.toAct, deadline: h.deadline,
         rabbit: h.rabbit || null,
+        stacked: h.stacked && h.street === 'done' ? h.stacked.map(x => ({ id: x.id, by: x.by, done: x.done, kind: x.kind })) : null,
+        revengeLeft: h.stacked && h.street === 'done' ? Math.max(0, h.revengeDeadline - Date.now()) : 0,
       } : null,
       events: this.events.slice(-150),
       actions: me ? this.legalActions(forId) : null,
@@ -789,4 +862,4 @@ class Table {
   }
 }
 
-module.exports = { Table, bestHand, rank5, compareRanks, newDeck, money, MAX_SEATS, ANIM, EMOTES, eval7, equity, toInt };
+module.exports = { Table, bestHand, rank5, compareRanks, newDeck, money, MAX_SEATS, ANIM, EMOTES, REVENGES, eval7, equity, toInt };

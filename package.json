@@ -1,7 +1,7 @@
 {
   "name": "poker-night",
   "version": "1.0.0",
-  "description": "No-limit Texas Hold'em for friends, playable online on iPhone",
+  "description": "Abdis Poker Night: no-limit Texas Hold'em for friends, playable online on iPhone",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

@@ -6,12 +6,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Poker Night">
+<meta name="apple-mobile-web-app-title" content="Abdis Poker">
 <meta name="theme-color" content="#0b1f17">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="apple-touch-icon" href="/icon-180.png">
-<link rel="icon" href="/icon.svg" type="image/svg+xml">
-<title>Poker Night</title>
+<link rel="apple-touch-icon" href="/icon-180.png?v=2">
+<link rel="icon" href="/icon.svg?v=2" type="image/svg+xml">
+<title>Abdis Poker Night</title>
 <style>
   :root {
     --bg: #0b1f17; --felt: #14583c; --felt-dark: #0e3f2b; --rail: #2a1a10;
@@ -51,6 +51,13 @@
   .btn-dark { background: #1d3a2e; }
   .hint { color: var(--muted); font-size: 13px; margin: 10px 0 0; line-height: 1.4; }
   .err { color: #ff9b91; font-size: 14px; margin-top: 10px; min-height: 1em; }
+  .last-box { border-color: rgba(240,199,94,.45); background: linear-gradient(#173226, var(--panel)); }
+  .lb-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .lb-label { font-size: 12px; font-weight: 800; color: var(--gold); text-transform: uppercase; letter-spacing: .6px; }
+  .lb-x { background: none; color: var(--muted); font-size: 16px; padding: 4px 6px; }
+  .lb-main { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .lb-code { font-size: 24px; font-weight: 900; letter-spacing: 3px; }
+  .lb-go { width: auto; margin: 0; padding: 13px 22px; flex: none; }
   .join-code { text-transform: uppercase; letter-spacing: 4px; font-weight: 700; text-align: center; }
 
   /* ---------- game ---------- */
@@ -104,7 +111,7 @@
   .c { width: 42px; height: 60px; border-radius: 6px; background: linear-gradient(160deg, #ffffff 0%, #f8f6f0 55%, #ece8de 100%); color: #1a1a1a;
     position: relative; box-shadow: 0 2px 5px rgba(0,0,0,.45); flex: none; }
   .c .r { position: absolute; top: 3px; left: 5px; font-weight: 800; font-size: 19px; line-height: 1; letter-spacing: -1px; }
-  .c .s { position: absolute; bottom: 2px; right: 3px; font-size: 44px; line-height: .82; }   /* big pips: 2x */
+  .c .s { position: absolute; bottom: 2px; right: 3px; font-size: 36px; line-height: .82; }   /* big pips */
   .c.red { color: #c8261d; }
   .c.back { background: repeating-linear-gradient(45deg, #9c2a24 0 4px, #b8382f 4px 8px); border: 2px solid #fbfaf6; }
   .c.empty { background: rgba(0,0,0,.18); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.12); }
@@ -140,14 +147,14 @@
   .c.hl { box-shadow: 0 0 0 2px var(--gold), 0 2px 6px rgba(0,0,0,.5); }
   .c.sm { width: 26px; height: 37px; border-radius: 4px; }
   .c.sm .r { font-size: 13px; top: 2px; left: 3px; }
-  .c.sm .s { font-size: 26px; bottom: 1px; right: 1px; }
+  .c.sm .s { font-size: 21px; bottom: 1px; right: 2px; }
   .c.sm.back { border-width: 1.5px; }
   /* face-up cards at a seat: the plate covers their lower edge, so show rank and suit as a corner index */
   .seat .c.sm:not(.back) .s { top: 15px; left: 3px; bottom: auto; right: auto; font-size: 12px; }
   .seat.up .tag { top: auto; bottom: -9px; }
   .c.lg { width: 62px; height: 88px; border-radius: 8px; }
   .c.lg .r { font-size: 28px; top: 5px; left: 7px; }
-  .c.lg .s { font-size: 64px; bottom: 3px; right: 4px; }
+  .c.lg .s { font-size: 52px; bottom: 4px; right: 5px; }
   .c.lg.back { border-width: 3px; }
 
   /* chips: side-on stacks, one column per denomination */
@@ -269,7 +276,7 @@
   .peel .c.xl, .peel .pback { width: var(--pw); height: calc(var(--pw) * 1.42); border-radius: calc(var(--pw) * .07); }
   .peel .c.xl { box-shadow: 0 18px 40px rgba(0,0,0,.6); }
   .peel .c.xl .r { font-size: calc(var(--pw) * .34); top: calc(var(--pw) * .05); left: calc(var(--pw) * .07); letter-spacing: -2px; }
-  .peel .c.xl .s { font-size: calc(var(--pw) * .62); bottom: calc(var(--pw) * .03); right: calc(var(--pw) * .05); }
+  .peel .c.xl .s { font-size: calc(var(--pw) * .52); bottom: calc(var(--pw) * .03); right: calc(var(--pw) * .05); }
   .peel .pback { background: repeating-linear-gradient(45deg, #9c2a24 0 10px, #b8382f 10px 20px); border: calc(var(--pw) * .035) solid #fbfaf6;
     box-shadow: 0 18px 40px rgba(0,0,0,.6); }
   .peel .pflap { filter: drop-shadow(-6px -6px 10px rgba(0,0,0,.45)); pointer-events: none; }
@@ -293,6 +300,10 @@
   @keyframes bounty-life { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.4) rotate(-6deg); }
     14% { opacity: 1; transform: translate(-50%, -50%) scale(1.12) rotate(2deg); } 22% { transform: translate(-50%, -50%) scale(1) rotate(0); }
     82% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -60%) scale(.96); } }
+  /* tap-for-sound reminder */
+  .sound-tap { position: fixed; left: 50%; top: calc(52px + var(--safe-t)); transform: translateX(-50%); z-index: 26;
+    padding: 7px 14px; border-radius: 999px; background: rgba(20,32,26,.92); border: 1px solid rgba(240,199,94,.6); color: #f6d77c;
+    font-size: 13px; font-weight: 800; box-shadow: 0 6px 18px rgba(0,0,0,.45); animation: hintpulse 1.8s ease-in-out infinite; }
   /* waiting-bar toggles */
   .toggles { display: flex; gap: 8px; flex: none; }
   .tgl { display: flex; align-items: center; gap: 7px; padding: 10px 12px; border-radius: 12px; background: #183327; font-weight: 700; font-size: 14px;
@@ -407,6 +418,19 @@
   .em-vomit { animation: em-retch .45s ease-in-out .3s 4; filter: drop-shadow(0 0 10px rgba(120,220,90,.8)); }
   .em-shock { animation: em-jolt .5s cubic-bezier(.2,1.8,.4,1) .3s 2; }
   .em-thinking { animation: em-ponder 1.2s ease-in-out .3s 2; }
+  .em-nicehand { animation: em-clap .2s ease-in-out .3s 8; }
+  .em-gg { animation: em-shakehand .26s ease-in-out .3s 6; }
+  .em-thanks { animation: em-bow .7s ease-in-out .3s 2; transform-origin: 50% 90%; }
+  .em-sorry { animation: em-cringe .5s ease-in-out .3s 3; }
+  @keyframes em-clap { 0%,100% { transform: scale(1); } 50% { transform: scale(.82) rotate(-6deg); } }
+  @keyframes em-shakehand { 0%,100% { transform: translateY(0); } 50% { transform: translateY(6px) rotate(4deg); } }
+  @keyframes em-bow { 0%,100% { transform: rotate(0) scale(1); } 50% { transform: rotate(10deg) translateY(4px) scale(.94); } }
+  @keyframes em-cringe { 0%,100% { transform: scale(1); } 40% { transform: scaleX(1.12) scaleY(.9) translateY(2px); } }
+  .emote .emote-cap { display: block; margin: 4px auto 0; width: max-content; font: 700 12px/1 -apple-system, system-ui, sans-serif;
+    color: #fff; background: rgba(0,0,0,.62); padding: 4px 8px; border-radius: 10px; letter-spacing: .02em;
+    box-shadow: 0 2px 8px rgba(0,0,0,.35); text-align: center; }
+  .emotes button .em-cap { display: block; font: 700 8px/1 -apple-system, system-ui, sans-serif; color: #e9e2cc; margin-top: 2px; letter-spacing: -.02em; white-space: nowrap; }
+  .emotes button:has(.em-cap) { padding: 0; font-size: 24px; }
   @keyframes em-jab { 0%,100% { transform: translateY(0); } 40% { transform: translateY(-10px) scale(1.15); } }
   @keyframes em-retch { 0%,100% { transform: none; } 40% { transform: translateY(3px) scaleY(.88) scaleX(1.08); } 70% { transform: translateY(-3px) rotate(-6deg); } }
   @keyframes em-jolt { 0% { transform: scale(1); } 30% { transform: scale(1.45) translateY(-6px); } 100% { transform: scale(1); } }
@@ -447,7 +471,7 @@
   }
   /* board cards (and the cards flying to the board) share one size. fitBoard() sets --bs as large as the
      table allows (up to 1.5x) without touching any seat. */
-  :root { --bw: 42px; --bh: 60px; --bfr: 19px; --bfs: 44px; --bgap: 5px; --bs: 1; }
+  :root { --bw: 42px; --bh: 60px; --bfr: 19px; --bfs: 36px; --bgap: 5px; --bs: 1; }
   .board { gap: calc(var(--bgap) * var(--bs)); min-height: calc(var(--bh) * var(--bs)); }
   .board .c, .fly .c.bd { width: calc(var(--bw) * var(--bs)); height: calc(var(--bh) * var(--bs)); border-radius: calc(6px * var(--bs));
     box-shadow: 0 calc(2px * var(--bs)) calc(6px * var(--bs)) rgba(0,0,0,.45); }
@@ -461,9 +485,183 @@
   @media (max-height: 640px) {
     .me-area { min-height: 78px; }
     .c.lg { width: 48px; height: 68px; }
-    .c.lg .r { font-size: 22px; } .c.lg .s { font-size: 48px; }
+    .c.lg .r { font-size: 22px; } .c.lg .s { font-size: 40px; }
   }
   @media (prefers-reduced-motion: reduce) { .result.pop { animation: none; } }
+  /* ---------- revenge ---------- */
+  /* the picker: a dramatic red vignette over the table and a card that slams up from the bottom */
+  .rv-pick { position: fixed; inset: 0; z-index: 25; pointer-events: none; display: flex; flex-direction: column; justify-content: flex-end;
+    padding: 0 10px calc(10px + var(--safe-b)); }
+  .rv-dim { position: absolute; inset: 0; background: radial-gradient(ellipse 80% 60% at 50% 45%, rgba(120,0,0,0) 30%, rgba(150,10,0,.55) 75%, rgba(60,0,0,.85) 100%);
+    animation: rv-dim-in .5s ease-out both, rv-dim-pulse 1.1s ease-in-out .5s infinite; }
+  @keyframes rv-dim-in { from { opacity: 0; } }
+  @keyframes rv-dim-pulse { 50% { opacity: .72; } }
+  .rv-card { position: relative; pointer-events: auto; text-align: center; border-radius: 22px; padding: 12px 12px 8px;
+    background: radial-gradient(130% 100% at 50% 0%, #6a1410 0%, #2a0807 60%, #160404 100%); border: 2px solid #ff5a3c;
+    box-shadow: 0 0 0 1px rgba(0,0,0,.6), 0 -10px 50px rgba(255,60,30,.55), 0 10px 30px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,200,170,.25);
+    animation: rv-card-in .5s cubic-bezier(.2,1.4,.4,1) both; }
+  @keyframes rv-card-in { from { transform: translateY(115%) scale(.9); } }
+  .rv-kicker { position: relative; display: inline-block; transform: rotate(-4deg); pointer-events: none; margin: 0 0 2px;
+    animation: rv-stamp .55s cubic-bezier(.2,1.6,.4,1) .2s both; }
+  .rv-kicker span { display: block; font: italic 900 32px/1 -apple-system, system-ui, "Arial Black", sans-serif; letter-spacing: 1px; color: #ffe14a;
+    -webkit-text-stroke: 2px #2a0000; text-shadow: 3px 3px 0 #d91c0f, 5px 5px 0 #2a0000, 0 0 24px rgba(255,80,20,.8); animation: rv-kick-wob 1.2s ease-in-out 1s infinite; }
+  @keyframes rv-stamp { from { transform: rotate(-4deg) scale(3.2); opacity: 0; } 60% { opacity: 1; } }
+  @keyframes rv-kick-wob { 50% { transform: scale(1.07) rotate(2deg); } }
+  .rv-title { font-size: 18px; font-weight: 900; color: #fff; letter-spacing: .2px; margin-top: 2px; }
+  .rv-title b { color: #ffcf4a; }
+  .rv-sub { font-size: 12px; color: #ffb4a3; font-weight: 800; text-transform: uppercase; letter-spacing: 1.6px; margin: 2px 0 8px; }
+  .rv-opts { display: flex; gap: 8px; }
+  .rv-opt { flex: 1; height: 98px; border-radius: 16px; border: 1.5px solid rgba(255,255,255,.22); color: #fff; padding: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; position: relative; overflow: hidden;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 6px 14px rgba(0,0,0,.45); transition: transform .1s;
+    animation: rv-opt-in .45s cubic-bezier(.2,1.5,.4,1) both; }
+  .rv-opt::before { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 18px var(--glow), 0 0 0 2px var(--glow);
+    opacity: 0; animation: rv-opt-glow 1.6s ease-in-out .8s infinite; pointer-events: none; }
+  .rv-opt::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.28) 50%, transparent 65%);
+    transform: translateX(-120%); animation: rv-sheen 2.4s ease-in-out 1s infinite; pointer-events: none; }
+  .rv-opt:active { transform: scale(.92); }
+  @keyframes rv-opt-in { from { transform: translateY(40px) scale(.6); opacity: 0; } }
+  @keyframes rv-opt-glow { 50% { opacity: 1; } }
+  @keyframes rv-sheen { 0%, 55% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
+  .rv-opt-poo { background: radial-gradient(90% 70% at 50% 30%, #9a5a1c, #4a2608); --glow: rgba(255,170,60,.75); }
+  .rv-opt-gun { background: radial-gradient(90% 70% at 50% 30%, #6a7480, #1f2328); --glow: rgba(255,70,40,.8); animation-delay: .19s; }
+  .rv-opt-hose { background: radial-gradient(90% 70% at 50% 30%, #2a8cf0, #0b2f66); --glow: rgba(90,200,255,.85); animation-delay: .26s; }
+  .rv-ic { height: 50px; display: grid; place-items: center; animation: rv-wiggle 1.4s ease-in-out infinite; filter: drop-shadow(0 4px 6px rgba(0,0,0,.5)); }
+  .rv-ic svg { display: block; }
+  .rv-opt-gun .rv-ic, .rv-opt-gun::before { animation-delay: .2s; } .rv-opt-hose .rv-ic, .rv-opt-hose::before { animation-delay: .4s; }
+  @keyframes rv-wiggle { 0%,100% { transform: rotate(0) scale(1); } 50% { transform: rotate(-8deg) scale(1.1); } }
+  .rv-lb { font-size: 15px; font-weight: 900; letter-spacing: .3px; text-shadow: 0 2px 0 rgba(0,0,0,.5); }
+  .rv-sb { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .8px; opacity: .8; }
+  .rv-timer { height: 7px; border-radius: 4px; background: rgba(255,255,255,.12); margin: 9px 4px 2px; overflow: hidden; }
+  .rv-timer i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #ff2a10, #ffcf4a); box-shadow: 0 0 10px #ff6a2a;
+    transform-origin: left; animation: rv-timer linear forwards; }
+  @keyframes rv-timer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+  .rv-skip { background: none; border: 0; color: #d9aea4; font-size: 13px; font-weight: 700; padding: 6px 12px; }
+
+  /* the stage the animations play on */
+  .rv-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 27; }
+  .rv-top, .rv-wipe { z-index: 33; }
+  .rv-flash { z-index: 33; opacity: 0; }
+  .rv-wiping { z-index: 32; }
+  .rv-cover { pointer-events: auto; z-index: 32; touch-action: none; -webkit-user-select: none; user-select: none; }
+  .rv-fill { position: absolute; inset: 0; }
+  .rv-fill > svg { display: block; overflow: visible; }
+  .rv-vig { background: radial-gradient(ellipse 72% 62% at 50% 50%, rgba(0,0,0,0) 30%, var(--vc) 100%); opacity: 0; }
+  .rv-hint { position: absolute; left: 50%; bottom: calc(40px + var(--safe-b)); transform: translate(-50%, 20px); opacity: 0; transition: .35s;
+    background: linear-gradient(#222, #000); color: #fff; font-weight: 900; font-size: 17px; padding: 13px 22px; border-radius: 30px; white-space: nowrap;
+    border: 2px solid rgba(255,255,255,.85); box-shadow: 0 6px 24px rgba(0,0,0,.6), 0 0 0 4px rgba(0,0,0,.25); z-index: 5; }
+  .rv-hint b { display: inline-block; animation: rv-tap .8s ease-in-out infinite; }
+  .rv-hint.turn { background: linear-gradient(#ffd84a, #e8a400); color: #241500; border-color: #fff; }
+  .rv-hint.on { opacity: 1; transform: translate(-50%, 0); animation: rv-hint 1.2s ease-in-out .4s infinite; }
+  @keyframes rv-hint { 50% { transform: translate(-50%, -5px) scale(1.05); } }
+  @keyframes rv-tap { 50% { transform: translateY(4px) scale(.9); } }
+  .rv-caption { position: fixed; left: 50%; top: calc(58px + var(--safe-t)); transform: translateX(-50%); z-index: 34; pointer-events: none;
+    background: rgba(20,8,8,.9); border: 1.5px solid rgba(255,90,60,.8); color: #fff; font-size: 14px; font-weight: 800; padding: 7px 15px;
+    border-radius: 18px; white-space: nowrap; box-shadow: 0 4px 18px rgba(0,0,0,.5), 0 0 16px rgba(255,80,40,.35); animation: rv-cap-in .4s cubic-bezier(.2,1.5,.4,1); }
+  .rv-caption-poo { border-color: #e0973a; box-shadow: 0 4px 18px rgba(0,0,0,.5), 0 0 16px rgba(224,151,58,.45); }
+  .rv-caption-hose { border-color: #4cc2ff; box-shadow: 0 4px 18px rgba(0,0,0,.5), 0 0 16px rgba(76,194,255,.45); }
+  .rv-caption b { color: #ffcf4a; }
+  @keyframes rv-cap-in { from { opacity: 0; transform: translate(-50%, -14px) scale(.8); } }
+  .rv-word { position: absolute; z-index: 6; font: italic 900 50px/1 -apple-system, system-ui, "Arial Black", sans-serif; letter-spacing: -1px; white-space: nowrap; padding: .1em .25em; }
+  .rv-word svg { position: absolute; left: -38%; top: -70%; width: 176%; height: 240%; overflow: visible; }
+  .rv-word span { position: relative; color: #fff; -webkit-text-stroke: .07em #000; paint-order: stroke fill; text-shadow: .05em .06em 0 var(--ink), .09em .1em 0 #000; }
+  .rv-bit { position: absolute; left: 0; top: 0; border-radius: 50%; }
+  .rv-px { border-radius: 0; background: #000; }
+  .rv-glassbit { border-radius: 1px; background: linear-gradient(135deg, rgba(255,255,255,.95), rgba(190,220,255,.5)); clip-path: polygon(50% 0, 100% 70%, 30% 100%, 0 40%); }
+  .rv-spark { border-radius: 3px; background: linear-gradient(#fff, #ffd24a); box-shadow: 0 0 8px #ffb53b; }
+  .rv-seatfx { position: absolute; z-index: 2; }
+  .rv-seatfx svg { display: block; overflow: visible; }
+  .rv-seatfx-in { position: absolute; left: 0; top: 0; }
+  .rv-stinkbox { position: absolute; left: 0; top: 0; pointer-events: none; }
+  .rv-stinkbox .rv-stink { animation: rv-stink-in .3s ease-out .5s both; }
+  @keyframes rv-stink-in { from { opacity: 0; } }
+
+  /* poo */
+  .rv-hand, .rv-pile, .rv-proj { position: absolute; left: 0; top: 0; }
+  .rv-hand { transform-origin: 50% 100%; filter: drop-shadow(0 12px 18px rgba(0,0,0,.45)); }
+  .rv-hand svg, .rv-pile svg, .rv-proj svg { display: block; }
+  .rv-heap { transform-box: fill-box; transform-origin: 50% 85%; }
+  .rv-stink path { animation: rv-stink 1.1s ease-in-out infinite; }
+  .rv-stink path:nth-child(2) { animation-delay: .35s; } .rv-stink path:nth-child(3) { animation-delay: .7s; }
+  @keyframes rv-stink { 0% { opacity: 0; transform: translateY(10px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-16px); } }
+  .rv-flies circle { animation: rv-fly .5s linear infinite alternate; }
+  .rv-flies circle:nth-child(2) { animation-duration: .37s; } .rv-flies circle:nth-child(3) { animation-duration: .44s; }
+  @keyframes rv-fly { from { transform: translate(-8px, 4px); } to { transform: translate(8px, -6px); } }
+  .rv-proj { filter: drop-shadow(0 8px 10px rgba(0,0,0,.45)); }
+  .rv-drip { transform-box: fill-box; transform-origin: top; animation: rv-drip 2.4s cubic-bezier(.5,0,.8,.6) both; }
+  @keyframes rv-drip { from { transform: scaleY(.1); } to { transform: scaleY(1.6); } }
+  .rv-sdrip { transform-box: fill-box; transform-origin: top; animation: rv-sdrip 4s cubic-bezier(.4,0,.7,.7) both; }
+  @keyframes rv-sdrip { from { transform: scaleY(.04); } to { transform: scaleY(1); } }
+  .rv-glob { background: radial-gradient(circle at 35% 30%, #d49a55 0 12%, #8a5220 40%, #4a2709 100%); border-radius: 46% 54% 50% 50%; box-shadow: 0 6px 12px rgba(0,0,0,.35); }
+  .rv-cover-poo .rv-cv > .rv-fill { filter: drop-shadow(0 10px 24px rgba(0,0,0,.5)); }
+  .rv-smear { z-index: 32; background:
+      repeating-linear-gradient(176deg, rgba(110,62,20,0) 0 9px, rgba(110,62,20,.55) 9px 17px, rgba(80,42,12,.35) 17px 26px, rgba(120,70,24,0) 26px 38px),
+      linear-gradient(90deg, rgba(90,50,14,.35), rgba(90,50,14,.15)); }
+  .rv-rag { position: absolute; left: -40px; top: -20vh; width: 120px; height: 140vh; border-radius: 40px;
+    background: repeating-linear-gradient(0deg, #f4f1e8 0 14px, #dcd6c6 14px 18px); box-shadow: -10px 0 30px rgba(0,0,0,.35), inset -12px 0 0 rgba(120,70,24,.6); }
+
+  /* revolver */
+  .rv-gun, .rv-fgun { position: absolute; }
+  .rv-gun { filter: drop-shadow(0 10px 16px rgba(0,0,0,.6)); }
+  .rv-gun svg, .rv-fgun svg { display: block; }
+  .rv-fgun { left: 0; top: 0; filter: drop-shadow(0 18px 30px rgba(0,0,0,.7)); }
+  .rv-hammer { transform-box: view-box; transform-origin: 48px 28px; }
+  .rv-fcyl { transform-box: view-box; transform-origin: 100px 114px; }
+  .rv-flashburst { position: absolute; left: 0; top: 0; filter: drop-shadow(0 0 18px #ffb020); }
+  .rv-flashburst svg { display: block; overflow: visible; }
+  .rv-fgun ~ .rv-flashburst svg { width: 300px; height: 300px; }
+  .rv-tracer { position: absolute; height: 5px; margin-top: -2.5px; transform-origin: 0 50%; border-radius: 3px;
+    background: linear-gradient(90deg, rgba(255,240,160,0), #fff6c8 60%, #fff); box-shadow: 0 0 10px #ffd36a, 0 0 4px #fff; }
+  .rv-casing { position: absolute; left: 0; top: 0; width: 5px; height: 12px; border-radius: 2px 2px 1px 1px;
+    background: linear-gradient(90deg, #8a5a10, #ffe28a 45%, #c9921f); box-shadow: 0 0 4px rgba(255,210,90,.6); }
+  .rv-hole { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); }
+  .rv-hole svg { display: block; overflow: visible; }
+  .rv-cracks > g > path { stroke-dasharray: 900; stroke-dashoffset: 900; animation: rv-crack .3s ease-out forwards; }
+  @keyframes rv-crack { to { stroke-dashoffset: 0; } }
+  .rv-smoke { position: absolute; left: 0; top: 0; width: 44px; height: 44px; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(235,235,235,.85), rgba(200,200,200,.35) 60%, rgba(200,200,200,0)); }
+  .rv-glass { background: rgba(10,0,0,0); }
+  .rv-shard { position: absolute; left: 0; top: 0; background: linear-gradient(135deg, rgba(255,255,255,.75), rgba(170,210,255,.25) 50%, rgba(255,255,255,.55));
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.8); }
+
+  /* hose */
+  .rv-nozzle { position: absolute; filter: drop-shadow(0 10px 14px rgba(0,0,0,.55)); }
+  .rv-nozzle svg { display: block; overflow: visible; }
+  .rv-jet { filter: drop-shadow(0 0 8px rgba(80,190,255,.7)); }
+  .rv-mist { position: absolute; left: 0; top: 0; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%; opacity: 0;
+    background: radial-gradient(closest-side, rgba(255,255,255,.95), rgba(170,225,255,.6) 45%, rgba(120,200,255,0)); animation: rv-mist .18s ease-in-out infinite alternate; }
+  @keyframes rv-mist { from { transform: scale(.85) rotate(0deg); } to { transform: scale(1.2) rotate(20deg); } }
+  .rv-drop { background: radial-gradient(circle at 35% 30%, #fff 0 18%, #9fe0ff 45%, #2a8cf0 100%); }
+  .rv-ring { position: absolute; left: 0; top: 0; width: 90px; height: 50px; border-radius: 50%; border: 3px solid rgba(220,245,255,.9); box-shadow: 0 0 8px rgba(120,200,255,.8); }
+  .rv-wetfelt { position: absolute; inset: 34px 26px 44px; border-radius: 46% / 32%; overflow: hidden; pointer-events: none; transition: opacity .2s;
+    background: linear-gradient(115deg, rgba(255,255,255,0) 30%, rgba(255,255,255,.22) 38%, rgba(255,255,255,0) 46%, rgba(255,255,255,0) 60%, rgba(255,255,255,.14) 66%, rgba(255,255,255,0) 72%),
+      radial-gradient(ellipse at 50% 40%, rgba(90,190,255,.45), rgba(20,90,200,.55)); }
+  .rv-puddle { position: absolute; left: 0; top: 0; border-radius: 50%;
+    background: radial-gradient(ellipse at 38% 32%, rgba(255,255,255,.85) 0 8%, rgba(150,215,255,.6) 24%, rgba(40,130,240,.45) 70%, rgba(40,130,240,0) 100%); }
+  .rv-drench { position: absolute; z-index: 3; transform-origin: 50% 20%; filter: drop-shadow(0 0 8px rgba(90,190,255,.85)); }
+  .rv-drench svg { display: block; }
+  .rv-puddle-seat { z-index: 2; }
+  .rv-crown { position: absolute; left: 0; top: 0; filter: drop-shadow(0 0 6px rgba(120,200,255,.9)); }
+  .rv-crown svg { display: block; overflow: visible; }
+  .rv-sheet { background: linear-gradient(180deg, rgba(130,205,255,.42), rgba(25,105,225,.55));
+    -webkit-backdrop-filter: blur(9px) saturate(1.5) brightness(1.08); backdrop-filter: blur(9px) saturate(1.5) brightness(1.08); overflow: hidden; }
+  .rv-caustic { position: absolute; left: -50%; top: -50%; width: 200%; height: 200%; opacity: .5; animation: rv-caustic 5s linear infinite alternate;
+    background: radial-gradient(ellipse 9% 5% at 20% 30%, rgba(255,255,255,.6), transparent), radial-gradient(ellipse 12% 6% at 70% 20%, rgba(255,255,255,.45), transparent),
+      radial-gradient(ellipse 8% 4% at 40% 70%, rgba(255,255,255,.5), transparent), radial-gradient(ellipse 14% 7% at 80% 65%, rgba(255,255,255,.4), transparent),
+      radial-gradient(ellipse 10% 5% at 55% 45%, rgba(255,255,255,.35), transparent), radial-gradient(ellipse 7% 4% at 15% 85%, rgba(255,255,255,.45), transparent); }
+  @keyframes rv-caustic { from { transform: translate(0, 0) rotate(0deg); } to { transform: translate(6%, 4%) rotate(6deg); } }
+  .rv-rivulet { position: absolute; top: 0; border-radius: 10px; animation: rv-rivulet 3s cubic-bezier(.5,0,.8,.7) infinite;
+    background: linear-gradient(rgba(255,255,255,0), rgba(200,235,255,.35) 60%, rgba(255,255,255,.75)); box-shadow: inset -2px 0 3px rgba(0,60,160,.35), 0 0 6px rgba(255,255,255,.25); }
+  @keyframes rv-rivulet { from { transform: translateY(-110%); } to { transform: translateY(110vh); } }
+  .rv-bead { position: absolute; left: 0; top: 0; border-radius: 50% 50% 46% 46%;
+    background: radial-gradient(circle at 34% 28%, rgba(255,255,255,.95) 0 9%, rgba(200,235,255,.35) 22%, rgba(90,160,240,.2) 60%, rgba(20,80,180,.5) 100%);
+    box-shadow: 0 3px 8px rgba(0,30,80,.35), inset 0 -3px 6px rgba(0,40,120,.35);
+    animation: rv-run 3s cubic-bezier(.6,0,.9,.6) both; }
+  @keyframes rv-run { from { transform: translate(-50%, -50%) scale(.3); } 12% { transform: translate(-50%, -50%) scale(1.1); } to { transform: translate(-50%, calc(-50% + var(--run))) scaleY(1.25); } }
+  .rv-squeegee { position: absolute; left: -10px; right: -10px; top: 0; height: 60px; will-change: transform; }
+  .rv-squeegee b { position: absolute; left: 0; right: 0; bottom: 0; height: 16px; border-radius: 8px; background: linear-gradient(#3a3a3a, #0c0c0c); box-shadow: 0 4px 10px rgba(0,0,0,.5); }
+  .rv-squeegee i { position: absolute; left: 50%; bottom: 14px; width: 34px; height: 50px; margin-left: -17px; border-radius: 8px 8px 4px 4px; background: linear-gradient(90deg, #d8261c, #ff5a4a 50%, #a81710); }
+  .rv-squeegee u { position: absolute; left: 0; right: 0; top: 100%; height: 26px; background: linear-gradient(rgba(170,225,255,.85), rgba(80,170,255,0)); border-radius: 0 0 50% 50% / 0 0 100% 100%; }
 </style>
 </head>
 <body>
@@ -472,7 +670,16 @@
 <div id="home">
   <div class="brand">
     <svg class="chip-logo" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#c8453b"/><circle cx="24" cy="24" r="22" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="8 9.27"/><circle cx="24" cy="24" r="13" fill="#fbfaf6"/><text x="24" y="29.5" text-anchor="middle" font-size="15" font-weight="800" fill="#c8453b" font-family="-apple-system,sans-serif">♠</text></svg>
-    <div><h1>Poker Night</h1><p>No-limit hold'em with friends</p></div>
+    <div><h1>Abdis Poker Night</h1><p>No-limit hold'em with friends</p></div>
+  </div>
+
+  <!-- the last table you were at (remembered on this phone) -->
+  <div id="last-box" class="card-box last-box hidden">
+    <div class="lb-top"><span class="lb-label">Your last table</span><button class="lb-x" id="last-forget" aria-label="Forget this table">✕</button></div>
+    <div class="lb-main">
+      <div><div class="lb-code" id="last-code"></div><div class="hint" id="last-info" style="margin:2px 0 0"></div></div>
+      <button class="btn btn-gold lb-go" id="last-go">Rejoin</button>
+    </div>
   </div>
 
   <div id="join-box" class="card-box hidden">
@@ -568,6 +775,7 @@
 <div id="fx"></div>
 <div id="sheet-root"></div>
 <div id="toast" class="toast hidden"></div>
+<button id="sound-tap" class="sound-tap hidden" aria-label="Turn on sound">🔈 Tap for sound</button>
 
 <script>
 'use strict';
@@ -610,7 +818,8 @@ const Sound = (() => {
   let ctx = null, master = null, noiseBuf = null;
   let on = store.get('poker:sound') !== 'off';
   // Mix: every sound is matched (phone-speaker band, gated loudness) to the chips, never above them.
-  const MIX = { chips: 0.54, check: 0.3, draw: 0.37, drawSoft: 0.33, fold: 0.75, dealOne: 1.217, win: 0.165, turn: 0.235, allin: 0.66, shine: 0.3 };   // all-in music at half its old level
+  const MIX = { chips: 0.54, check: 0.3, draw: 0.37, drawSoft: 0.33, fold: 0.75, dealOne: 1.217, win: 0.165, turn: 0.235, allin: 0.66, shine: 0.3,
+    rv: 0.54 };   // revenge clips are loudness-matched to the chips file, so they play at the chips' level   // all-in music at half its old level
   // master gain -> gentle low-pass (takes the edge off every sound) -> soft peak limiter -> speakers.
   // The limiter only catches overlapping peaks; single sounds pass through it almost untouched.
   function build(c) {
@@ -629,7 +838,7 @@ const Sound = (() => {
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
-      try { build(new AC()); loadSamples(ctx); } catch (e) { return; }
+      try { build(new AC()); loadSamples(ctx); ctx.onstatechange = () => { try { window.updateSoundTap && updateSoundTap(); } catch (e) {} }; } catch (e) { return; }
     }
     // iOS Safari reports 'interrupted' (calls, Siri, app switch) as well as 'suspended'.
     if (ctx.state !== 'running' && ctx.state !== 'closed') {
@@ -679,7 +888,9 @@ const Sound = (() => {
   // ---- recorded sounds (public/sounds), decoded once and played as short segments ----
   // If a file is missing that sound stays silent (chips, draws, all-in music) or falls back to a soft synthesised knock (check).
   const SAMPLE_FILES = { chips: '/sounds/chips.wav', check: '/sounds/check.wav',
-    draw1: '/sounds/draw1.wav', draw2: '/sounds/draw2.wav', draw3: '/sounds/draw3.wav', allin: '/sounds/allin.mp3', shine: '/sounds/shine.mp3' };
+    draw1: '/sounds/draw1.wav', draw2: '/sounds/draw2.wav', draw3: '/sounds/draw3.wav', allin: '/sounds/allin.mp3', shine: '/sounds/shine.mp3',
+    rv_fart: '/sounds/rv_fart.mp3', rv_throw: '/sounds/rv_throw.mp3', rv_splat: '/sounds/rv_splat.mp3', rv_shot: '/sounds/rv_shot.mp3',
+    rv_flyby: '/sounds/rv_flyby.mp3', rv_hose: '/sounds/rv_hose.mp3', rv_drown: '/sounds/rv_drown.mp3' };
   const samples = {};
   function loadSamples(c) {
     for (const [name, url] of Object.entries(SAMPLE_FILES)) {
@@ -770,6 +981,12 @@ const Sound = (() => {
     // all-in: a few seconds of music whose fade is baked into the clip. Replaces any music already playing.
     // a soft shimmer for a premium starting hand or the nuts (quiet, under 3 s, fades out)
     shine(t) { sample('shine', t, { gain: MIX.shine }); },
+    // revenge clips (fart / throw / splat, revolver shots, bullets flying by, fire hose, drowning).
+    // level < 1 where two layer up on the targeted player's phone, so the pair is no louder than the chips.
+    rv(t, clip, level = 1, dur = null) {
+      const src = sample(clip, t, { gain: MIX.rv * level, dur });
+      if (src && clip === 'rv_shot') src.playbackRate.value = 0.94 + Math.random() * 0.12;   // no two shots identical
+    },
     allin(t, owner = null) {
       if (music) stopMusic(0.2, t - 0.12);   // an earlier all-in's music starts fading with the new chip push
       const b = samples.allin;
@@ -796,6 +1013,9 @@ const Sound = (() => {
     get musicOwner() { return music && ctx && ctx.currentTime < music.end ? music.owner : null; },
     stopMusic() { stopMusic(0.2); },
     get on() { return on; },
+    // sound is switched on but the phone hasn't let it start yet (needs a tap after opening or coming back)
+    needsTap() { return on && (!ctx || ctx.state !== 'running'); },
+    unlock() { init(); },
     hint() { if (on) silentHint(); },
     toggle() {
       on = !on; store.set('poker:sound', on ? 'on' : 'off'); init();
@@ -814,6 +1034,16 @@ function renderSoundBtn() {
     ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>'
     : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>';
 }
+// iPhone only starts audio after a tap: whenever sound is on but not running yet, show a small reminder.
+function updateSoundTap() {
+  const show = !!me.token && !$('game').classList.contains('hidden') && Sound.needsTap() && !document.hidden;
+  $('sound-tap').classList.toggle('hidden', !show);
+}
+window.updateSoundTap = updateSoundTap;
+$('sound-tap').onclick = () => { Sound.unlock(); setTimeout(updateSoundTap, 150); setTimeout(updateSoundTap, 600); };
+setInterval(updateSoundTap, 1000);
+document.addEventListener('visibilitychange', () => setTimeout(updateSoundTap, 300));
+['touchend', 'click'].forEach(e => document.addEventListener(e, () => setTimeout(updateSoundTap, 200), { passive: true }));
 $('sound-btn').onclick = () => { Sound.toggle(); renderSoundBtn(); toast(Sound.on ? 'Sound on' : 'Sound off'); };
 renderSoundBtn();
 
@@ -954,6 +1184,7 @@ let queue = [], animating = false, wasMyTurn = false;
 function enterTable(tableId, token) {
   me = { table: tableId, token };
   store.set('poker:t:' + tableId, token);
+  store.set('poker:last', tableId);
   history.replaceState(null, '', '/t/' + tableId);
   $('home').classList.add('hidden');
   $('game').classList.remove('hidden');
@@ -1003,12 +1234,14 @@ function receive(st) {
     runQueue();
   } else if (!animating) {
     render();
+    reportIdle();
   }
 }
 
 function leftTable(msg) {
   if (es) es.close(); es = null;
   store.del('poker:t:' + me.table);
+  setTimeout(showLastTable, 50);
   history.replaceState(null, '', '/');
   queue = []; P = null; $('fx').innerHTML = '';
   Sound.stopMusic();
@@ -1348,6 +1581,7 @@ function render() {
   fitBoard();
   nudgeBets();
   if (sheet === 'chat') updateChat(); else if (sheet) renderSheet();
+  updateRevengePicker();
 }
 
 // With 6+ players on a narrow phone the upper side seats can cover the ends of the board. Shrink the board
@@ -1556,7 +1790,7 @@ function renderActions() {
     btn = `<button class="btn btn-gold" id="b-sitin">I'm back, deal me in</button>`;
   } else if (mine && mine.stack === 0 && !(live && mine.inHand && !mine.folded)) {
     msg = "You're out of chips";
-    btn = `<button class="btn btn-gold" id="b-rebuy">Rebuy 100 BB · ${money(t.bb * 100)}</button>`;
+    btn = rebuyAmount() > 0 ? `<button class="btn btn-gold" id="b-rebuy">${rebuyLabel()}</button>` : '';
   } else msg = waitingMsg();
   // one-tap toggles while you wait: straddle (3+ players) and sit out
   let toggles = '';
@@ -1584,17 +1818,24 @@ function renderActions() {
 const activePlayers = () => S.seats.filter(p => !p.sittingOut && p.stack > 0).length;
 // ---------- end of hand: show your cards, send an emote ----------
 const EMOTES = { confused: '😕', angry: '😡', laughing: '😂', freezing: '🥶', fire: '🔥', exploding: '🤯', fighting: '🥊',
-  middlefinger: '🖕', vomit: '🤮', shock: '😲', thinking: '🤔' };
+  middlefinger: '🖕', vomit: '🤮', shock: '😲', thinking: '🤔',
+  nicehand: '👏', gg: '🤝', thanks: '🙏', sorry: '😬' };
+// phrase emotes float up with a little caption so nobody misreads them
+const EMOTE_CAPTION = { nicehand: 'Nice hand', gg: 'Good game', thanks: 'Thank you', sorry: 'Sorry' };
 // words that suggest each emote while you type a chat message
 const EMOTE_WORDS = {
   laughing: ['lol', 'haha', 'lmao', 'funny', 'ha', 'lul', 'rofl'], angry: ['angry', 'mad', 'rage', 'ffs', 'annoyed', 'rigged'],
   confused: ['what', 'huh', 'confused', 'why', 'how', '?'], freezing: ['cold', 'freeze', 'frozen', 'ice', 'card dead', 'brr'],
-  fire: ['fire', 'hot', 'heater', 'lit', 'running', 'gg', 'nice', 'win'], exploding: ['omg', 'mind', 'boom', 'crazy', 'insane', 'unreal'],
+  fire: ['fire', 'hot', 'heater', 'lit', 'running', 'win'], exploding: ['omg', 'mind', 'boom', 'crazy', 'insane', 'unreal'],
   fighting: ['fight', 'come on', 'bring', 'lets go', "let's go", 'war', 'battle', 'allin', 'all in'],
   middlefinger: ['f off', 'screw', 'up yours', 'jog on', 'whatever', 'stfu', 'idc'],
   vomit: ['sick', 'gross', 'vomit', 'bad beat', 'yuck', 'puke', 'disgusting', 'beat'],
   shock: ['wtf', 'shock', 'no way', 'what the', 'wow', 'seriously', 'unbelievable'],
   thinking: ['hmm', 'think', 'thinking', 'tank', 'sure', 'maybe', 'tough', 'hmmm'],
+  nicehand: ['nh', 'nice hand', 'nice', 'well played', 'wp', 'good hand', 'played'],
+  gg: ['gg', 'ggs', 'good game', 'gn', 'good night', 'fun'],
+  thanks: ['thanks', 'thank you', 'thank', 'thx', 'ty', 'cheers', 'tysm'],
+  sorry: ['sorry', 'soz', 'sry', 'my bad', 'oops', 'apologies', 'mb'],
 };
 let endBarKey = '', emotedHand = -1, showSentHand = -1;
 // Three emotes that fit how your hand went (they rotate from hand to hand).
@@ -1602,25 +1843,25 @@ function emoteChoices(M) {
   const me = S.you.id, alt = (a, b) => (M.no % 2 ? a : b);
   const won = M.result.winners.some(w => w.id === me);
   const alt3 = (a, b, c) => [a, b, c][M.no % 3];
-  if (won) return ['laughing', 'fire', alt3('exploding', 'fighting', 'middlefinger')];
-  if (M.result.shown && M.result.shown[me]) return [alt('angry', 'vomit'), alt3('exploding', 'shock', 'middlefinger'), alt('confused', 'freezing')];
-  return [alt('thinking', 'confused'), alt('freezing', 'shock'), alt3('fighting', 'laughing', 'vomit')];
+  if (won) return [alt('laughing', 'sorry'), alt3('fire', 'thanks', 'gg'), alt3('exploding', 'fighting', 'middlefinger')];
+  if (M.result.shown && M.result.shown[me]) return [alt3('nicehand', 'angry', 'vomit'), alt3('exploding', 'shock', 'middlefinger'), alt3('confused', 'gg', 'freezing')];
+  return [alt('thinking', 'confused'), alt3('freezing', 'nicehand', 'shock'), alt3('fighting', 'laughing', 'vomit')];
 }
 function endOfHandBar(box) {
   const M = model();
   if (!M.result || !M.inHand[S.you.id]) { endBarKey = ''; return false; }
   const faceUp = (M.result.shown && M.result.shown[S.you.id]) || M.shown[S.you.id] || showSentHand === M.no;
-  const canEmote = emotedHand !== M.no;
+  const canEmote = true;   // no limit on emotes
   const choices = emoteChoices(M);
   const mineS = S.seats.find(p => p.id === S.you.id);
   const busted = !!(mineS && mineS.stack === 0 && !P);      // out of chips once the hand has finished playing out
-  const key = [M.no, faceUp, canEmote, choices.join(), busted].join('|');
+  const key = [M.no, faceUp, canEmote, choices.join(), busted, rebuyAmount()].join('|');
   if (key === endBarKey && box.querySelector('.endbar')) return true;   // don't rebuild under a finger
   endBarKey = key;
   box.innerHTML = `<div class="endbar">
-    ${busted ? `<button class="show-btn rebuy" id="b-rebuy">Rebuy 100 BB · ${money(S.table.bb * 100)}</button>`
+    ${busted && rebuyAmount() > 0 ? `<button class="show-btn rebuy" id="b-rebuy">${rebuyLabel()}</button>`
       : faceUp ? '<div class="eb-note">Next hand coming up…</div>' : `<button class="show-btn" id="b-show"><span>👁</span>Show cards</button>`}
-    <div class="emotes">${choices.map(k => `<button data-k="${k}" ${canEmote ? '' : 'disabled'} aria-label="${k}">${EMOTES[k]}</button>`).join('')}</div>
+    <div class="emotes">${choices.map(k => `<button data-k="${k}" ${canEmote ? '' : 'disabled'} aria-label="${EMOTE_CAPTION[k] || k}">${EMOTES[k]}${EMOTE_CAPTION[k] ? `<small class="em-cap">${EMOTE_CAPTION[k]}</small>` : ''}</button>`).join('')}</div>
   </div>`;
   if ($('b-rebuy')) $('b-rebuy').onclick = () => { send('rebuy'); endBarKey = ''; };
   if ($('b-show')) $('b-show').onclick = () => {
@@ -1629,11 +1870,7 @@ function endOfHandBar(box) {
     renderActions();
   };
   box.querySelectorAll('.emotes button').forEach(b => b.onclick = () => {
-    if (emotedHand === M.no) return;
-    emotedHand = M.no;
-    // disable the emotes where they are (rebuilding the bar would cut the pressed button's bounce short)
-    box.querySelectorAll('.emotes button').forEach(x => { x.disabled = true; });
-    endBarKey = [M.no, faceUp, false, choices.join()].join('|');
+    b.animate([{ transform: 'scale(.85)' }, { transform: 'scale(1.12)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
     post('action', { tableId: me.table, token: me.token, type: 'emote', emote: b.dataset.k }).catch(e => toast(e.message));
   });
   return true;
@@ -1646,10 +1883,12 @@ function showEmote(e) {
   const at = center(plate);
   const el = document.createElement('div');
   el.className = 'emote';
-  el.innerHTML = `<span class="em-${e.key}">${EMOTES[e.key]}</span>`;
+  el.innerHTML = `<span class="em-${e.key}">${EMOTES[e.key]}</span>${EMOTE_CAPTION[e.key] ? `<b class="emote-cap">${EMOTE_CAPTION[e.key]}</b>` : ''}`;
   fx.appendChild(el);
-  el.style.left = at.x + 'px';
-  el.style.top = (at.y - 40) + 'px';
+  const busy = fx.querySelectorAll(`.emote[data-id="${e.id}"]`).length;
+  el.dataset.id = e.id;
+  el.style.left = at.x + (busy ? (Math.random() * 2 - 1) * 26 : 0) + 'px';
+  el.style.top = (at.y - 40 - Math.min(busy, 4) * 8) + 'px';
   setTimeout(() => el.remove(), 2700);
 }
 
@@ -1790,6 +2029,17 @@ async function runQueue() {
   P = null;
   animating = false;
   render();
+  reportIdle();
+}
+
+// Tell the server this phone has finished showing the hand, so the next one can be dealt 1 s later
+// instead of waiting out the server's (generous) estimate of how long the animations take.
+let idleSentFor = -1;
+function reportIdle() {
+  if (!S || !S.hand || S.hand.street !== 'done' || animating || queue.length) return;
+  if (idleSentFor === S.hand.no) return;
+  idleSentFor = S.hand.no;
+  post('action', { tableId: me.table, token: me.token, type: 'idle', no: S.hand.no }).catch(() => {});
 }
 
 async function play(ev) {
@@ -1797,7 +2047,1181 @@ async function play(ev) {
   if (handler) await handler(ev);
 }
 
+// =====================================================================
+// revenge: when you get stacked you pick one of three "violations" to aim at whoever stacked you
+//   poo  — a hand scoops a handful of poo and throws it; it splats over their name and cards,
+//          and on their phone a brown mush slams into the screen
+//   gun  — a revolver fires six shots their way; on their phone, bullet holes (black voids with
+//          black pixel debris) punch through the screen while the table shakes
+//   hose — a jet of water sprays across the table; on their phone the screen is soaked and blurred
+// The victim's screen stays covered until they tap it away. Everyone else sees the throw and the
+// splat on the victim's seat. The whole thing takes ~4 s (ANIM.revenge on the server).
+// =====================================================================
+const REVENGE_MS = 4000;
+const REVENGE_OPTS = [
+  { k: 'poo', label: 'Poo', sub: 'Splat them' },
+  { k: 'gun', label: 'Revolver', sub: 'Six shots' },
+  { k: 'hose', label: 'Hose', sub: 'Soak them' },
+];
+
+// seeded random so a splat looks the same on every redraw
+function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+
+// smooth closed blob through n points around (cx, cy)
+function blobPath(cx, cy, r, n, jag, rnd, spikes = 0) {
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + rnd() * 0.2;
+    let rr = r * (1 - jag / 2 + rnd() * jag);
+    if (spikes && rnd() < spikes) rr *= 1.25 + rnd() * 0.5;
+    pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]);
+  }
+  const P = i => pts[(i + n) % n];
+  let d = `M${P(0)[0].toFixed(1)},${P(0)[1].toFixed(1)}`;
+  for (let i = 0; i < n; i++) {
+    const p0 = P(i - 1), p1 = P(i), p2 = P(i + 1), p3 = P(i + 2);
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += `C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+  }
+  return d + 'Z';
+}
+// star / burst polygon points
+function rvStar(n, r1, r2, rnd = Math.random, cx = 0, cy = 0, stretch = 1) {
+  const p = [];
+  for (let i = 0; i < n * 2; i++) {
+    const a = (i / (n * 2)) * Math.PI * 2, r = (i % 2 ? r2 : r1) * (0.8 + rnd() * 0.4);
+    p.push((cx + Math.cos(a) * r * stretch).toFixed(1) + ',' + (cy + Math.sin(a) * r).toFixed(1));
+  }
+  return p.join(' ');
+}
+
+// ---------- art: poo ----------
+const RV_POO_STOPS = '<stop offset="0" stop-color="#c0803a"/><stop offset=".45" stop-color="#8a5220"/><stop offset="1" stop-color="#4a2709"/>';
+// lumps drawn outline-first so the pile reads as one gooey silhouette
+function rvLumps(lumps, fill, rnd, jag = 0.3, outline = '#2a1404', ow = 5) {
+  const ds = lumps.map(([x, y, r, n]) => blobPath(x, y, r, n || 11, jag, rnd));
+  return ds.map(d => `<path d="${d}" fill="${outline}" stroke="${outline}" stroke-width="${ow}" stroke-linejoin="round"/>`).join('') +
+    ds.map(d => `<path d="${d}" fill="${fill}"/>`).join('');
+}
+// gloss: a soft sheen plus a couple of sharp specular dots
+function rvGloss(x, y, r, o = 1) {
+  return `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 0.42}" fill="#fff" opacity="${0.32 * o}" transform="rotate(-28 ${x} ${y})"/>
+    <ellipse cx="${x - r * 0.25}" cy="${y - r * 0.08}" rx="${r * 0.32}" ry="${r * 0.13}" fill="#fff" opacity="${0.75 * o}" transform="rotate(-28 ${x} ${y})"/>
+    <circle cx="${x + r * 0.62}" cy="${y + r * 0.18}" r="${r * 0.09}" fill="#fff" opacity="${0.8 * o}"/>`;
+}
+
+// A poo splat: lumpy main blob, darker lumps, glossy highlights, satellite droplets and drips.
+function pooSplatSvg(size, seed) {
+  const rnd = rng(seed), c = size / 2, r = size * 0.27;
+  const id = 'pg' + seed;
+  let out = `<svg class="rv-splat-svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true">
+    <defs><radialGradient id="${id}" cx="40%" cy="35%" r="70%">${RV_POO_STOPS}</radialGradient></defs>`;
+  // satellite droplets along rays, with streaks joining the big ones back to the blob
+  for (let i = 0; i < 18; i++) {
+    const a = rnd() * Math.PI * 2, dist = r * (1.1 + rnd() * 0.9), rr = r * (0.05 + rnd() * 0.13);
+    if (rr > r * 0.1) out += `<path d="M${(c + Math.cos(a) * r * 0.8).toFixed(1)},${(c + Math.sin(a) * r * 0.8).toFixed(1)} L${(c + Math.cos(a) * dist).toFixed(1)},${(c + Math.sin(a) * dist).toFixed(1)}" stroke="#5e3410" stroke-width="${(rr * 0.9).toFixed(1)}" stroke-linecap="round"/>`;
+    out += `<path d="${blobPath(c + Math.cos(a) * dist, c + Math.sin(a) * dist, rr, 7, 0.5, rnd)}" fill="url(#${id})" stroke="#2a1404" stroke-width="1.5"/>`;
+  }
+  // drips
+  for (let i = 0; i < 5; i++) {
+    const x = c + (rnd() * 2 - 1) * r * 0.8, len = r * (0.5 + rnd() * 0.9), w = r * (0.1 + rnd() * 0.08);
+    out += `<g class="rv-drip" style="animation-delay:${(0.15 + rnd() * 0.5).toFixed(2)}s"><rect x="${(x - w / 2).toFixed(1)}" y="${(c + r * 0.4).toFixed(1)}" width="${w.toFixed(1)}" height="${len.toFixed(1)}" rx="${(w / 2).toFixed(1)}" fill="#5a3010"/><circle cx="${x.toFixed(1)}" cy="${(c + r * 0.4 + len).toFixed(1)}" r="${(w * 0.75).toFixed(1)}" fill="#5a3010"/></g>`;
+  }
+  out += `<path d="${blobPath(c, c, r, 16, 0.38, rnd, 0.35)}" fill="url(#${id})" stroke="#2a1404" stroke-width="2.5"/>`;
+  // darker lumps, then raised glossy chunks
+  for (let i = 0; i < 7; i++) {
+    const a = rnd() * Math.PI * 2, d = rnd() * r * 0.6;
+    out += `<path d="${blobPath(c + Math.cos(a) * d, c + Math.sin(a) * d, r * (0.12 + rnd() * 0.12), 8, 0.4, rnd)}" fill="#3e2006" opacity=".45"/>`;
+  }
+  for (let i = 0; i < 5; i++) {
+    const a = rnd() * Math.PI * 2, d = rnd() * r * 0.7, x = c + Math.cos(a) * d, y = c + Math.sin(a) * d, rr = r * (0.09 + rnd() * 0.08);
+    out += `<path d="${blobPath(x, y, rr, 8, 0.35, rnd)}" fill="#a0652a" stroke="#2a1404" stroke-width="1.5"/><circle cx="${(x - rr * 0.3).toFixed(1)}" cy="${(y - rr * 0.35).toFixed(1)}" r="${(rr * 0.25).toFixed(1)}" fill="#fff" opacity=".8"/>`;
+  }
+  out += rvGloss(c - r * 0.3, c - r * 0.35, r * 0.34) + rvGloss(c + r * 0.35, c + r * 0.2, r * 0.14, 0.8);
+  return out + '</svg>';
+}
+
+// The victim's screen-sized splat: one huge lumpy blob with rays, chunks, gloss and slow drips.
+function pooScreenSvg(W, H, seed, hit) {
+  const rnd = rng(seed), M = Math.max(W, H), r = M * 0.43, id = 'ps' + seed;
+  const cx = hit.x, cy = hit.y;
+  let out = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true" style="overflow:visible">
+    <defs><radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="${cx - r * 0.25}" cy="${cy - r * 0.3}" r="${r * 1.2}">
+      <stop offset="0" stop-color="#c58640"/><stop offset=".35" stop-color="#93581f"/><stop offset=".75" stop-color="#5d320c"/><stop offset="1" stop-color="#3a1d05"/></radialGradient>
+      <radialGradient id="${id}l"><stop offset="0" stop-color="#b47634"/><stop offset="1" stop-color="#6a3b11"/></radialGradient></defs>`;
+  // rays out past the edges, ending in droplets
+  for (let i = 0; i < 22; i++) {
+    const a = (i / 22) * Math.PI * 2 + rnd() * 0.25, len = r * (1.05 + rnd() * 0.6), w = M * (0.02 + rnd() * 0.035);
+    const ex = cx + Math.cos(a) * len, ey = cy + Math.sin(a) * len, nx = -Math.sin(a), ny = Math.cos(a);
+    out += `<path d="M${(cx + nx * w * 2.4).toFixed(0)},${(cy + ny * w * 2.4).toFixed(0)} L${(ex + nx * w * 0.3).toFixed(0)},${(ey + ny * w * 0.3).toFixed(0)} L${(ex - nx * w * 0.3).toFixed(0)},${(ey - ny * w * 0.3).toFixed(0)} L${(cx - nx * w * 2.4).toFixed(0)},${(cy - ny * w * 2.4).toFixed(0)}Z" fill="#5e330d"/>`;
+    out += `<path d="${blobPath(ex, ey, w * (0.9 + rnd()), 7, 0.5, rnd)}" fill="url(#${id}l)" stroke="#2a1404" stroke-width="2"/>`;
+  }
+  // satellite globs
+  for (let i = 0; i < 14; i++) {
+    const a = rnd() * Math.PI * 2, d = r * (0.95 + rnd() * 0.5), rr = M * (0.015 + rnd() * 0.04);
+    out += `<path d="${blobPath(cx + Math.cos(a) * d, cy + Math.sin(a) * d, rr, 8, 0.45, rnd)}" fill="url(#${id}l)" stroke="#2a1404" stroke-width="2"/>`;
+  }
+  // slow drips running down from under the lower edge
+  let drips = '';
+  for (let i = 0; i < 8; i++) {
+    const x = W * (0.06 + (i / 8) * 0.9 + rnd() * 0.05), y = cy + Math.sqrt(Math.max(0, r * r - (x - cx) * (x - cx))) * 0.9, len = H * (0.08 + rnd() * 0.22), w = 9 + rnd() * 11;
+    const f = v => v.toFixed(0);
+    drips += `<g class="rv-sdrip" style="animation-delay:${(rnd() * 0.8).toFixed(2)}s; animation-duration:${(3 + rnd() * 3).toFixed(1)}s">
+      <path d="M${f(x - w * 1.6)},${f(y - 30)} L${f(x + w * 1.6)},${f(y - 30)} C${f(x + w * 0.7)},${f(y + len * 0.4)} ${f(x + w * 0.5)},${f(y + len * 0.75)} ${f(x + w * 0.7)},${f(y + len)} A${f(w * 0.75)},${f(w * 0.75)} 0 1 1 ${f(x - w * 0.7)},${f(y + len)} C${f(x - w * 0.5)},${f(y + len * 0.75)} ${f(x - w * 0.7)},${f(y + len * 0.4)} ${f(x - w * 1.6)},${f(y - 30)}Z" fill="url(#${id}l)" stroke="#2a1404" stroke-width="3"/>
+      <ellipse cx="${f(x - w * 0.25)}" cy="${f(y + len)}" rx="${(w * 0.2).toFixed(1)}" ry="${(w * 0.3).toFixed(1)}" fill="#fff" opacity=".6"/></g>`;
+  }
+  out += drips;
+  // the main mass, with big lobes round the rim so the outline is lumpy (outlines first, so it reads as one shape)
+  const mass = [blobPath(cx, cy, r, 22, 0.28, rnd, 0.3)];
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2 + rnd() * 0.4, d = r * (0.85 + rnd() * 0.15);
+    mass.push(blobPath(cx + Math.cos(a) * d, cy + Math.sin(a) * d, M * (0.08 + rnd() * 0.07), 10, 0.35, rnd));
+  }
+  out += mass.map(d => `<path d="${d}" fill="#2a1404" stroke="#2a1404" stroke-width="8"/>`).join('') + mass.map(d => `<path d="${d}" fill="url(#${id})"/>`).join('');
+  // swirly darker lumps for depth
+  for (let i = 0; i < 16; i++) {
+    const a = rnd() * Math.PI * 2, d = rnd() * r * 0.8, x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d;
+    out += `<path d="${blobPath(x, y, M * (0.04 + rnd() * 0.07), 9, 0.45, rnd)}" fill="#3a1c04" opacity=".38"/>`;
+  }
+  // raised glossy chunks
+  for (let i = 0; i < 14; i++) {
+    const a = rnd() * Math.PI * 2, d = rnd() * r * 0.85, x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d, rr = M * (0.02 + rnd() * 0.035);
+    out += `<ellipse cx="${(x + 3).toFixed(0)}" cy="${(y + 5).toFixed(0)}" rx="${(rr * 1.05).toFixed(1)}" ry="${(rr * 0.9).toFixed(1)}" fill="#2a1404" opacity=".5"/>`;
+    out += `<path d="${blobPath(x, y, rr, 8, 0.35, rnd)}" fill="url(#${id}l)" stroke="#2a1404" stroke-width="2"/><ellipse cx="${(x - rr * 0.3).toFixed(1)}" cy="${(y - rr * 0.4).toFixed(1)}" rx="${(rr * 0.35).toFixed(1)}" ry="${(rr * 0.2).toFixed(1)}" fill="#fff" opacity=".75"/>`;
+  }
+  // wet sheen
+  out += rvGloss(cx - r * 0.32, cy - r * 0.4, r * 0.3, 1.1) + rvGloss(cx + r * 0.3, cy + r * 0.12, r * 0.16) + rvGloss(cx - r * 0.1, cy + r * 0.5, r * 0.12, 0.8);
+  for (let i = 0; i < 18; i++) {
+    const a = rnd() * Math.PI * 2, d = rnd() * r * 0.85;
+    out += `<circle cx="${(cx + Math.cos(a) * d).toFixed(0)}" cy="${(cy + Math.sin(a) * d).toFixed(0)}" r="${(2 + rnd() * 4).toFixed(1)}" fill="#fff" opacity="${(0.4 + rnd() * 0.5).toFixed(2)}"/>`;
+  }
+  return out + '</svg>';
+}
+
+// a flying handful
+function pooBlobSvg(size, seed) {
+  const rnd = rng(seed), id = 'pb' + seed;
+  return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true" style="overflow:visible">
+    <defs><radialGradient id="${id}" cx="38%" cy="32%" r="75%">${RV_POO_STOPS}</radialGradient></defs>
+    ${rvLumps([[50, 58, 30, 12], [40, 40, 21, 10], [62, 36, 16, 9], [80, 70, 9, 7], [20, 72, 8, 7]], `url(#${id})`, rnd, 0.32, '#2a1404', 5)}
+    <path d="M30 76 q-6 14 2 22 q6 2 4 -10z M64 82 q4 12 -2 16 q-6 -2 -2 -14z" fill="#5a3010"/>
+    ${rvGloss(40, 44, 14)}${rvGloss(60, 62, 7, 0.8)}</svg>`;
+}
+
+// the poo heap that sits in the hand (and the pile the thrower scoops from)
+function pooHeapSvg(rnd, id, cx, cy, s) {
+  return rvLumps([[cx, cy, 44 * s, 12], [cx - 10 * s, cy - 26 * s, 32 * s, 11], [cx + 10 * s, cy - 46 * s, 21 * s, 9], [cx + 36 * s, cy + 6 * s, 16 * s, 8], [cx - 38 * s, cy + 8 * s, 15 * s, 8]], `url(#${id})`, rnd, 0.3, '#2a1404', 6 * s) +
+    rvGloss(cx - 16 * s, cy - 34 * s, 16 * s) + rvGloss(cx + 12 * s, cy - 2 * s, 12 * s, 0.8) + rvGloss(cx + 8 * s, cy - 52 * s, 7 * s, 0.9);
+}
+const RV_STINK = (x, y, s) => `<g class="rv-stink" fill="none" stroke="#9be05a" stroke-width="${5 * s}" stroke-linecap="round" opacity=".9">
+  <path d="M${x - 26 * s} ${y} q-10 -14 0 -28 q10 -14 0 -28"/><path d="M${x} ${y - 10 * s} q-10 -14 0 -28 q10 -14 0 -28"/><path d="M${x + 26 * s} ${y} q-10 -14 0 -28 q10 -14 0 -28"/></g>`;
+
+// a cartoon right hand, palm up, fingers away from you, holding a heap of poo
+function pooHandSvg(w, seed, short = false) {
+  const rnd = rng(seed), id = 'ph' + seed;
+  let fingers = '';
+  [[88, 46, -12], [112, 60, -4], [137, 66, 3], [161, 56, 11]].forEach(([x, len, a]) => {
+    fingers += `<g transform="rotate(${a} ${x} 126)"><rect x="${x - 12.5}" y="${126 - len}" width="25" height="${len + 26}" rx="12.5" fill="url(#${id}k)" stroke="#6e3a17" stroke-width="4"/>
+      <path d="M${x - 7} ${(126 - len * 0.42).toFixed(0)}h14M${x - 7} ${(126 - len * 0.05).toFixed(0)}h14" stroke="#c77a49" stroke-width="2.5" stroke-linecap="round"/>
+      <ellipse cx="${x}" cy="${126 - len + 13}" rx="7" ry="8.5" fill="#ffe0c4" opacity=".85"/></g>`;
+  });
+  return `<svg viewBox="0 0 240 300" width="${w}" height="${(w * 1.25).toFixed(0)}" aria-hidden="true" style="overflow:visible">
+    <defs>
+      <linearGradient id="${id}k" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e8a271"/><stop offset=".45" stop-color="#ffd3ab"/><stop offset="1" stop-color="#e09867"/></linearGradient>
+      <linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8f120c"/><stop offset=".35" stop-color="#f0473a"/><stop offset=".6" stop-color="#d62b20"/><stop offset="1" stop-color="#7d0f0a"/></linearGradient>
+      <linearGradient id="${id}c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6a5c"/><stop offset=".5" stop-color="#c8231a"/><stop offset="1" stop-color="#8f120c"/></linearGradient>
+      <radialGradient id="${id}p" cx=".5" cy=".42" r=".62"><stop offset="0" stop-color="#e7a070"/><stop offset=".65" stop-color="#ffcfa6"/><stop offset="1" stop-color="#f2b083"/></radialGradient>
+      <radialGradient id="${id}" cx="38%" cy="30%" r="75%">${RV_POO_STOPS}</radialGradient>
+    </defs>
+    <path d="M74 ${short ? 266 : 300} L82 188 L158 188 L166 ${short ? 266 : 300} Z" fill="url(#${id}k)" stroke="#6e3a17" stroke-width="4"/>
+    <path d="M96 200 Q100 236 98 262" stroke="#d98d5c" stroke-width="3" fill="none" opacity=".6"/>
+    ${short ? '' : `<path d="M38 345 L56 262 Q120 246 184 262 L202 345 Z" fill="url(#${id}s)" stroke="#5a1410" stroke-width="4.5"/>
+    <path d="M80 296 Q94 288 100 322 M152 292 Q164 306 158 334 M120 284 Q126 300 122 318" stroke="#8c130d" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/>`}
+    <path d="M52 258 Q120 240 188 258 L190 280 Q120 264 50 280 Z" fill="url(#${id}c)" stroke="#5a1410" stroke-width="4"/>
+    <path d="M66 258 L66 276 M82 254 L82 272 M98 251 L98 269 M114 250 L114 268 M130 250 L130 268 M146 251 L146 269 M162 254 L162 272 M176 257 L176 274" stroke="#7d100b" stroke-width="2.2" opacity=".55"/>
+    ${fingers}
+    <g transform="rotate(38 172 174)"><rect x="158" y="112" width="29" height="76" rx="14.5" fill="url(#${id}k)" stroke="#6e3a17" stroke-width="4"/><ellipse cx="172.5" cy="126" rx="8" ry="9" fill="#ffe0c4" opacity=".85"/></g>
+    <path d="M64 200 Q54 150 70 112 Q120 96 172 112 Q188 150 176 200 Q120 220 64 200Z" fill="url(#${id}p)" stroke="#6e3a17" stroke-width="4"/>
+    <path d="M84 156 Q116 142 152 150 M92 178 Q122 170 148 176" stroke="#c98458" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <g class="rv-heap">
+      <path d="M76 160 q-8 26 0 44 q8 8 10 -6 q0 -20 6 -34z M164 166 q8 22 2 36 q-8 6 -8 -8 q0 -16 -2 -26z M118 186 q-2 18 4 30 q6 2 6 -10 q0 -12 -2 -20z" fill="#5a3010" stroke="#2a1404" stroke-width="2.5"/>
+      ${pooHeapSvg(rnd, id, 120, 150, 1)}
+      ${RV_STINK(122, 82, 1)}
+    </g>
+  </svg>`;
+}
+// stink lines and buzzing flies over a seat splat (same size box as the splat)
+function RV_STINK_SVG(size) {
+  const c = size / 2, s = size / 200;
+  return `<svg class="rv-stinkbox" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true">${RV_STINK(c, c - size * 0.16, s * 1.1)}
+    <g class="rv-flies"><circle cx="${c - size * 0.22}" cy="${c - size * 0.3}" r="${Math.max(2.5, 4 * s)}" fill="#111"/><circle cx="${c + size * 0.24}" cy="${c - size * 0.26}" r="${Math.max(2.5, 4 * s)}" fill="#111"/><circle cx="${c + size * 0.05}" cy="${c - size * 0.38}" r="${Math.max(2, 3.5 * s)}" fill="#111"/></g></svg>`;
+}
+// the picker's poo icon: a glossy heap with stink lines
+function pooIconSvg(w) {
+  return `<svg viewBox="0 0 120 120" width="${w}" height="${w}" aria-hidden="true" style="overflow:visible">
+    <defs><radialGradient id="pi" cx="38%" cy="30%" r="75%">${RV_POO_STOPS}</radialGradient></defs>
+    ${pooHeapSvg(rng(9), 'pi', 60, 82, 0.78)}${RV_STINK(60, 28, 0.55)}</svg>`;
+}
+// the steaming pile the thrower scoops from
+function pooPileSvg(w, seed) {
+  const rnd = rng(seed), id = 'pp' + seed;
+  return `<svg viewBox="0 0 400 190" width="${w}" height="${(w * 0.475).toFixed(0)}" aria-hidden="true" style="overflow:visible">
+    <defs><radialGradient id="${id}" cx="40%" cy="20%" r="85%">${RV_POO_STOPS}</radialGradient></defs>
+    ${rvLumps([[70, 170, 80, 12], [150, 140, 86, 13], [230, 125, 90, 13], [300, 150, 80, 12], [350, 180, 60, 10], [200, 70, 50, 11], [250, 52, 30, 9]], `url(#${id})`, rnd, 0.24, '#2a1404', 8)}
+    ${rvGloss(180, 70, 30)}${rvGloss(110, 125, 22, 0.8)}${rvGloss(300, 120, 20, 0.8)}
+    ${RV_STINK(200, 20, 1.3)}
+    <g class="rv-flies"><circle cx="110" cy="40" r="5" fill="#111"/><circle cx="300" cy="30" r="5" fill="#111"/><circle cx="250" cy="-10" r="4" fill="#111"/></g>
+  </svg>`;
+}
+
+// ---------- art: guns ----------
+// a jagged blob with a stair-stepped, pixelated edge (g = pixel size)
+function rvPixelBlob(c, r, rnd, g, n = 40) {
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    let rr = r * (0.78 + rnd() * 0.3);
+    if (rnd() < 0.22) rr *= 1.22;
+    pts.push([Math.round((c + Math.cos(a) * rr) / g) * g, Math.round((c + Math.sin(a) * rr) / g) * g]);
+  }
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 1; i <= n; i++) { const [x, y] = pts[i % n]; d += `H${x}V${y}`; }
+  return d + 'Z';
+}
+// A bullet hole: a big black void with a pixelated edge, black pixel debris round it, and a few glass cracks.
+function bulletHoleSvg(size, seed, big = false) {
+  const rnd = rng(seed), c = size / 2, r = size * (big ? 0.22 : 0.17), g = big ? 7 : 4, id = 'bh' + seed;
+  const rays = 7 + Math.floor(rnd() * 3), pts = [];
+  let cracks = '', web = '';
+  for (let i = 0; i < rays; i++) {
+    const a = (i / rays) * Math.PI * 2 + (rnd() - 0.5) * 0.5;
+    const len = r * (big ? 1.1 + rnd() * 1.3 : 1.2 + rnd() * 1.1) * (big && rnd() < 0.3 ? 1.8 : 1);
+    let aa = a, d = `M${(c + Math.cos(a) * r).toFixed(1)},${(c + Math.sin(a) * r).toFixed(1)}`;
+    const ray = [];
+    for (let s = 1; s <= 4; s++) {
+      aa += (rnd() - 0.5) * 0.3;
+      const l = r + (len * s) / 4, x = +(c + Math.cos(aa) * l).toFixed(1), y = +(c + Math.sin(aa) * l).toFixed(1);
+      d += `L${x},${y}`; ray.push([x, y]);
+    }
+    pts.push(ray); cracks += `<path d="${d}"/>`;
+  }
+  for (let i = 0; i < rays; i++) {
+    const a = pts[i][1], b = pts[(i + 1) % rays][1];
+    if (rnd() < 0.35) continue;
+    const mx = c + ((a[0] + b[0]) / 2 - c) * 0.88, my = c + ((a[1] + b[1]) / 2 - c) * 0.88;
+    web += `<path d="M${a[0]},${a[1]}Q${mx.toFixed(1)},${my.toFixed(1)} ${b[0]},${b[1]}"/>`;
+  }
+  // black pixel debris, thickest right at the edge of the void
+  let px = '';
+  const nPx = big ? 130 : 46;
+  for (let i = 0; i < nPx; i++) {
+    const a = rnd() * Math.PI * 2, d = r * (0.95 + Math.pow(rnd(), 2.2) * (big ? 0.9 : 0.8)), s = g * (rnd() < 0.7 ? 1 : 2) * (rnd() < 0.3 ? 0.5 : 1);
+    px += `<rect x="${(Math.round((c + Math.cos(a) * d) / g) * g).toFixed(0)}" y="${(Math.round((c + Math.sin(a) * d) / g) * g).toFixed(0)}" width="${s}" height="${s}"${rnd() < 0.25 ? ' opacity=".55"' : ''}/>`;
+  }
+  const vd = rvPixelBlob(c, r, rnd, g);
+  return `<svg class="rv-hole-svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true">
+    <defs><radialGradient id="${id}"><stop offset=".45" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+    <circle cx="${c}" cy="${c}" r="${(r * 1.7).toFixed(1)}" fill="url(#${id})"/>
+    <g class="rv-cracks" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <g stroke="rgba(0,0,0,.45)" stroke-width="${big ? 2.6 : 2}">${cracks}${web}</g>
+      <g stroke="rgba(240,248,255,.62)" stroke-width="${big ? 1.2 : 1}">${cracks}${web}</g>
+    </g>
+    <path d="${vd}" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="2" transform="translate(-2 -2)"/>
+    <path d="${vd}" fill="#000"/>
+    <g fill="#000">${px}</g>
+    <path d="${rvPixelBlob(c, r * 0.6, rnd, g, 24)}" fill="#000"/>
+  </svg>`;
+}
+
+// a side-on revolver, drawn facing right (viewBox 220 x 130; muzzle at 214,34; grip pivot at 52,96)
+function revolverSvg(w = 150, hand = false) {
+  let flutes = '';
+  for (let y = -6; y <= 90; y += 12) flutes += `<rect x="63" y="${y}" width="34" height="6.5" rx="3.2" fill="#20252b"/><rect x="65" y="${y + 6.5}" width="30" height="1.6" rx=".8" fill="#fff" opacity=".35"/>`;
+  return `<svg class="rv-gun-svg" viewBox="0 0 220 130" width="${w}" height="${(w * 130 / 220).toFixed(1)}" aria-hidden="true" style="overflow:visible">
+    <defs>
+      <linearGradient id="gm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f7fa"/><stop offset=".22" stop-color="#aab4bf"/><stop offset=".6" stop-color="#4c5560"/><stop offset="1" stop-color="#1e2329"/></linearGradient>
+      <linearGradient id="gc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a424c"/><stop offset=".25" stop-color="#c9d2db"/><stop offset=".5" stop-color="#7d8894"/><stop offset="1" stop-color="#1b1f24"/></linearGradient>
+      <linearGradient id="gw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d98a45"/><stop offset=".5" stop-color="#8f4a1a"/><stop offset="1" stop-color="#4a2208"/></linearGradient>
+      <linearGradient id="gk" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e29a68"/><stop offset=".5" stop-color="#ffd0a8"/><stop offset="1" stop-color="#d98d5c"/></linearGradient>
+      <clipPath id="gcy"><rect x="60" y="25" width="40" height="48" rx="9"/></clipPath>
+    </defs>
+    ${hand === true ? '<path d="M18 104 L62 112 L44 260 L-40 230 Z" fill="#2c3b8f" stroke="#141c4a" stroke-width="4"/><path d="M18 104 L62 112 L58 132 L12 122 Z" fill="#1e2a6e"/>' : ''}
+    <rect x="96" y="23" width="118" height="21" rx="3" fill="url(#gm)" stroke="#12151a" stroke-width="2"/>
+    <rect x="98" y="44" width="80" height="11" rx="5" fill="url(#gm)" stroke="#12151a" stroke-width="1.6"/>
+    <path d="M200 23 L203 13 L210 13 L210 23 Z" fill="#2a3037" stroke="#12151a" stroke-width="1.4"/>
+    <rect x="209" y="22" width="6" height="23" rx="1.5" fill="#15181c"/>
+    <rect x="100" y="27" width="108" height="3.2" rx="1.6" fill="#fff" opacity=".75"/>
+    <path d="M44 20 L102 20 L102 76 L86 84 L60 84 Q50 66 46 48 Z" fill="url(#gm)" stroke="#12151a" stroke-width="2"/>
+    <g class="rv-hammer"><path d="M50 26 L34 8 Q28 2 22 8 L26 14 L42 30 Z" fill="#30363e" stroke="#12151a" stroke-width="1.8"/></g>
+    <rect x="60" y="25" width="40" height="48" rx="9" fill="url(#gc)" stroke="#12151a" stroke-width="2"/>
+    <g clip-path="url(#gcy)"><g class="rv-flutes">${flutes}</g></g>
+    <path d="M72 82 Q72 108 98 102 Q106 92 100 80" fill="none" stroke="#3b434c" stroke-width="5"/>
+    <path d="M82 82 Q80 94 88 100" fill="none" stroke="#12151a" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M46 72 L80 80 Q72 104 64 128 L22 128 Q16 118 24 100 Q34 84 46 72 Z" fill="url(#gw)" stroke="#2d1607" stroke-width="2"/>
+    <path d="M34 96 L66 102 M30 106 L62 112 M27 116 L58 121 M44 88 L34 124 M56 92 L46 126" stroke="#3a1c08" stroke-width="1.2" opacity=".55"/>
+    <circle cx="50" cy="104" r="4" fill="#e6c25a" stroke="#6b5212" stroke-width="1"/>
+    ${hand ? `<path d="M30 88 Q50 78 74 86 Q76 100 68 116 Q50 128 28 120 Q20 104 30 88 Z" fill="url(#gk)" stroke="#6e3a17" stroke-width="3"/>
+      <path d="M34 98 Q52 94 70 100 M32 109 Q50 106 66 111" stroke="#b86d3e" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      <path d="M72 88 Q80 86 86 94" stroke="url(#gk)" stroke-width="9" fill="none" stroke-linecap="round"/>
+      <path d="M38 80 Q52 66 66 74" stroke="url(#gk)" stroke-width="12" fill="none" stroke-linecap="round"/>` : ''}
+  </svg>`;
+}
+// the same revolver seen from the front, pointing straight at you (bore at 100,70; cylinder turns about 100,114)
+function revolverFrontSvg(w) {
+  let ch = '';
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 - Math.PI / 2, x = 100 + Math.cos(a) * 32, y = 114 + Math.sin(a) * 32;
+    const fa = a + Math.PI / 6, fx = 100 + Math.cos(fa) * 46, fy = 114 + Math.sin(fa) * 46;
+    ch += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="12.5" fill="#0b0c0e"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="8.5" fill="url(#fgL)"/>
+      <ellipse cx="${fx.toFixed(1)}" cy="${fy.toFixed(1)}" rx="4" ry="7" transform="rotate(${(fa * 180 / Math.PI + 90).toFixed(0)} ${fx.toFixed(1)} ${fy.toFixed(1)})" fill="#23282e"/>`;
+  }
+  return `<svg viewBox="0 0 200 250" width="${w}" height="${(w * 1.25).toFixed(0)}" aria-hidden="true" style="overflow:visible">
+    <defs>
+      <radialGradient id="fgS" cx=".35" cy=".28" r=".85"><stop offset="0" stop-color="#f6f8fa"/><stop offset=".3" stop-color="#a7b1bc"/><stop offset=".72" stop-color="#4a535d"/><stop offset="1" stop-color="#1d2126"/></radialGradient>
+      <radialGradient id="fgL" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff3c6"/><stop offset=".4" stop-color="#d9a640"/><stop offset="1" stop-color="#7a5310"/></radialGradient>
+      <radialGradient id="fgB"><stop offset="0" stop-color="#000"/><stop offset=".75" stop-color="#000"/><stop offset="1" stop-color="#3a4149"/></radialGradient>
+      <linearGradient id="fgK" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d98d5c"/><stop offset=".5" stop-color="#ffd0a8"/><stop offset="1" stop-color="#d98d5c"/></linearGradient>
+    </defs>
+    <path d="M58 320 L70 214 Q100 204 130 214 L142 320 Z" fill="#2c3b8f" stroke="#141c4a" stroke-width="4"/>
+    <path d="M70 214 Q100 204 130 214 L128 226 Q100 216 72 226 Z" fill="#1e2a6e"/>
+    <path d="M82 150 L118 150 L124 214 L76 214 Z" fill="#8a4a1a" stroke="#2d1607" stroke-width="3"/>
+    <path d="M60 166 Q58 150 74 150 L92 150 L92 224 Q66 226 60 208 Z" fill="url(#fgK)" stroke="#6e3a17" stroke-width="3.5"/>
+    <path d="M140 166 Q142 150 126 150 L108 150 L108 224 Q134 226 140 208 Z" fill="url(#fgK)" stroke="#6e3a17" stroke-width="3.5"/>
+    <path d="M60 170 Q76 174 92 170 M60 188 Q76 192 92 188 M61 206 Q76 210 92 206 M140 170 Q124 174 108 170 M140 188 Q124 192 108 188 M139 206 Q124 210 108 206" stroke="#b86d3e" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <path d="M70 104 L130 104 L136 150 L64 150 Z" fill="url(#fgS)" stroke="#12151a" stroke-width="3"/>
+    <g class="rv-fcyl"><circle cx="100" cy="114" r="52" fill="url(#fgS)" stroke="#12151a" stroke-width="4"/>${ch}<circle cx="100" cy="114" r="6" fill="#2a3037" stroke="#12151a" stroke-width="2"/></g>
+    <circle cx="100" cy="70" r="32" fill="url(#fgS)" stroke="#12151a" stroke-width="4"/>
+    <circle cx="100" cy="70" r="18" fill="url(#fgB)"/>
+    <rect x="95" y="28" width="10" height="13" rx="2" fill="#2a3037" stroke="#12151a" stroke-width="2"/>
+    <path d="M78 52 A26 26 0 0 1 104 44" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/>
+    <path d="M62 96 A44 44 0 0 1 84 70" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".55"/>
+  </svg>`;
+}
+
+// ---------- art: hose ----------
+// a pistol-grip hose nozzle facing right (viewBox 200 x 140; tip at 198,36; grip pivot at 74,92; hose joins at 72,136)
+function nozzleSvg(w) {
+  return `<svg viewBox="0 0 200 140" width="${w}" height="${(w * 0.7).toFixed(1)}" aria-hidden="true" style="overflow:visible">
+    <defs>
+      <linearGradient id="nzY" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff27a"/><stop offset=".3" stop-color="#ffd21f"/><stop offset=".75" stop-color="#f29a00"/><stop offset="1" stop-color="#b86400"/></linearGradient>
+      <linearGradient id="nzB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".35" stop-color="#d9a640"/><stop offset="1" stop-color="#6b4a0c"/></linearGradient>
+      <linearGradient id="nzG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1e8f2e"/><stop offset=".45" stop-color="#3fd24f"/><stop offset="1" stop-color="#16701f"/></linearGradient>
+    </defs>
+    <path d="M60 48 L92 48 L84 124 Q82 132 72 132 L60 132 Q52 128 54 118 Z" fill="url(#nzG)" stroke="#0c3d13" stroke-width="2.5"/>
+    <path d="M62 64 L84 64 M60 80 L82 80 M58 96 L80 96 M57 112 L78 112" stroke="#0c3d13" stroke-width="2" opacity=".5"/>
+    <rect x="56" y="128" width="32" height="12" rx="3" fill="url(#nzB)" stroke="#4a3306" stroke-width="2"/>
+    <path d="M100 50 Q122 70 112 116 Q108 124 100 118 Q108 84 94 56 Z" fill="url(#nzY)" stroke="#6b4300" stroke-width="2.5"/>
+    <rect x="48" y="20" width="122" height="32" rx="12" fill="url(#nzY)" stroke="#6b4300" stroke-width="2.5"/>
+    <rect x="58" y="25" width="104" height="5" rx="2.5" fill="#fff" opacity=".7"/>
+    <rect x="164" y="24" width="34" height="24" rx="5" fill="url(#nzB)" stroke="#4a3306" stroke-width="2.5"/>
+    <path d="M172 24 V48 M180 24 V48 M188 24 V48" stroke="#4a3306" stroke-width="2" opacity=".6"/>
+    <circle cx="70" cy="36" r="7" fill="#e8352c" stroke="#6b1410" stroke-width="2"/>
+  </svg>`;
+}
+function hoseIconSvg(w) {
+  return `<svg viewBox="0 0 120 80" width="${w}" height="${(w * 0.67).toFixed(0)}" aria-hidden="true" style="overflow:visible">
+    <path d="M70 34 Q96 30 118 18 L120 46 Q96 40 70 40 Z" fill="#46b4ff" opacity=".9"/><path d="M70 36 Q96 33 116 26" stroke="#fff" stroke-width="2.5" fill="none" stroke-dasharray="8 6"/>
+    <circle cx="108" cy="10" r="3" fill="#8fdcff"/><circle cx="116" cy="54" r="3.5" fill="#8fdcff"/><circle cx="100" cy="52" r="2.5" fill="#cfefff"/>
+    <g transform="translate(0 6) scale(.36)">${nozzleSvg(200).replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '')}</g>
+    <path d="M26 56 Q20 76 2 78" stroke="#2fae3c" stroke-width="7" fill="none" stroke-linecap="round"/></svg>`;
+}
+
+// ---------- the picker (only on the stacked player's phone) ----------
+const rvSeen = {};      // hand no -> local deadline
+let rvSent = -1;
+function revengeMine() {
+  const h = S && S.hand;
+  if (!h || h.street !== 'done' || !h.stacked) return null;
+  return h.stacked.find(x => x.id === S.you.id && !x.done) || null;
+}
+function updateRevengePicker() {
+  const mine = revengeMine();
+  const h = S && S.hand;
+  let box = $('rv-pick');
+  if (mine && rvSeen[h.no] == null) rvSeen[h.no] = Date.now() + (h.revengeLeft || 0) - 300;
+  const show = mine && !animating && !P && rvSent !== h.no && Date.now() < rvSeen[h.no];
+  if (!show) { if (box) box.remove(); return; }
+  if (box && box.dataset.no === String(h.no)) return;
+  if (box) box.remove();
+  const villain = (S.seats.find(p => p.id === mine.by) || {}).name || 'them';
+  const left = Math.max(0, rvSeen[h.no] - Date.now());
+  const icon = k => k === 'poo' ? pooIconSvg(52) : k === 'gun' ? revolverSvg(70) : hoseIconSvg(72);
+  box = document.createElement('div');
+  box.id = 'rv-pick'; box.className = 'rv-pick'; box.dataset.no = h.no;
+  box.innerHTML = `<div class="rv-dim"></div><div class="rv-card">
+      <div class="rv-kicker"><span>REVENGE!</span></div>
+      <div class="rv-title"><b>${esc(villain)}</b> stacked you</div>
+      <div class="rv-sub">Pick your payback</div>
+      <div class="rv-opts">${REVENGE_OPTS.map((o, i) => `<button data-k="${o.k}" class="rv-opt rv-opt-${o.k}" style="animation-delay:${0.12 + i * 0.07}s">
+        <span class="rv-ic">${icon(o.k)}</span><span class="rv-lb">${o.label}</span><span class="rv-sb">${o.sub}</span></button>`).join('')}</div>
+      <div class="rv-timer"><i style="animation-duration:${left}ms"></i></div>
+      <button class="rv-skip">Not this time</button>
+    </div>`;
+  document.body.appendChild(box);
+  const send = kind => {
+    rvSent = h.no; box.remove();
+    post('action', { tableId: me.table, token: me.token, type: 'revenge', kind }).catch(e => toast(e.message));
+  };
+  box.querySelectorAll('.rv-opt').forEach(b => b.onclick = () => send(b.dataset.k));
+  box.querySelector('.rv-skip').onclick = () => send('skip');
+  setTimeout(() => { if ($('rv-pick') === box) updateRevengePicker(); }, left + 50);
+}
+
+// ---------- effect helpers ----------
+function rvLayer(cls = '') {
+  const el = document.createElement('div');
+  el.className = 'rv-layer ' + cls;
+  document.body.appendChild(el);
+  return el;
+}
+function rvMk(parent, cls, html = '') {
+  const el = document.createElement('div');
+  el.className = cls;
+  if (html) el.innerHTML = html;
+  parent.appendChild(el);
+  return el;
+}
+const rvAt = (el, x, y) => { el.style.left = x.toFixed(1) + 'px'; el.style.top = y.toFixed(1) + 'px'; return el; };
+const rvGo = (el, kf, o) => el.animate(kf, o).finished.catch(() => {});
+function rvGone(el, kf, o) { const a = el.animate(kf, o); a.finished.then(() => el.remove(), () => el.remove()); return a; }
+const rvClamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rvUntil = (t0, ms) => sleep(Math.max(0, ms - (performance.now() - t0)));
+const rvEase = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+function shakeScreen(power = 14, dur = 450, el = $('game')) {
+  if (!el) return;
+  const k = [];
+  for (let i = 0; i <= 10; i++) {
+    const f = 1 - i / 10;
+    k.push({ transform: i === 10 ? 'none' : `translate(${((Math.random() * 2 - 1) * power * f).toFixed(1)}px, ${((Math.random() * 2 - 1) * power * f).toFixed(1)}px) rotate(${((Math.random() * 2 - 1) * power * 0.12 * f).toFixed(2)}deg)` });
+  }
+  el.animate(k, { duration: dur, easing: 'linear' });
+}
+function flash(color = '#fff', peak = 0.7, dur = 180) {
+  const f = rvLayer('rv-flash');
+  f.style.background = color;
+  f.animate([{ opacity: peak }, { opacity: 0 }], { duration: dur, easing: 'ease-out' }).finished.then(() => f.remove(), () => f.remove());
+}
+// coloured vignette pulse round the edges of the screen
+function rvGlow(layer, color, peak = 0.8, dur = 400, delay = 0) {
+  const el = rvMk(layer, 'rv-fill rv-vig');
+  el.style.setProperty('--vc', color);
+  return rvGone(el, [{ opacity: 0 }, { opacity: peak, offset: 0.18 }, { opacity: 0 }], { duration: dur, delay, easing: 'ease-out', fill: 'both' });
+}
+// comic-book speed lines converging on a point
+function rvLines(layer, x, y, color = '#fff', o = {}) {
+  const W = innerWidth, H = innerHeight, R = Math.hypot(W, H) * 1.2, n = o.n || 44, r0 = o.r0 || 70;
+  const P = (a, r) => (x + Math.cos(a) * r).toFixed(0) + ',' + (y + Math.sin(a) * r).toFixed(0);
+  let d = '';
+  for (let i = 0; i < n; i++) {
+    const a = ((i + Math.random() * 0.6) / n) * Math.PI * 2, w = 0.008 + Math.random() * 0.024, rr = r0 * (1 + Math.random() * 1.3);
+    d += `M${P(a - w, R)}L${P(a, rr)}L${P(a + w, R)}Z`;
+  }
+  const el = rvMk(layer, 'rv-fill', `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><path d="${d}" fill="${color}"/></svg>`);
+  el.style.transformOrigin = `${x}px ${y}px`;
+  return rvGone(el, [{ opacity: 0, transform: 'scale(1.3)' }, { opacity: o.peak || 0.9, transform: 'scale(1.06)', offset: 0.15 }, { opacity: 0, transform: 'scale(1)' }],
+    { duration: o.dur || 480, delay: o.delay || 0, easing: 'ease-out', fill: 'both' });
+}
+// a comic sound-word in a starburst
+const RV_WORD_COL = { poo: ['#ffc23a', '#6b3208'], gun: ['#ffe14a', '#e3261b'], hose: ['#8fe6ff', '#0b5fd0'] };
+function rvWord(layer, text, x, y, kind, o = {}) {
+  const fs = o.size || 50, rot = o.rot != null ? o.rot : Math.random() * 24 - 12;
+  const [burst, ink] = RV_WORD_COL[kind] || RV_WORD_COL.gun;
+  const el = rvMk(layer, 'rv-word', `<svg viewBox="-110 -110 220 220" preserveAspectRatio="none"><polygon points="${rvStar(12, 108, 70)}" fill="${ink}" stroke="#000" stroke-width="7" stroke-linejoin="round"/><polygon points="${rvStar(12, 86, 60)}" fill="${burst}"/></svg><span>${text}</span>`);
+  el.style.fontSize = fs + 'px';
+  el.style.setProperty('--ink', ink);
+  const w = text.length * fs * 0.62;
+  rvAt(el, rvClamp(x, w / 2 + 14, innerWidth - w / 2 - 14), rvClamp(y, fs + 80, innerHeight - fs - 70));
+  const T = s => `translate(-50%,-50%) rotate(${rot.toFixed(1)}deg) scale(${s})`;
+  return rvGone(el, [{ transform: T(0.2), opacity: 0 }, { transform: T(1.3), opacity: 1, offset: 0.16 }, { transform: T(0.95), opacity: 1, offset: 0.3 }, { transform: T(1.05), opacity: 1, offset: 0.8 }, { transform: T(1.3), opacity: 0 }],
+    { duration: o.life || 720, delay: o.delay || 0, easing: 'ease-out', fill: 'both' });
+}
+// a burst of particles with a little gravity
+function rvBits(layer, x, y, n, o = {}) {
+  const [d0, d1] = o.dist || [40, 120], [s0, s1] = o.size || [6, 14], dur = o.dur || 600, g = o.grav != null ? o.grav : 80;
+  for (let i = 0; i < n; i++) {
+    const el = rvMk(layer, 'rv-bit ' + (o.cls || ''));
+    const s = s0 + Math.random() * (s1 - s0);
+    el.style.width = s.toFixed(1) + 'px'; el.style.height = (o.long ? s * (1.8 + Math.random()) : s).toFixed(1) + 'px';
+    if (o.colors) el.style.background = o.colors[i % o.colors.length];
+    rvAt(el, x, y);
+    const a = o.ang != null ? o.ang + (Math.random() - 0.5) * (o.spread || 1) : Math.random() * Math.PI * 2;
+    const dist = d0 + Math.random() * (d1 - d0), dx = Math.cos(a) * dist, dy = Math.sin(a) * dist;
+    const sp = (Math.random() * 2 - 1) * (o.spin != null ? o.spin : 360), z = o.grow || 1, r0 = o.long ? (a * 180 / Math.PI + 90) : 0;
+    const kf = [0, 0.25, 0.5, 0.75, 1].map(t => {
+      const e = 1 - (1 - t) * (1 - t);
+      return { transform: `translate(-50%,-50%) translate(${(dx * e).toFixed(1)}px, ${(dy * e + g * t * t).toFixed(1)}px) rotate(${(r0 + sp * t).toFixed(0)}deg) scale(${(1 + (z - 1) * t).toFixed(2)})`, opacity: t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4, offset: t };
+    });
+    rvGone(el, kf, { duration: dur * (0.75 + Math.random() * 0.5), delay: o.delay || 0, easing: 'linear', fill: 'both' });
+  }
+}
+// quadratic arc a -> b, bowed up by lift
+function rvArc(a, b, lift) {
+  const c = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - lift };
+  return t => ({ x: (1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * c.x + t * t * b.x, y: (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * c.y + t * t * b.y });
+}
+// where the revenge comes from / goes to on this phone
+function rvPoints(ev) {
+  const fromPlate = plateOf(ev.from), toPlate = plateOf(ev.to);
+  const mine = ev.from === S.you.id;
+  const from = mine ? { x: innerWidth / 2, y: innerHeight - 70 } : fromPlate ? center(fromPlate) : { x: innerWidth / 2, y: 60 };
+  const to = toPlate ? center(toPlate) : { x: innerWidth / 2, y: innerHeight * 0.3 };
+  return { from, to, toPlate, victim: ev.to === S.you.id, thrower: mine };
+}
+// the victim's seat (name plate and cards) on this phone
+function rvSeatBox(plate, to) {
+  const seat = plate && (plate.closest('.seat') || plate);
+  if (!seat) return { el: null, x: to.x, y: to.y, w: 80, h: 80 };
+  const r = seat.getBoundingClientRect();
+  return { el: seat, x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height };
+}
+// keep something of size s centred near p at least 75% on screen (below the top bar)
+function rvInward(p, s) {
+  return { x: rvClamp(p.x, s * 0.25, innerWidth - s * 0.25), y: rvClamp(p.y, 50 + s * 0.25, innerHeight - s * 0.25) };
+}
+// a spot for a comic word: from p towards the middle of the table, clear of something of radius r
+function rvWordSpot(p, r, fs = 50) {
+  const c = { x: innerWidth / 2, y: innerHeight * 0.42 }, dx = c.x - p.x, dy = c.y - p.y, d = Math.hypot(dx, dy) || 1;
+  const k = Math.min(d, r + fs * 1.1) / d;
+  return { x: p.x + dx * k, y: p.y + dy * k };
+}
+function rvJolt(el, p = 8, dur = 180) {
+  if (!el) return;
+  const j = () => `translate(calc(-50% + ${((Math.random() * 2 - 1) * p).toFixed(1)}px), calc(-50% + ${((Math.random() * 2 - 1) * p).toFixed(1)}px)) rotate(${((Math.random() * 2 - 1) * p * 0.6).toFixed(1)}deg)`;
+  el.animate([{ transform: 'translate(-50%,-50%)' }, { transform: j() }, { transform: j() }, { transform: 'translate(-50%,-50%)' }], { duration: dur });
+}
+
+// the victim's cover: stays until tapped (with a 25 s failsafe), then wipes away
+const RV_HINT = { poo: 'Tap to wipe it off', gun: 'Tap to clear the glass', hose: 'Tap to squeegee it off' };
+const RV_WIPE = {
+  // smeared off sideways, leaving brown streaks that fade
+  poo(cov, cv) {
+    const dur = 600, ease = 'cubic-bezier(.55,.05,.35,1)';
+    const smear = rvLayer('rv-smear');
+    const keep = a => `polygon(${a}% 0%, 300% 0%, 300% 100%, ${a - 45}% 100%)`;
+    const wiped = a => `polygon(-100% 0%, ${a}% 0%, ${a - 45}% 100%, -100% 100%)`;
+    smear.animate([{ clipPath: wiped(0) }, { clipPath: wiped(145) }], { duration: dur, easing: ease, fill: 'forwards' });
+    rvGone(smear, [{ opacity: 1 }, { opacity: 0.9, offset: 0.4 }, { opacity: 0 }], { duration: dur + 800, easing: 'ease-in', fill: 'forwards' });
+    const rag = rvMk(rvLayer('rv-wipe'), 'rv-rag');
+    rvGone(rag.parentNode, [{ transform: 'translateX(-30vw) rotate(-24deg)' }, { transform: 'translateX(140vw) rotate(-24deg)' }], { duration: dur, easing: ease, fill: 'forwards' });
+    cv.animate([{ transform: 'none' }, { transform: 'translateX(26%) skewX(-12deg)' }], { duration: dur, easing: ease, fill: 'forwards' });
+    return cov.animate([{ clipPath: keep(0) }, { clipPath: keep(145) }], { duration: dur, easing: ease, fill: 'forwards' }).finished;
+  },
+  // a squeegee sweeps it down
+  hose(cov) {
+    // one frame loop moves the squeegee and the edge of the water together, so they can't drift apart;
+    // the clip goes on the element that owns the backdrop blur (clipping an ancestor makes browsers drop the blur)
+    const H = innerHeight, dur = 680;
+    const l = rvLayer('rv-wipe');
+    const sq = rvMk(l, 'rv-squeegee', '<b></b><i></i><u></u>');
+    const parts = [...cov.querySelectorAll('.rv-sheet')];
+    if (!parts.length) parts.push(cov);
+    parts.forEach(el => el.getAnimations().forEach(a => a.cancel()));
+    const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    const t0 = performance.now();
+    return new Promise(res => {
+      const step = now => {
+        const k = Math.min(1, (now - t0) / dur), y = ease(k) * (H + 90);
+        sq.style.transform = `translateY(${(y - 60).toFixed(1)}px)`;
+        parts.forEach(el => { el.style.clipPath = el.style.webkitClipPath = `inset(${y.toFixed(1)}px 0px 0px 0px)`; });
+        if (k < 1 && cov.isConnected) requestAnimationFrame(step); else { l.remove(); res(); }
+      };
+      requestAnimationFrame(step);
+    });
+  },
+  // the shattered glass gives one last crunch and drops away in pieces
+  gun(cov) {
+    const W = innerWidth, H = innerHeight, l = rvLayer('rv-wipe');
+    for (let i = 0; i < 18; i++) {
+      const s = rvMk(l, 'rv-shard'), w = 30 + Math.random() * 80;
+      s.style.width = w + 'px'; s.style.height = w * (0.6 + Math.random()) + 'px';
+      s.style.clipPath = `polygon(${Math.random() * 40}% 0%, 100% ${Math.random() * 50}%, ${50 + Math.random() * 50}% 100%, 0% ${50 + Math.random() * 50}%)`;
+      rvAt(s, Math.random() * W, Math.random() * H * 0.9);
+      const r = (Math.random() * 2 - 1) * 200, dx = (Math.random() * 2 - 1) * 80;
+      s.animate([{ transform: 'translate(-50%,-50%)', opacity: 1 }, { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${H * 0.6}px)) rotate(${r}deg)`, opacity: 0 }],
+        { duration: 600 + Math.random() * 300, delay: 60 + Math.random() * 100, easing: 'cubic-bezier(.5,0,.9,.5)', fill: 'both' });
+    }
+    setTimeout(() => l.remove(), 1100);
+    cov.style.transformOrigin = '50% 100%';
+    return cov.animate([
+      { transform: 'none', opacity: 1, filter: 'brightness(1)' },
+      { transform: 'translate(-5px, 3px)', filter: 'brightness(2)', offset: 0.06 },
+      { transform: 'translate(4px, -2px)', filter: 'brightness(1)', offset: 0.12 },
+      { transform: 'perspective(900px) rotateX(-8deg)', opacity: 1, offset: 0.3 },
+      { transform: 'perspective(900px) rotateX(-80deg) translateY(30%)', opacity: 0 },
+    ], { duration: 680, easing: 'cubic-bezier(.5,0,.8,.5)', fill: 'forwards' }).finished;
+  },
+};
+function victimCover(kind, build, hintAfter = 1800) {
+  document.querySelectorAll('.rv-cover, .rv-wiping').forEach(x => x.remove());
+  const cov = rvLayer('rv-cover rv-cover-' + kind);
+  const cv = rvMk(cov, 'rv-fill rv-cv');
+  build(cv, cov);
+  const hint = rvMk(cov, 'rv-hint', `<b>👆</b> ${RV_HINT[kind] || 'Tap to clear'}`);
+  const ht = setTimeout(() => hint.classList.add('on'), Math.max(0, hintAfter));
+  // if it's your turn while you can't see the table, say so
+  let myTurn = false;
+  const turnCheck = setInterval(() => {
+    if (!cov.isConnected) return clearInterval(turnCheck);
+    const t = !!(S && S.hand && S.you && S.hand.toAct === S.you.id);
+    if (t === myTurn) return;
+    myTurn = t;
+    hint.innerHTML = t ? '<b>👆</b> Your turn! Tap to clear' : `<b>👆</b> ${RV_HINT[kind] || 'Tap to clear'}`;
+    hint.classList.toggle('turn', t);
+    if (t) hint.classList.add('on');
+  }, 300);
+  let gone = false, fs = 0;
+  const clear = () => {
+    if (gone) return; gone = true;
+    clearTimeout(ht); clearTimeout(fs); clearInterval(turnCheck);
+    cov.style.pointerEvents = 'none';
+    cov.classList.replace('rv-cover', 'rv-wiping');   // no longer a cover: just the wipe playing out
+    hint.remove();
+    (RV_WIPE[kind] || RV_WIPE.poo)(cov, cv).then(() => cov.remove(), () => cov.remove());
+  };
+  cov.addEventListener('pointerdown', e => { e.preventDefault(); clear(); });
+  fs = setTimeout(clear, 25000);
+  return cov;
+}
+
+// ---------- poo ----------
+async function playPoo(ev) {
+  const t0 = performance.now();
+  const { from, to, toPlate, victim, thrower } = rvPoints(ev);
+  const W = innerWidth, H = innerHeight, seed = (ev.seq || 7) * 13;
+  const layer = rvLayer('rv-stage'), top = rvLayer('rv-top');
+  const seat = rvSeatBox(toPlate, to);
+  Sound.play('rv', 0, 'rv_fart');                       // everyone: the scoop
+  rvGlow(layer, 'rgba(110,55,8,.95)', 0.75, 1200);
+  let launch, flyAt;
+  if (thrower) {
+    // a steaming pile rises at the bottom; your hand scoops a handful, winds up and flings it
+    const pw = Math.min(W * 1.1, 470);
+    const pile = rvAt(rvMk(layer, 'rv-pile', pooPileSvg(pw, seed + 3)), W / 2, H + 10);
+    rvGo(pile, [{ transform: 'translate(-50%, 0%)' }, { transform: 'translate(-50%, -88%)', offset: 0.22 }, { transform: 'translate(-50%, -80%)', offset: 0.42 }, { transform: 'translate(-50%, -84%)', offset: 0.6 }, { transform: 'translate(-50%, 60%)' }],
+      { duration: 1400, easing: 'cubic-bezier(.3,.8,.4,1)', fill: 'forwards' });
+    const hw = Math.min(W * 0.66, 280), hh = hw * 1.25;
+    const hand = rvAt(rvMk(layer, 'rv-hand', pooHandSvg(hw, seed)), W / 2, H);
+    const dir = rvClamp((seat.x - W / 2) / W, -0.5, 0.5);
+    const T = (x, y, r, s, rx) => `translate(-50%,-100%) perspective(800px) translate(${x.toFixed(0)}px, ${y.toFixed(0)}px) rotateX(${rx}deg) rotate(${r}deg) scale(${s})`;
+    const D = 2150;
+    const kf = [
+      [0, T(W * 0.22, hh * 0.95, 14, 1, 0)], [300, T(W * 0.14, hh * 0.3, 8, 1, 0)], [560, T(-W * 0.02, hh * 0.42, -10, 1.02, -14)],
+      [720, T(-W * 0.01, hh * 0.36, -4, 1, -8)], [1080, T(0, -H * 0.08, 3, 0.98, 0)], [1400, T(W * 0.05, H * 0.02, -9, 1.14, -30)],
+      [1580, T(dir * W * 0.5, -H * 0.3, dir * 50, 0.7, 52)], [D, T(dir * W * 0.3 + W * 0.1, hh * 1.15, 16, 0.9, 12)],
+    ].map(([t, transform]) => ({ transform, offset: t / D, easing: t === 1400 ? 'cubic-bezier(.6,0,.2,1)' : 'ease-in-out' }));
+    rvGo(hand, kf, { duration: D, fill: 'forwards' });
+    const heap = hand.querySelector('.rv-heap');
+    heap.animate([{ transform: 'scale(0)', opacity: 1 }, { transform: 'scale(0)', opacity: 1, offset: 0.24 }, { transform: 'scale(1.2)', opacity: 1, offset: 0.31 }, { transform: 'scale(1)', opacity: 1, offset: 0.36 },
+      { transform: 'scale(1)', opacity: 1, offset: 0.705 }, { transform: 'scale(1)', opacity: 0, offset: 0.71 }, { transform: 'scale(1)', opacity: 0 }], { duration: D, fill: 'forwards' });
+    rvBits(layer, W / 2 - W * 0.02, H - hh * 0.32, 12, { colors: ['#6b3a10', '#8a5420', '#4a2708'], dist: [40, 130], size: [10, 24], grav: 160, dur: 600, delay: 540 });
+    // drips falling off the handful as it lifts
+    rvBits(layer, W / 2, H * 0.62, 6, { colors: ['#5a3010'], ang: Math.PI / 2, spread: 0.6, dist: [80, 200], size: [8, 14], long: true, grav: 260, dur: 700, delay: 900 });
+    launch = { x: W / 2 + dir * W * 0.42, y: H * 0.7 - hh * 0.36 };
+    flyAt = 1530;
+  } else {
+    // a smaller hand pops up by the thrower's seat
+    const hw = 100, hh = 125, up = from.y < H * 0.45;
+    const base = { x: from.x + (W / 2 - from.x) * 0.12, y: up ? from.y + hh * 0.95 : from.y + 22 };
+    const hand = rvAt(rvMk(layer, 'rv-hand', pooHandSvg(hw, seed, true)), base.x, base.y);
+    const tgt = victim ? { x: W / 2, y: H * 0.45 } : seat;
+    const side = Math.sign(tgt.x - base.x) || 1;
+    const T = (x, y, r, s) => `translate(-50%,-100%) translate(${x}px, ${y}px) rotate(${r}deg) scale(${s})`;
+    const D = 1800;
+    rvGo(hand, [
+      { transform: T(0, 30, 0, 0.2), opacity: 0, offset: 0 }, { transform: T(0, 0, -6, 1.1), opacity: 1, offset: 0.12 },
+      { transform: T(0, 14, -12, 1), opacity: 1, offset: 0.3 }, { transform: T(0, -8, 4, 1.05), opacity: 1, offset: 0.48 },
+      { transform: T(-side * 14, 6, -side * 32, 1.12), opacity: 1, offset: 0.7, easing: 'cubic-bezier(.6,0,.2,1)' },
+      { transform: T(side * 26, -20, side * 40, 1), opacity: 1, offset: 0.8 }, { transform: T(side * 30, -10, side * 30, 0.8), opacity: 0, offset: 1 },
+    ], { duration: D, fill: 'forwards' });
+    hand.querySelector('.rv-heap').animate([{ transform: 'scale(0)', opacity: 1 }, { transform: 'scale(0)', opacity: 1, offset: 0.2 }, { transform: 'scale(1.2)', opacity: 1, offset: 0.3 }, { transform: 'scale(1)', opacity: 1, offset: 0.36 },
+      { transform: 'scale(1)', opacity: 1, offset: 0.76 }, { transform: 'scale(1)', opacity: 0, offset: 0.77 }, { transform: 'scale(1)', opacity: 0 }], { duration: D, fill: 'forwards' });
+    launch = { x: base.x + side * 20, y: base.y - hh * 0.62 };
+    flyAt = 1380;
+  }
+  await rvUntil(t0, flyAt);
+  Sound.play('rv', 0, 'rv_throw');                      // everyone: the throw
+  // the handful flies, spinning, with a trail of bits
+  const size = Math.round(Math.max(170, Math.max(seat.w, seat.h) * 2.1));
+  const hit = victim ? { x: W / 2, y: H * 0.45 } : rvInward(seat, size);
+  const path = rvArc(launch, hit, victim ? 60 : Math.max(90, Math.hypot(hit.x - launch.x, hit.y - launch.y) * 0.32));
+  const fd = victim ? 520 : thrower ? 600 : 640;
+  const sc = t => victim ? 0.7 / (1 - 0.93 * t) : thrower ? 1.7 - 0.95 * t : 0.8 + Math.sin(t * Math.PI) * 0.5 + 0.2 * t;
+  const fly = (el, s0, delay) => {
+    const kf = [];
+    for (let i = 0; i <= 10; i++) {
+      const t = i / 10, p = path(t);
+      kf.push({ transform: `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%,-50%) rotate(${(t * 760).toFixed(0)}deg) scale(${(sc(t) * s0).toFixed(3)})`, opacity: delay && t > 0.75 ? (1 - t) * 4 : 1 });
+    }
+    return rvGone(el, kf, { duration: fd, delay, easing: 'linear', fill: 'both' });
+  };
+  for (let i = 1; i <= 6; i++) fly(rvMk(layer, 'rv-proj', pooBlobSvg(40, seed + i)), 1 - i * 0.1, i * 38);
+  await fly(rvMk(layer, 'rv-proj', pooBlobSvg(90, seed)), 1, 0).finished.catch(() => {});
+  Sound.play('rv', 0, 'rv_splat');                      // everyone: the splat
+  if (victim) Sound.play('rv', 0.76, 'rv_splat', 0.5, 0.6);   // the target hears the table's plop too
+  // SPLAT
+  if (victim) {
+    victimCover('poo', cv => {
+      const slide = rvMk(cv, 'rv-fill');
+      const sv = rvMk(slide, 'rv-fill', pooScreenSvg(W, H, seed, hit));
+      sv.style.transformOrigin = `${hit.x}px ${hit.y}px`;
+      sv.animate([{ transform: 'scale(.3)' }, { transform: 'scale(1.14, 1.06)', offset: 0.35 }, { transform: 'scale(.96, 1.02)', offset: 0.65 }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'both' });
+      slide.animate([{ transform: 'none' }, { transform: `translateY(${(H * 0.07).toFixed(0)}px) scaleY(1.03)` }], { duration: 9000, delay: 350, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
+    }, REVENGE_MS - (performance.now() - t0) - 700);
+    const cv = document.querySelector('.rv-cover .rv-cv');
+    flash('#fff', 1, 110);
+    shakeScreen(34, 750);
+    setTimeout(() => shakeScreen(22, 600, cv), 60);
+    rvLines(top, hit.x, hit.y, 'rgba(255,226,170,.95)', { r0: 150, dur: 560 });
+    rvWord(top, 'SPLAT!', W / 2, H * 0.27, 'poo', { size: 66, life: 1300, rot: -8 });
+    rvBits(top, hit.x, hit.y, 10, { cls: 'rv-glob', dist: [140, 300], size: [34, 80], grow: 2.6, grav: 160, dur: 520 });
+  } else {
+    // the splat lands over their name and cards (kept mostly on screen), then oozes, drips and stinks
+    const sx = hit.x, sy = hit.y, fadeAt = REVENGE_MS - (performance.now() - t0) - 380;
+    const ooze = rvAt(rvMk(layer, 'rv-seatfx'), sx, sy);
+    const el = rvMk(ooze, 'rv-seatfx-in', pooSplatSvg(size, seed) + RV_STINK_SVG(size));
+    el.animate([{ transform: 'translate(-50%,-50%) scale(.2)' }, { transform: 'translate(-50%,-50%) scale(1.3, .85)', offset: 0.35 }, { transform: 'translate(-50%,-50%) scale(.92, 1.08)', offset: 0.62 }, { transform: 'translate(-50%,-50%) scale(1)' }],
+      { duration: 420, easing: 'ease-out', fill: 'both' });
+    // slow ooze downwards with a wobble, until it fades
+    ooze.animate([{ transform: 'translate(0,0) scale(1, 1)' }, { transform: 'translate(0, 6px) scale(1.03, .98)', offset: 0.2 }, { transform: 'translate(0, 12px) scale(.99, 1.03)', offset: 0.5 }, { transform: 'translate(0, 22px) scale(1.02, 1.05)' }],
+      { duration: 1500, delay: 420, easing: 'ease-in-out', fill: 'both' });
+    ooze.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 360, delay: Math.max(0, fadeAt), fill: 'forwards' });
+    flash('rgba(255,210,140,1)', 0.4, 160);
+    shakeScreen(thrower ? 16 : 14, 480);
+    rvJolt(seat.el, 12, 260);
+    rvLines(top, sx, sy, 'rgba(255,214,140,.85)', { r0: size * 0.32, dur: 520 });
+    const ws = rvWordSpot({ x: sx, y: sy }, size * 0.42, 50);
+    rvWord(top, 'SPLAT!', ws.x, ws.y, 'poo', { size: 50, life: 1000, rot: sx < W / 2 ? -10 : 10 });
+    rvBits(layer, sx, sy, 16, { colors: ['#6b3a10', '#8a5420', '#4a2708'], dist: [60, 170], size: [8, 20], grav: 150, dur: 700 });
+    // spatter carries on across the table in the direction it was thrown
+    const fa = Math.atan2(hit.y - launch.y, hit.x - launch.x), srnd = rng(seed + 77);
+    for (let i = 0; i < 14; i++) {
+      const ang = fa + (srnd() - 0.5) * 2.2, d = size * (0.3 + srnd() * 0.75), s = 10 + srnd() * 26;
+      const x = rvClamp(sx + Math.cos(ang) * d, 8, W - 8), y = rvClamp(sy + Math.sin(ang) * d, 60, H - 8);
+      const sp = rvAt(rvMk(layer, 'rv-seatfx', `<svg viewBox="0 0 40 40" width="${s.toFixed(0)}" height="${s.toFixed(0)}"><path d="${blobPath(20, 20, 13, 8, 0.5, srnd, 0.3)}" fill="#7a4518" stroke="#2a1404" stroke-width="2"/><circle cx="15" cy="15" r="3" fill="#fff" opacity=".7"/></svg>`), x, y);
+      sp.animate([{ transform: 'translate(-50%,-50%) scale(0)' }, { transform: 'translate(-50%,-50%) scale(1.3)', offset: 0.6 }, { transform: 'translate(-50%,-50%) scale(1)' }], { duration: 200, delay: d * 0.6, fill: 'both' });
+      sp.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 360, delay: Math.max(0, fadeAt), fill: 'forwards' });
+    }
+    // a big glob sags off the bottom, drops onto the table and splats again (PLOP!)
+    await rvUntil(t0, 2450);
+    const gx = sx + (W / 2 - sx) * 0.12, gy0 = sy + size * 0.2, gy1 = rvClamp(sy + size * 0.2 + 110, 0, H - 60);
+    const glob = rvAt(rvMk(layer, 'rv-proj', pooBlobSvg(46, seed + 9)), gx, gy0);
+    await rvGone(glob, [{ transform: 'translate(-50%,-50%) scale(.4, .6)' }, { transform: 'translate(-50%,-40%) scale(.9, 1.3)', offset: 0.35 },
+      { transform: `translate(-50%,-50%) translateY(${(gy1 - gy0).toFixed(0)}px) scale(.9, 1.2) rotate(40deg)` }], { duration: 300, easing: 'cubic-bezier(.6,0,.9,.6)', fill: 'both' }).finished.catch(() => {});
+    const plop = rvAt(rvMk(layer, 'rv-seatfx', pooSplatSvg(96, seed + 5)), gx, gy1);
+    Sound.play('rv', 0, 'rv_splat', 0.5, 0.6);           // a smaller, softer splat for the plop
+    plop.animate([{ transform: 'translate(-50%,-50%) scale(.2)' }, { transform: 'translate(-50%,-50%) scale(1.35, .8)', offset: 0.4 }, { transform: 'translate(-50%,-50%) scale(1)' }], { duration: 300, easing: 'ease-out', fill: 'both' });
+    plop.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 360, delay: Math.max(0, REVENGE_MS - (performance.now() - t0) - 380), fill: 'forwards' });
+    rvBits(layer, gx, gy1, 10, { colors: ['#6b3a10', '#8a5420'], dist: [30, 90], size: [6, 14], grav: 120, dur: 500 });
+    shakeScreen(7, 260);
+    const ps = rvWordSpot({ x: gx, y: gy1 }, 60, 34);
+    rvWord(top, 'PLOP!', ps.x, ps.y, 'poo', { size: 34, life: 800, rot: sx < W / 2 ? 8 : -8 });
+  }
+  await rvUntil(t0, REVENGE_MS - 60);
+  layer.remove(); top.remove();
+}
+
+// ---------- revolver ----------
+// a side-on revolver held at `at`, its barrel lined up on `aim`
+function rvSideGun(layer, at, aim, size, hand) {
+  const k = size / 220, piv = { x: 52, y: 96 }, mz = { x: 214, y: 34 };
+  const el = rvMk(layer, 'rv-gun', revolverSvg(size, hand));
+  const base = Math.atan2(aim.y - at.y, aim.x - at.x), flip = Math.abs(base) > Math.PI / 2 ? -1 : 1;
+  const loc = (p, a) => { const lx = (p.x - piv.x) * k, ly = (p.y - piv.y) * k * flip, c = Math.cos(a), s = Math.sin(a); return { x: at.x + lx * c - ly * s, y: at.y + lx * s + ly * c }; };
+  let ang = base;
+  for (let i = 0; i < 5; i++) { const b = loc({ x: piv.x, y: mz.y }, ang); ang = Math.atan2(aim.y - b.y, aim.x - b.x); }
+  el.style.left = (at.x - piv.x * k).toFixed(1) + 'px'; el.style.top = (at.y - piv.y * k).toFixed(1) + 'px';
+  el.style.transformOrigin = `${(piv.x * k).toFixed(1)}px ${(piv.y * k).toFixed(1)}px`;
+  const pose = (dx = 0, dy = 0, da = 0, rc = 0, kick = 0) => `translate(${dx}px, ${dy}px) rotate(${(ang + da).toFixed(4)}rad) scaleY(${flip}) translateX(${-rc}px) rotate(${-kick}deg)`;
+  el.style.transform = pose();
+  return { el, ang, flip, pose, k, mz, muzzle: () => loc(mz, ang), cyl: () => loc({ x: 80, y: 30 }, ang),
+    flutes: el.querySelector('.rv-flutes'), hammer: el.querySelector('.rv-hammer') };
+}
+async function playGun(ev) {
+  const t0 = performance.now();
+  const { from, to, toPlate, victim, thrower } = rvPoints(ev);
+  const W = innerWidth, H = innerHeight, rnd = rng((ev.seq || 3) * 31);
+  const layer = rvLayer('rv-stage'), top = rvLayer('rv-top');
+  const seat = rvSeatBox(toPlate, to);
+  const WORDS = ['BANG!', 'BLAM!', 'BANG!', 'POW!', 'BLAM!', 'BANG!'];
+  rvGlow(layer, 'rgba(190,10,10,.95)', 0.6, 900);
+  let gun, fg, fgPose, cover = null, cv = null;
+  if (victim) {
+    // the revolver swings round at the thrower's seat and comes right up to the glass, pointing at you
+    const gw = Math.min(W * 0.75, 320);
+    fg = rvAt(rvMk(layer, 'rv-fgun', revolverFrontSvg(gw)), W / 2, H * 0.42);
+    fgPose = (s = 1, dy = 0, r = 0) => `translate(-50%,-38%) translateY(${dy}px) rotate(${r}deg) scale(${s})`;
+    await rvGo(fg, [{ transform: `translate(${(from.x - W / 2).toFixed(0)}px, ${(from.y - H * 0.4).toFixed(0)}px) ${fgPose(0.15, 0, -40)}`, opacity: 0 },
+      { transform: `translate(${((from.x - W / 2) * 0.5).toFixed(0)}px, ${((from.y - H * 0.4) * 0.5).toFixed(0)}px) ${fgPose(0.45, 0, -14)}`, opacity: 1, offset: 0.4 },
+      { transform: `translate(0px, 0px) ${fgPose(1.08, 0, 3)}`, opacity: 1, offset: 0.8 }, { transform: `translate(0px, 0px) ${fgPose()}`, opacity: 1 }],
+      { duration: 560, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' });
+    cover = victimCover('gun', c => c.classList.add('rv-glass'), REVENGE_MS - (performance.now() - t0) - 700);
+    cv = cover.querySelector('.rv-cv');
+  } else if (thrower) {
+    // first person: the revolver draws up from the bottom of your screen
+    gun = rvSideGun(layer, { x: W * 0.6, y: H - 36 }, seat, Math.min(W * 0.92, 380), true);
+    await rvGo(gun.el, [{ transform: `translate(${W * 0.25}px, ${H * 0.45}px) rotate(${gun.ang + 0.9}rad) scaleY(${gun.flip}) translateX(0px) rotate(0deg)` },
+      { transform: gun.pose(0, -14, -0.05), offset: 0.7 }, { transform: gun.pose() }], { duration: 500, easing: 'cubic-bezier(.2,1,.3,1)', fill: 'forwards' });
+  } else {
+    const at = { x: from.x + (W / 2 - from.x) * 0.18, y: from.y + (from.y < H * 0.45 ? 44 : -20) };
+    gun = rvSideGun(layer, at, seat, 150, 'hand');
+    await rvGo(gun.el, [{ transform: `${gun.pose(0, 0, -0.8)} scale(.2)`, opacity: 0 }, { transform: `${gun.pose()} scale(1.15)`, opacity: 1, offset: 0.7 }, { transform: `${gun.pose()} scale(1)`, opacity: 1 }],
+      { duration: 460, easing: 'cubic-bezier(.2,1.2,.4,1)', fill: 'forwards' });
+  }
+  // six shots
+  const slots = [0, 1, 2, 3, 4, 5].sort(() => rnd() - 0.5);
+  for (let i = 0; i < 6; i++) {
+    const shotAt = performance.now();
+    // everyone hears the shot; the target also hears bullets fly past (one clip covers three shots)
+    Sound.play('rv', 0, 'rv_shot', victim ? 0.8 : 1);
+    if (victim && (i === 0 || i === 4)) Sound.play('rv', 0.04, 'rv_flyby', 0.6);
+    let hit;
+    if (victim) {
+      const s = slots[i], col = s % 2, row = Math.floor(s / 2);
+      hit = { x: W * (0.1 + col * 0.46 + rnd() * 0.34), y: H * (0.12 + row * 0.27 + rnd() * 0.2) };
+      // recoil towards you, cylinder turns, a fireball out of the bore
+      fg.animate([{ transform: `translate(0px, 0px) ${fgPose()}` }, { transform: `translate(0px, 0px) ${fgPose(1.32, -34, (rnd() - 0.5) * 14)}`, offset: 0.2 }, { transform: `translate(0px, 0px) ${fgPose()}` }], { duration: 260, easing: 'ease-out' });
+      fg.querySelector('.rv-fcyl').animate([{ transform: `rotate(${i * 60}deg)` }, { transform: `rotate(${(i + 1) * 60}deg)` }], { duration: 160, delay: 110, easing: 'ease-in-out', fill: 'forwards' });
+      const gr = fg.getBoundingClientRect(), bore = { x: gr.left + gr.width / 2, y: gr.top + gr.height * 0.28 };
+      const mf = rvAt(rvMk(layer, 'rv-flashburst', `<svg viewBox="-100 -100 200 200"><polygon points="${rvStar(14, 98, 40)}" fill="#ff7a00"/><polygon points="${rvStar(14, 74, 30)}" fill="#ffd23a"/><circle r="34" fill="#fffbe0"/></svg>`), bore.x, bore.y);
+      rvGone(mf, [{ transform: 'translate(-50%,-50%) scale(.3) rotate(0deg)', opacity: 1 }, { transform: 'translate(-50%,-50%) scale(1.5) rotate(20deg)', opacity: 1, offset: 0.35 }, { transform: 'translate(-50%,-50%) scale(1.9) rotate(30deg)', opacity: 0 }], { duration: 170, easing: 'ease-out' });
+      flash('#fff6d0', 0.85, 150);
+      rvGlow(top, 'rgba(255,0,0,.9)', 0.55, 380);
+      await sleep(60);
+      // the bullet punches through the glass
+      const size = Math.round(Math.min(W, H) * (0.72 + rnd() * 0.14));
+      const hole = rvAt(rvMk(cv, 'rv-hole', bulletHoleSvg(size, (ev.seq || 3) * 100 + i, true)), hit.x, hit.y);
+      hole.animate([{ transform: 'translate(-50%,-50%) scale(.15)' }, { transform: 'translate(-50%,-50%) scale(1.1)', offset: 0.45 }, { transform: 'translate(-50%,-50%) scale(1)' }], { duration: 140, easing: 'ease-out' });
+      rvBits(top, hit.x, hit.y, 16, { cls: 'rv-px', dist: [30, 150], size: [4, 11], grav: 60, dur: 460, spin: 90 });
+      rvBits(top, hit.x, hit.y, 8, { cls: 'rv-glassbit', dist: [60, 190], size: [6, 16], grow: 2.2, grav: 90, dur: 520, long: true });
+      shakeScreen(38, 420);
+      shakeScreen(14, 300, cv);
+      if (i % 2 === 0 || i === 5) rvWord(top, WORDS[i], W / 2 + (hit.x < W / 2 ? 50 : -50), hit.y < H / 2 ? hit.y + size * 0.32 + 40 : hit.y - size * 0.32 - 40, 'gun', { size: i === 5 ? 54 : 42, life: 520 });
+      cv.style.backgroundColor = `rgba(10,0,0,${(0.07 * (i + 1)).toFixed(2)})`;
+      cv.style.webkitBackdropFilter = cv.style.backdropFilter = `blur(${(0.5 * (i + 1)).toFixed(1)}px) saturate(${(1 - 0.08 * (i + 1)).toFixed(2)})`;
+    } else {
+      const sc = rvInward(seat, 200);
+      hit = { x: rvClamp(sc.x + seat.w * (rnd() - 0.5) * 0.8, 46, W - 46), y: rvClamp(sc.y + seat.h * (rnd() - 0.5) * 0.8, 80, H - 46) };
+      const m = gun.muzzle();
+      gun.el.animate([{ transform: gun.pose() }, { transform: gun.pose(0, 0, 0, thrower ? 24 : 10, thrower ? 9 : 14), offset: 0.25 }, { transform: gun.pose() }], { duration: 280, easing: 'ease-out' });
+      gun.hammer.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(10deg)', offset: 0.1 }, { transform: 'rotate(-28deg)', offset: 0.7 }, { transform: 'rotate(0deg)' }], { duration: 330 });
+      gun.flutes.animate([{ transform: 'translateY(0px)' }, { transform: 'translateY(12px)' }], { duration: 170, delay: 120, easing: 'ease-in-out' });
+      const fs = thrower ? 170 : 70;
+      const mf = rvAt(rvMk(gun.el, 'rv-flashburst', `<svg viewBox="-10 -60 160 120" width="${fs}" height="${(fs * 0.75).toFixed(0)}"><polygon points="${rvStar(9, 62, 20, Math.random, 40, 0, 1.3)}" fill="#ff7a00"/><polygon points="${rvStar(9, 44, 14, Math.random, 34, 0, 1.3)}" fill="#ffd23a"/><ellipse cx="18" cy="0" rx="22" ry="14" fill="#fffbe0"/></svg>`), gun.mz.x * gun.k, gun.mz.y * gun.k);
+      mf.style.transformOrigin = '6.25% 50%';
+      rvGone(mf, [{ transform: `translate(-6.25%,-50%) scale(.3)`, opacity: 1 }, { transform: `translate(-6.25%,-50%) scale(1.2)`, opacity: 1, offset: 0.35 }, { transform: `translate(-6.25%,-50%) scale(1.4)`, opacity: 0 }], { duration: 150, easing: 'ease-out' });
+      flash('#fff6d0', thrower ? 0.5 : 0.32, 120);
+      rvGlow(top, 'rgba(255,30,0,.9)', thrower ? 0.5 : 0.35, 320);
+      // tracer
+      const tr = rvMk(layer, 'rv-tracer'), dx = hit.x - m.x, dy = hit.y - m.y;
+      rvAt(tr, m.x, m.y); tr.style.width = Math.hypot(dx, dy).toFixed(0) + 'px'; tr.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
+      rvGone(tr, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)', offset: 0.45 }, { clipPath: 'inset(0 0 0 100%)' }], { duration: 150, easing: 'linear' });
+      // the spent casing flies out
+      const cp = gun.cyl(), cs = rvAt(rvMk(layer, 'rv-casing'), cp.x, cp.y);
+      const ca = gun.ang - gun.flip * Math.PI * 0.62, cd = thrower ? 150 : 60;
+      if (thrower) { cs.style.width = '12px'; cs.style.height = '30px'; }
+      rvGone(cs, [0, 0.25, 0.5, 0.75, 1].map(t => ({ transform: `translate(-50%,-50%) translate(${(Math.cos(ca) * cd * t * 1.4).toFixed(0)}px, ${(Math.sin(ca) * cd * t * 1.4 + (thrower ? 700 : 260) * t * t).toFixed(0)}px) rotate(${(t * 900).toFixed(0)}deg)`, opacity: t > 0.8 ? (1 - t) * 5 : 1, offset: t })),
+        { duration: 750, easing: 'linear' });
+      await sleep(70);
+      const hole = rvAt(rvMk(layer, 'rv-hole', bulletHoleSvg(thrower ? 100 : 96, (ev.seq || 3) * 100 + i)), hit.x, hit.y);
+      hole.animate([{ transform: 'translate(-50%,-50%) scale(.2)' }, { transform: 'translate(-50%,-50%) scale(1.15)', offset: 0.45 }, { transform: 'translate(-50%,-50%) scale(1)' }], { duration: 150, easing: 'ease-out' });
+      hole.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, delay: Math.max(0, REVENGE_MS - (performance.now() - t0) - 480), fill: 'forwards' });
+      rvBits(layer, hit.x, hit.y, 8, { cls: 'rv-spark', dist: [30, 90], size: [5, 9], grav: 40, dur: 300, long: true, spin: 0 });
+      rvBits(layer, hit.x, hit.y, 8, { cls: 'rv-px', dist: [20, 60], size: [3, 6], grav: 60, dur: 400, spin: 0 });
+      rvJolt(seat.el, 10, 200);
+      shakeScreen(thrower ? 12 : 9, 260);
+      const wsp = rvWordSpot(sc, Math.max(seat.w, seat.h) * 0.5 + 40, 40);
+      rvWord(top, WORDS[i], wsp.x + (i % 2 ? 22 : -22), wsp.y + (i % 2 ? 14 : -14), 'gun', { size: 38 + (i === 5 ? 12 : 0), life: 500, rot: i % 2 ? 12 : -12 });
+    }
+    await sleep(Math.max(0, (i < 5 ? 390 : 300) - (performance.now() - shotAt)));
+  }
+  // smoking barrel, then the gun goes away
+  const smokeAt = victim ? (() => { const r = fg.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * 0.2 }; })() : gun.muzzle();
+  for (let s = 0; s < 4; s++) {
+    const sm = rvAt(rvMk(layer, 'rv-smoke'), smokeAt.x + (Math.random() - 0.5) * 10, smokeAt.y);
+    if (victim || thrower) { sm.style.width = sm.style.height = (victim ? 90 : 70) + 'px'; }
+    rvGone(sm, [{ transform: 'translate(-50%,-50%) scale(.4)', opacity: 0 }, { transform: `translate(calc(-50% + ${(Math.random() - 0.5) * 30}px), -90%) scale(1.4)`, opacity: 0.85, offset: 0.3 },
+      { transform: `translate(calc(-50% + ${(Math.random() - 0.5) * 60}px), -260%) scale(3)`, opacity: 0 }], { duration: 1100, delay: s * 180, easing: 'ease-out', fill: 'both' });
+  }
+  if (victim) {
+    // the gun is done: it drops away behind the broken glass
+    await rvUntil(t0, 2820);
+    await rvGo(fg, [{ transform: `translate(0px, 0px) ${fgPose()}`, opacity: 1 }, { transform: `translate(0px, ${(H * 0.6).toFixed(0)}px) ${fgPose(0.7, 0, 25)}`, opacity: 0 }], { duration: 380, easing: 'ease-in', fill: 'forwards' });
+    fg.remove();
+  }
+  await rvUntil(t0, REVENGE_MS - 520);
+  if (!victim) await rvGo(gun.el, [{ transform: gun.pose(), opacity: 1 }, { transform: gun.pose(thrower ? 60 : 0, thrower ? H * 0.4 : 0, 0.5), opacity: thrower ? 1 : 0 }], { duration: 420, easing: 'ease-in', fill: 'forwards' });
+  await rvUntil(t0, REVENGE_MS - 60);
+  layer.remove(); top.remove();
+}
+
+// ---------- hose ----------
+// a nozzle held at `at`, re-aimed every frame
+function rvNozzle(layer, at, size) {
+  const k = size / 200, piv = { x: 74, y: 92 }, tip = { x: 198, y: 36 }, joint = { x: 72, y: 138 };
+  const el = rvMk(layer, 'rv-nozzle', nozzleSvg(size));
+  el.style.left = (at.x - piv.x * k).toFixed(1) + 'px'; el.style.top = (at.y - piv.y * k).toFixed(1) + 'px';
+  el.style.transformOrigin = `${(piv.x * k).toFixed(1)}px ${(piv.y * k).toFixed(1)}px`;
+  const st = { ang: 0, flip: 1 };
+  const loc = (p, a = st.ang, f = st.flip) => { const lx = (p.x - piv.x) * k, ly = (p.y - piv.y) * k * f, c = Math.cos(a), s = Math.sin(a); return { x: at.x + lx * c - ly * s, y: at.y + lx * s + ly * c }; };
+  return {
+    el, k,
+    aim(p, extra = '') {
+      const base = Math.atan2(p.y - at.y, p.x - at.x);
+      st.flip = Math.abs(base) > Math.PI / 2 ? -1 : 1;
+      let a = base;
+      for (let i = 0; i < 4; i++) { const b = loc({ x: piv.x, y: tip.y }, a); a = Math.atan2(p.y - b.y, p.x - b.x); }
+      st.ang = a;
+      el.style.transform = `${extra} rotate(${a.toFixed(4)}rad) scaleY(${st.flip})`;
+    },
+    tip: () => loc(tip), joint: () => loc(joint), ang: () => st.ang, flip: () => st.flip,
+  };
+}
+// a tapering water jet along a curve: returns path data for its body, core, highlights and spray
+function rvJetPaths(S, C, E, w0, w1, now) {
+  const N = 22, L = [], R = [], cL = [], hl = [], h2 = [], sp1 = [], sp2 = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, u = 1 - t;
+    const x = u * u * S.x + 2 * u * t * C.x + t * t * E.x, y = u * u * S.y + 2 * u * t * C.y + t * t * E.y;
+    let dx = 2 * u * (C.x - S.x) + 2 * t * (E.x - C.x), dy = 2 * u * (C.y - S.y) + 2 * t * (E.y - C.y);
+    const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
+    const nx = -dy, ny = dx;
+    const w = (w0 + (w1 - w0) * Math.pow(t, 1.4)) * (1 + 0.1 * Math.sin(t * 18 - now / 40)) / 2;
+    const P = (o) => `${(x + nx * o).toFixed(1)},${(y + ny * o).toFixed(1)}`;
+    L.push(P(w)); R.push(P(-w)); cL.push([P(w * 0.5), P(-w * 0.2)]); hl.push(P(w * 0.3)); h2.push(P(-w * 0.45));
+    sp1.push(P(w * 1.25 + 3)); sp2.push(P(-w * 1.25 - 3));
+  }
+  const poly = (a, b) => 'M' + a.join('L') + 'L' + b.slice().reverse().join('L') + 'Z';
+  return { body: poly(L, R), core: poly(cL.map(p => p[0]), cL.map(p => p[1])), hl: 'M' + hl.join('L'), h2: 'M' + h2.join('L'), spray: 'M' + sp1.join('L') + 'M' + sp2.join('L') };
+}
+// the victim's seat getting drenched: a sheet of water over the name and cards, streaming down, dripping into a puddle
+function rvDrench(layer, seat) {
+  const Wd = Math.round(seat.w + 36), hs = Math.round(seat.h + 26), Hd = hs + 110, rnd = Math.random;
+  let drips = '', streaks = '';
+  for (let j = 0; j < 5; j++) {
+    const x = Wd * (0.14 + j * 0.18 + (rnd() - 0.5) * 0.06), w = 5 + rnd() * 5, len = 30 + rnd() * 70;
+    drips += `<path class="rv-sdrip" style="animation-duration:${(1.4 + rnd() * 1.2).toFixed(2)}s; animation-delay:${(rnd() * 0.3).toFixed(2)}s" d="M${(x - w).toFixed(0)},${hs - 12} L${(x + w).toFixed(0)},${hs - 12} C${(x + w * 0.6).toFixed(0)},${(hs + len * 0.7).toFixed(0)} ${(x + w * 1.1).toFixed(0)},${(hs + len).toFixed(0)} ${x.toFixed(0)},${(hs + len).toFixed(0)} C${(x - w * 1.1).toFixed(0)},${(hs + len).toFixed(0)} ${(x - w * 0.6).toFixed(0)},${(hs + len * 0.7).toFixed(0)} ${(x - w).toFixed(0)},${hs - 12}Z" fill="url(#rvDw)" stroke="rgba(235,250,255,.85)" stroke-width="1.5"/>`;
+  }
+  for (let i = 0; i < 14; i++) {
+    const x = rnd() * Wd, y = rnd() * hs * 2 - hs, l = 14 + rnd() * 30;
+    streaks += `<rect x="${x.toFixed(0)}" y="${y.toFixed(0)}" width="${(2 + rnd() * 3).toFixed(1)}" height="${l.toFixed(0)}" rx="2" fill="#fff" opacity="${(0.35 + rnd() * 0.4).toFixed(2)}"/>`;
+  }
+  const body = `M10,14 Q${Wd * 0.3},-2 ${Wd * 0.55},8 T${Wd - 8},12 Q${Wd + 6},${hs * 0.5} ${Wd - 6},${hs - 8} Q${Wd * 0.5},${hs + 8} 6,${hs - 8} Q-6,${hs * 0.5} 10,14Z`;
+  const el = rvMk(layer, 'rv-drench', `<svg viewBox="0 0 ${Wd} ${Hd}" width="${Wd}" height="${Hd}" aria-hidden="true" style="overflow:visible">
+    <defs><linearGradient id="rvDw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(210,242,255,.8)"/><stop offset=".5" stop-color="rgba(90,180,255,.55)"/><stop offset="1" stop-color="rgba(30,110,235,.7)"/></linearGradient>
+      <clipPath id="rvDc"><path d="${body}"/></clipPath></defs>
+    ${drips}
+    <path d="${body}" fill="url(#rvDw)" stroke="rgba(20,90,200,.55)" stroke-width="4"/>
+    <g clip-path="url(#rvDc)"><g class="rv-flow">${streaks}</g></g>
+    <path d="${body}" fill="none" stroke="rgba(240,252,255,.9)" stroke-width="2"/>
+    <path d="M16,${hs * 0.3} Q${Wd * 0.2},14 ${Wd * 0.45},14" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".85"/>
+    <ellipse cx="${Wd * 0.75}" cy="${hs * 0.62}" rx="7" ry="4" fill="#fff" opacity=".8"/></svg>`);
+  el.style.left = (seat.x - Wd / 2).toFixed(0) + 'px'; el.style.top = (seat.y - hs / 2).toFixed(0) + 'px';
+  el.animate([{ transform: 'scale(.4, .2)', opacity: 0 }, { transform: 'scale(1.12, .9)', opacity: 1, offset: 0.5 }, { transform: 'scale(1)', opacity: 1 }], { duration: 320, easing: 'ease-out', fill: 'both' });
+  el.querySelector('.rv-flow').animate([{ transform: `translateY(${-hs}px)` }, { transform: `translateY(${hs}px)` }], { duration: 900, iterations: Infinity });
+  // and a puddle spreading underneath
+  const pd = rvAt(rvMk(layer, 'rv-puddle rv-puddle-seat'), seat.x, seat.y + hs / 2 + 78);
+  pd.style.width = (seat.w * 1.6).toFixed(0) + 'px'; pd.style.height = (seat.w * 0.55).toFixed(0) + 'px';
+  pd.animate([{ transform: 'translate(-50%,-50%) scale(.1, .1)' }, { transform: 'translate(-50%,-50%) scale(1, 1)' }], { duration: 1600, delay: 300, easing: 'ease-out', fill: 'both' });
+  return [el, pd];
+}
+// a splash crown where the jet hits
+function rvCrown(layer, x, y, s = 1) {
+  // a ring of curved, outward-leaning jets with droplets breaking off their tips (different every time)
+  let d = '', drops = '';
+  const n = 7 + Math.floor(Math.random() * 3);
+  for (let i = 0; i < n; i++) {
+    const u = (i / (n - 1)) * 2 - 1, bx = u * 40, lean = u * (20 + Math.random() * 16), ht = 26 + Math.random() * 34 * (1 - Math.abs(u) * 0.4);
+    const tx = bx + lean, ty = -ht, w = 4 + Math.random() * 3;
+    d += `M${(bx - w).toFixed(1)},0 Q${(bx + lean * 0.2 - w).toFixed(1)},${(ty * 0.6).toFixed(1)} ${tx.toFixed(1)},${ty.toFixed(1)} Q${(bx + lean * 0.2 + w).toFixed(1)},${(ty * 0.6).toFixed(1)} ${(bx + w).toFixed(1)},0Z`;
+    if (Math.random() < 0.7) drops += `<circle cx="${(tx + lean * 0.25).toFixed(1)}" cy="${(ty - 8 - Math.random() * 10).toFixed(1)}" r="${(2.5 + Math.random() * 3).toFixed(1)}"/>`;
+  }
+  const el = rvAt(rvMk(layer, 'rv-crown', `<svg viewBox="-70 -80 140 92" width="${(140 * s).toFixed(0)}" height="${(92 * s).toFixed(0)}">
+    <path d="${d}" fill="rgba(185,232,255,.72)" stroke="rgba(255,255,255,.9)" stroke-width="1.6" stroke-linejoin="round"/>
+    <g fill="rgba(225,246,255,.95)">${drops}</g><ellipse cx="0" cy="0" rx="46" ry="8" fill="rgba(170,225,255,.6)" stroke="rgba(255,255,255,.8)" stroke-width="1.5"/></svg>`), x, y);
+  rvGone(el, [{ transform: 'translate(-50%,-87%) scale(.3, .1)', opacity: 1 }, { transform: 'translate(-50%,-87%) scale(1, 1)', opacity: 0.95, offset: 0.45 }, { transform: 'translate(-50%,-87%) scale(1.25, .85)', opacity: 0 }], { duration: 420, easing: 'ease-out' });
+}
+async function playHose(ev) {
+  const t0 = performance.now();
+  const { from, to, toPlate, victim, thrower } = rvPoints(ev);
+  const W = innerWidth, H = innerHeight;
+  const layer = rvLayer('rv-stage'), top = rvLayer('rv-top');
+  const seat = rvSeatBox(toPlate, to);
+  rvGlow(layer, 'rgba(20,130,255,.95)', 0.6, 1000);
+  layer.insertAdjacentHTML('beforeend', `<svg class="rv-fill rv-jet" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+    <defs><linearGradient id="rvJg" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#1d6fff"/><stop offset=".55" stop-color="#3fb0ff"/><stop offset="1" stop-color="#b9ecff"/></linearGradient></defs>
+    <path class="h0" fill="none" stroke="#0b4416" stroke-linecap="round"/><path class="h1" fill="none" stroke="#2fb33d" stroke-linecap="round"/><path class="h2" fill="none" stroke="#9cf5a6" stroke-linecap="round" opacity=".75"/>
+    <path class="j0" fill="rgba(60,160,255,.35)"/><path class="j1" fill="url(#rvJg)" opacity=".92"/><path class="j2" fill="rgba(225,247,255,.8)"/>
+    <path class="j3" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="30 38"/>
+    <path class="j4" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="12 26" opacity=".85"/>
+    <path class="j5" fill="none" stroke="#d6f3ff" stroke-width="5" stroke-linecap="round" stroke-dasharray="0.1 17"/>
+  </svg>`);
+  const svg = layer.querySelector('.rv-jet'), $p = c => svg.querySelector('.' + c);
+  const [h0, h1, h2, j0, j1, j2, j3, j4, j5] = ['h0', 'h1', 'h2', 'j0', 'j1', 'j2', 'j3', 'j4', 'j5'].map($p);
+  const grad = svg.querySelector('#rvJg');
+  const nzSize = thrower ? Math.min(W * 0.6, 250) : 112;
+  const at = thrower ? { x: W * 0.84, y: H - 26 } : { x: from.x + (W / 2 - from.x) * 0.16, y: from.y + (from.y < H * 0.45 ? 40 : -16) };
+  const nz = rvNozzle(layer, at, nzSize);
+  const hw = thrower ? 30 : 13;
+  [h0, h1, h2].forEach((p, i) => p.setAttribute('stroke-width', String([hw + 6, hw, hw * 0.25][i])));
+  const w0 = thrower ? 24 : 14, w1 = victim ? Math.min(W * 0.6, 250) : thrower ? 78 : 64;
+  // where the jet lands over time: across the table, then onto the victim (or all over your screen)
+  const felt = qs('.felt'), fr = felt ? felt.getBoundingClientRect() : { left: 20, top: 120, width: W - 40, height: H * 0.5 };
+  const F = (x, y) => ({ x: fr.left + fr.width * x, y: fr.top + fr.height * y });
+  const startP = victim ? { x: W / 2, y: H * 0.5 } : { x: at.x + (fr.left + fr.width / 2 - at.x) * 0.55, y: at.y + (fr.top + fr.height / 2 - at.y) * 0.55 };
+  const route = victim ? null : [[0, startP], [0.2, F(0.14, 0.6)], [0.42, F(0.86, 0.38)], [0.58, F(0.5, 0.2)], [0.7, seat], [1, seat]];
+  const target = (k, now) => {
+    if (victim) return { x: W / 2 + Math.sin(k * Math.PI * 2.4) * W * 0.3, y: H * 0.5 + Math.sin(k * Math.PI * 3.3 + 1) * H * 0.22 };
+    let i = 0;
+    while (i < route.length - 2 && k > route[i + 1][0]) i++;
+    const [ka, a] = route[i], [kb, b] = route[i + 1], e = rvEase(rvClamp((k - ka) / (kb - ka || 1), 0, 1));
+    const wob = k > 0.7 ? 1 : 0.4;
+    return { x: a.x + (b.x - a.x) * e + Math.sin(now / 70) * 8 * wob, y: a.y + (b.y - a.y) * e + Math.sin(now / 53) * 6 * wob };
+  };
+  // wet felt and puddles (under the seats), a soaked seat
+  let wet = null, seatWet = null, cover = null, sheet = null;
+  if (!victim && felt) {
+    wet = document.createElement('div');
+    wet.className = 'rv-wetfelt';
+    felt.after(wet);
+    wet.style.opacity = '0';
+  }
+  const mist = rvMk(layer, 'rv-mist');
+  if (thrower) { mist.style.width = mist.style.height = '150px'; }
+  nz.aim(startP);
+  const nzT = nz.el.style.transform;
+  await rvGo(nz.el, [{ opacity: 0, transform: 'scale(0.2) ' + nzT }, { opacity: 1, transform: 'scale(1.12) ' + nzT, offset: 0.7 }, { opacity: 1, transform: 'scale(1) ' + nzT }], { duration: 330, easing: 'ease-out' });
+  const spray = 2900, start = performance.now();
+  Sound.play('rv', 0, 'rv_hose', victim ? 0.85 : 1, spray / 1000 + 0.15);   // everyone: the fire hose
+  let lastCrown = 0, lastBit = 0, lastRing = 0, lastPuddle = 0, lastBead = 0, puddles = 0, beads = 0, hitOnce = false, reach = 0;
+  await new Promise(res => {
+    const frame = now => {
+      if (!layer.isConnected) return res();
+      const k = Math.min(1, (now - start) / spray);
+      reach = Math.min(1, reach + 0.075);
+      const E0 = target(k, now);
+      nz.aim(E0, `translate(0px, ${(Math.sin(now / 45) * (thrower ? 2.5 : 1)).toFixed(1)}px)`);
+      const S = nz.tip(), J = nz.joint();
+      const E = { x: S.x + (E0.x - S.x) * reach, y: S.y + (E0.y - S.y) * reach };
+      const dist = Math.hypot(E.x - S.x, E.y - S.y);
+      const C = victim ? { x: (S.x + E.x) / 2, y: (S.y + E.y) / 2 - dist * 0.08 } : { x: (S.x + E.x) / 2 + Math.cos(nz.ang() + Math.PI / 2) * 0, y: (S.y + E.y) / 2 - dist * 0.16 };
+      const jp = rvJetPaths(S, C, E, w0, w0 + (w1 - w0) * reach, now);
+      j0.setAttribute('d', rvJetPaths(S, C, E, w0 * 1.8, (w0 + (w1 - w0) * reach) * 1.45, now + 300).body);
+      j1.setAttribute('d', jp.body); j2.setAttribute('d', jp.core); j3.setAttribute('d', jp.hl); j4.setAttribute('d', jp.h2); j5.setAttribute('d', jp.spray);
+      j3.setAttribute('stroke-dashoffset', (-now * 0.9).toFixed(0)); j4.setAttribute('stroke-dashoffset', (-now * 1.3).toFixed(0)); j5.setAttribute('stroke-dashoffset', (-now * 0.7).toFixed(0));
+      grad.setAttribute('x1', S.x.toFixed(0)); grad.setAttribute('y1', S.y.toFixed(0)); grad.setAttribute('x2', E.x.toFixed(0)); grad.setAttribute('y2', E.y.toFixed(0));
+      // the hose trails off the bottom of the screen
+      const hd = thrower ? `M${J.x.toFixed(0)},${J.y.toFixed(0)} C${J.x.toFixed(0)},${(J.y + 60).toFixed(0)} ${(J.x + 30).toFixed(0)},${(H - 10).toFixed(0)} ${(J.x + 50).toFixed(0)},${(H + 60).toFixed(0)}`
+        : `M${J.x.toFixed(0)},${J.y.toFixed(0)} q${(-(J.x - from.x) * 0.3).toFixed(0)},${40} ${(from.x < W / 2 ? -60 : 60)},${30}`;
+      h0.setAttribute('d', hd); h1.setAttribute('d', hd); h2.setAttribute('d', hd);
+      if (reach >= 1) {
+        rvAt(mist, E.x, E.y);
+        mist.style.opacity = '1';
+        const back = Math.atan2(S.y - E.y, S.x - E.x);
+        if (now - lastBit > (victim ? 40 : 34)) {
+          lastBit = now;
+          if (victim) rvBits(top, E.x, E.y, 3, { cls: 'rv-drop', dist: [60, 220], size: [12, 30], grow: 1.6, grav: 60, dur: 420 });
+          else rvBits(layer, E.x, E.y, 3, { cls: 'rv-drop', ang: back, spread: 3.2, dist: [24, thrower ? 110 : 70], size: [5, thrower ? 13 : 10], grav: 110, dur: 460 });
+        }
+        if (victim) {
+          if (!hitOnce) {
+            hitOnce = true;
+            flash('#dff4ff', 0.85, 160);
+            shakeScreen(24, 600);
+            rvLines(top, E.x, E.y, 'rgba(220,245,255,.9)', { r0: 120, dur: 520 });
+            rvWord(top, 'SPLOOSH!', W / 2, H * 0.24, 'hose', { size: 50, life: 1300, rot: -6 });
+            const hx = E.x, hy = E.y;
+            Sound.play('rv', 0, 'rv_drown', 0.75);         // the target also hears themselves drowning
+            cover = victimCover('hose', cv => {
+              sheet = rvMk(cv, 'rv-fill rv-sheet', '<div class="rv-caustic"></div>');
+              sheet.animate([{ clipPath: `circle(0px at ${hx}px ${hy}px)` }, { clipPath: `circle(${(Math.hypot(W, H) * 0.42).toFixed(0)}px at ${hx}px ${hy}px)`, offset: 0.3 }, { clipPath: `circle(${(Math.hypot(W, H) * 1.05).toFixed(0)}px at ${hx}px ${hy}px)` }],
+                { duration: 1700, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' });
+              for (let i = 0; i < 9; i++) {
+                const rv = rvMk(sheet, 'rv-rivulet');
+                rv.style.left = (W * (0.05 + i * 0.11 + Math.random() * 0.05)).toFixed(0) + 'px';
+                rv.style.width = (5 + Math.random() * 9).toFixed(0) + 'px';
+                rv.style.height = (H * (0.18 + Math.random() * 0.25)).toFixed(0) + 'px';
+                rv.style.animationDuration = (1.8 + Math.random() * 2.2).toFixed(2) + 's';
+                rv.style.animationDelay = (-Math.random() * 3).toFixed(2) + 's';
+              }
+            }, REVENGE_MS - (performance.now() - t0) - 700);
+          }
+          if (now - lastBead > 70 && beads < 42) {
+            lastBead = now; beads++;
+            const b = rvMk(sheet || cover, 'rv-bead'), sz = 12 + Math.random() * 40, a = Math.random() * Math.PI * 2, d = Math.random() * 150;
+            b.style.width = sz.toFixed(0) + 'px'; b.style.height = (sz * (1 + Math.random() * 0.35)).toFixed(0) + 'px';
+            rvAt(b, rvClamp(E.x + Math.cos(a) * d, 0, W), rvClamp(E.y + Math.sin(a) * d, 0, H));
+            b.style.setProperty('--run', (40 + Math.random() * 200).toFixed(0) + 'px');
+            b.style.animationDuration = (2.5 + Math.random() * 3).toFixed(1) + 's';
+          }
+          if (Math.random() < 0.08) shakeScreen(6, 160);
+        } else {
+          const onFelt = E.x > fr.left && E.x < fr.left + fr.width && E.y > fr.top && E.y < fr.top + fr.height;
+          if (wet) wet.style.opacity = Math.min(0.92, k * 1.4).toFixed(3);
+          if (now - lastRing > 170) {
+            lastRing = now;
+            const ring = rvAt(rvMk(layer, 'rv-ring'), E.x, E.y);
+            rvGone(ring, [{ transform: 'translate(-50%,-50%) scale(.3)', opacity: 0.9 }, { transform: 'translate(-50%,-50%) scale(1.8)', opacity: 0 }], { duration: 620, easing: 'ease-out' });
+          }
+          if (wet && onFelt && now - lastPuddle > 130 && puddles < 22) {
+            lastPuddle = now; puddles++;
+            const pd = rvMk(wet, 'rv-puddle'), pw = 50 + Math.random() * 70;
+            pd.style.width = pw.toFixed(0) + 'px'; pd.style.height = (pw * (0.55 + Math.random() * 0.25)).toFixed(0) + 'px';
+            rvAt(pd, E.x - fr.left, E.y - fr.top);
+            pd.animate([{ transform: 'translate(-50%,-50%) scale(.2)' }, { transform: 'translate(-50%,-50%) scale(1)' }], { duration: 400, easing: 'ease-out', fill: 'both' });
+          }
+          const onSeat = Math.abs(E.x - seat.x) < seat.w * 0.7 && Math.abs(E.y - seat.y) < seat.h * 0.7;
+          if (onSeat) {
+            if (!seatWet) {
+              seatWet = rvDrench(layer, seat);
+              rvLines(top, seat.x, seat.y, 'rgba(200,240,255,.85)', { r0: Math.max(seat.w, seat.h) * 0.7, dur: 520 });
+              const ws = rvWordSpot(seat, Math.max(seat.w, seat.h) * 0.6 + 30, 40);
+              rvWord(top, 'SPLOOSH!', ws.x, ws.y, 'hose', { size: 40, life: 1100 });
+              rvJolt(seat.el, 8, 240);
+            }
+            if (now - lastCrown > 150) { lastCrown = now; rvCrown(top, E.x + (Math.random() - 0.5) * seat.w * 0.6, E.y + 4 + (Math.random() - 0.5) * 16, (thrower ? 0.95 : 0.8) * (0.8 + Math.random() * 0.4)); }
+            if (Math.random() < 0.6) rvBits(layer, seat.x + (Math.random() - 0.5) * seat.w, seat.y + seat.h * 0.55, 1, { cls: 'rv-drop', ang: Math.PI / 2, spread: 0.3, dist: [50, 110], size: [5, 10], grav: 220, dur: 520 });
+          }
+        }
+      }
+      if (k < 1) requestAnimationFrame(frame); else res();
+    };
+    requestAnimationFrame(frame);
+  });
+  // the jet cuts off
+  rvGone(mist, [{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'forwards' });
+  svg.querySelectorAll('.rv-jet > path[class^=j]').forEach(p => p.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }));
+  rvBits(layer, nz.tip().x, nz.tip().y, 5, { cls: 'rv-drop', ang: Math.PI / 2, spread: 0.6, dist: [20, 60], size: [5, 9], grav: 160, dur: 500 });
+  await rvUntil(t0, REVENGE_MS - 480);
+  if (wet) rvGone(wet, [{ opacity: wet.style.opacity }, { opacity: 0 }], { duration: 400, fill: 'forwards' });
+  rvGo(svg, [{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' });
+  if (seatWet) seatWet.forEach(x => x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' }));
+  await rvGo(nz.el, [{ opacity: 1 }, { opacity: 0, transform: `${nz.el.style.transform} translateX(-30px)` }], { duration: 400, easing: 'ease-in', fill: 'forwards' });
+  await rvUntil(t0, REVENGE_MS - 60);
+  if (wet) wet.remove();
+  layer.remove(); top.remove();
+}
+
+async function playRevenge(ev) {
+  const run = { poo: playPoo, gun: playGun, hose: playHose }[ev.kind];
+  if (!run || !S) return;
+  const name = id => (S.seats.find(p => p.id === id) || {}).name || '';
+  // a one-line caption so everyone knows what's happening
+  const cap = document.createElement('div');
+  cap.className = 'rv-caption rv-caption-' + ev.kind;
+  const youDo = ev.from === S.you.id;
+  const verb = (youDo ? { poo: 'throw poo at', gun: 'unload on', hose: 'hose down' } : { poo: 'throws poo at', gun: 'unloads on', hose: 'hoses down' })[ev.kind];
+  cap.innerHTML = `<b>${esc(youDo ? 'You' : name(ev.from))}</b> ${verb} <b>${esc(ev.to === S.you.id ? 'you' : name(ev.to))}</b>`;
+  document.body.appendChild(cap);
+  setTimeout(() => cap.remove(), REVENGE_MS);
+  try { await run(ev); }
+  finally { document.querySelectorAll('.rv-stage, .rv-top, .rv-wetfelt').forEach(x => x.remove()); }
+}
+
 const PLAY = {
+  async revenge(ev) { await playRevenge(ev); },
+
   async start(ev) {
     Sound.stopMusic();
     // Sweep last hand's cards into the middle instead of letting them vanish, and remember the button.
@@ -1939,33 +3363,32 @@ const PLAY = {
     const size = boardSize();
 
     if (fresh.length === 3) {
-      // Flop: three cards face down onto the first spot, turn the top one, then spread the other two out.
+      // Flop in three clean steps, back to back with no overlap:
+      // 1) three cards dealt face down one at a time onto the first spot, each landing on top of the last,
+      // 2) the top card turns over, 3) the two underneath slide out to their spots.
       const els = [];
+      Sound.play('draw');
       for (let i = 0; i < 3; i++) {
         const el = makeFly(cardHtml('??', size), from);
-        el.style.zIndex = 3 - i;
+        el.style.zIndex = 1 + i;
         els.push(el);
+        await move(el, { x: to[0].x - (2 - i) * 1.5, y: to[0].y + (2 - i) * 1.5 }, { dur: 190, s0: 0.7, o0: 0, rot: -12, easing: 'cubic-bezier(.25,.8,.35,1)' });
       }
-      Sound.play('draw');
-      await Promise.all(els.map((el, i) => (async () => {
-        await sleep(i * 120);
-        await move(el, { x: to[0].x + (2 - i) * 1.5, y: to[0].y - (2 - i) * 1.5 }, { dur: 300, s0: 0.7, o0: 0, rot: -12 });
-      })()));
-      await sleep(120);
-      await flipTo(els[0], cardHtml(fresh[0], size));
+      await sleep(70);
+      await flipTo(els[2], cardHtml(fresh[0], size), 300);
+      await sleep(70);
+      // the two cards underneath come out face up
       els[1].querySelector('.inner').innerHTML = cardHtml(fresh[1], size);
-      els[2].querySelector('.inner').innerHTML = cardHtml(fresh[2], size);
-      await sleep(150);
+      els[0].querySelector('.inner').innerHTML = cardHtml(fresh[2], size);
       Sound.play('draw', 0, true);
       await Promise.all([
-        move(els[0], to[0], { dur: 200 }),
-        move(els[1], to[1], { dur: 380, easing: 'cubic-bezier(.3,.7,.2,1)' }),
-        move(els[2], to[2], { dur: 520, easing: 'cubic-bezier(.3,.7,.2,1)' }),
+        move(els[1], to[1], { dur: 300, easing: 'cubic-bezier(.3,.7,.2,1)' }),
+        move(els[0], to[2], { dur: 380, easing: 'cubic-bezier(.3,.7,.2,1)' }),
       ]);
       P.boardShown = start + 3;
       render();
       els.forEach(el => el.remove());
-      await sleep(250);
+      await sleep(200);
     } else if (ev.peel && fresh.length === 1) {
       // all-in river: a big face-down card covers the table and you peel it yourself
       await peelReveal(fresh[0], to[0], size);
@@ -2110,7 +3533,7 @@ const PLAY = {
     render();                      // winning five cards lift one by one, WINNER banner pops
     Sound.play('win');
     const showdown = ev.result.winners.some(w => ev.result.shown && ev.result.shown[w.id]);
-    await sleep(showdown ? 1700 : 450);
+    await sleep(showdown ? 1700 : 200);       // uncontested: no cards to admire, move straight on
     const rest = potRest();
     const from = rest ? { x: rest.x, y: rest.bottom - 12 } : deckPoint();
     const amount = P.collected;
@@ -2121,13 +3544,13 @@ const PLAY = {
       if (!plate) return;
       const el = makeFly(stackHtml(ev.result.winners.length > 1 ? w.amount : amount || w.amount, 'lg'), from);
       if (rest) place(el, restOn(rest, el));
-      await land(el, center(plate), { dur: 620, delay: i * 180, easing: 'cubic-bezier(.35,.1,.3,1)', s1: 0.7 }, () => {
+      await land(el, center(plate), { dur: showdown ? 620 : 480, delay: i * 180, easing: 'cubic-bezier(.35,.1,.3,1)', s1: 0.7 }, () => {
         P.stacks[w.id] = ev.stacks[w.id];
         render();
         pulse(plateOf(w.id), 1.12);
       });
     })()));
-    await sleep(showdown ? 700 : 500);
+    await sleep(showdown ? 700 : 250);
   },
 };
 
@@ -2296,7 +3719,7 @@ $('share-btn').onclick = async () => {
   const url = `${location.origin}/t/${me.table}`;
   const text = `Join my poker table (${stakeLabel(S.table.sb)}/${stakeLabel(S.table.bb)})`;
   try {
-    if (navigator.share) { await navigator.share({ title: 'Poker Night', text, url }); return; }
+    if (navigator.share) { await navigator.share({ title: 'Abdis Poker Night', text, url }); return; }
   } catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(url); toast('Invite link copied'); }
   catch { prompt('Copy this link and send it to your friends:', url); }
@@ -2311,9 +3734,12 @@ $('center').addEventListener('click', e => {
   render();
   post('action', { tableId: me.table, token: me.token, type: 'rabbit' }).catch(err => { if (!/Already/.test(err.message)) toast(err.message); });
 });
-const rebuyAmount = () => S.table.bb * 100;
-// You can rebuy any time you're not still playing a hand.
-const canRebuy = () => { const m = S.seats.find(p => p.id === S.you.id); return m && !(S.hand && S.hand.street !== 'done' && m.inHand && !m.folded); };
+// Rebuys add up to 100 BB, but never past the chip leader's stack (the server works out the cap).
+const rebuyAmount = () => (S.you && S.you.rebuyMax != null ? S.you.rebuyMax : S.table.bb * 100);
+const rebuyLabel = () => rebuyAmount() >= S.table.bb * 100 ? `Rebuy 100 BB · ${money(rebuyAmount())}` : `Top up to chip leader · ${money(rebuyAmount())}`;
+const midHand = () => { const m = S.seats.find(p => p.id === S.you.id); return !m || (S.hand && S.hand.street !== 'done' && m.inHand && !m.folded); };
+// You can rebuy any time you're not still playing a hand, if you're behind the chip leader.
+const canRebuy = () => !midHand() && rebuyAmount() > 0;
 function closeSheet() { sheet = null; $('sheet-root').innerHTML = ''; chatBuilt = false; }
 
 // =====================================================================
@@ -2448,8 +3874,11 @@ function renderSheet() {
       <div class="sheet"><div class="grab"></div>
         <div class="sheet-head"><h2>Results</h2><button class="icon-btn" id="sh-x" aria-label="Close">✕</button></div>
         ${resultsHtml()}
-        <button class="btn btn-gold" id="r-rebuy" ${canRebuy() ? '' : 'disabled'}>Rebuy 100 BB · ${money(rebuyAmount())}</button>
-        ${canRebuy() ? '' : '<p class="hint" style="text-align:center">You can rebuy when this hand is over (or after you fold).</p>'}
+        <button class="btn btn-gold" id="r-rebuy" ${canRebuy() ? '' : 'disabled'}>${rebuyAmount() > 0 ? rebuyLabel() : 'Rebuy'}</button>
+        ${canRebuy() ? '' : `<p class="hint" style="text-align:center">${rebuyAmount() <= 0
+          ? "You already have as many chips as the chip leader."
+          : 'You can rebuy when this hand is over (or after you fold).'}</p>`}
+        <p class="hint" style="text-align:center">Rebuys add up to 100 BB, but never more than the chip leader has.</p>
       </div>`;
     $('sheet-root').querySelector('.sheet').scrollTop = scrollR;
     $('sh-bg').onclick = $('sh-x').onclick = closeSheet;
@@ -2463,7 +3892,7 @@ function renderSheet() {
       ${mine.sittingOut ? `<button class="menu-btn" id="m-sitin">Sit back in</button>` : `<button class="menu-btn" id="m-sitout">Sit out from next hand</button>`}
       ${S.seats.length >= 3 ? `<button class="menu-btn" id="m-straddle">Straddle: ${S.you.straddle ? 'On' : 'Off'}</button>` : ''}
       <button class="menu-btn" id="m-results">Results</button>
-      ${canRebuy() ? `<button class="menu-btn" id="m-rebuy">Rebuy 100 BB · ${money(rebuyAmount())}</button>` : ''}
+      ${canRebuy() ? `<button class="menu-btn" id="m-rebuy">${rebuyLabel()}</button>` : ''}
       <button class="menu-btn" id="m-sound">Sound: ${Sound.on ? 'On' : 'Off'}</button>
       <button class="menu-btn" id="m-share">Invite friends</button>
       <button class="menu-btn danger" id="m-leave">Leave table</button>
@@ -2491,6 +3920,26 @@ function renderSheet() {
 // =====================================================================
 // boot
 // =====================================================================
+async function showLastTable() {
+  const code = store.get('poker:last');
+  if (!code) return;
+  try {
+    const info = await post('info', { tableId: code });
+    const seated = !!store.get('poker:t:' + code);
+    $('last-code').textContent = code;
+    $('last-info').textContent = `Blinds ${stakeLabel(info.sb)}/${stakeLabel(info.bb)} · ${info.players} seated${info.sevenTwo ? ' · 7-2 game' : ''}${seated ? ' · your seat is saved' : ''}`;
+    $('last-go').textContent = seated ? 'Rejoin' : 'Join';
+    $('last-go').onclick = () => {
+      const token = store.get('poker:t:' + code);
+      if (token) enterTable(code, token); else location.href = '/t/' + code;
+    };
+    $('last-forget').onclick = () => { store.del('poker:last'); $('last-box').classList.add('hidden'); };
+    $('last-box').classList.remove('hidden');
+  } catch (e) {
+    if (/not found/i.test(e.message)) store.del('poker:last');   // the table has closed: forget it
+  }
+}
+
 (function boot() {
   const m = location.pathname.match(/^\/t\/([A-Za-z0-9]{5})$/);
   if (m) {
@@ -2498,7 +3947,7 @@ function renderSheet() {
     const token = store.get('poker:t:' + code);
     if (token) return enterTable(code, token);
     showJoin(code);
-  }
+  } else showLastTable();
 })();
 
 // Free hosting sleeps after 15 minutes without incoming requests, so ping while the game is open.
