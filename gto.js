@@ -67,6 +67,44 @@ function position(h, id) {
 const OPEN = { hu: 0.8, 1: 0.42, 2: 0.46, 3: 0.28, 4: 0.21, 5: 0.17, 6: 0.14 };
 const openPct = pos => OPEN[pos] != null ? OPEN[pos] : 0.12;
 
+// ---------- 3-betting (REG, TAG and LAG) ----------
+// The core 3-bet range, from any position: ATs+ KJs+ QJs JTs, AQo+, half of KQo, TT+ (92 combos, about 7%).
+// That's what's used against the earliest possible open. The later the opener sits, the wider it gets, up to 20%
+// of hands for the big blind against a small-blind open; extra hands come in strength order (the rest of KQo first),
+// mixed at the edge.
+const THREE_BET_CORE = { AA: 1, KK: 1, QQ: 1, JJ: 1, TT: 1, AKs: 1, AQs: 1, AJs: 1, ATs: 1, KQs: 1, KJs: 1, QJs: 1, JTs: 1, AKo: 1, AQo: 1, KQo: 0.5 };
+const THREE_BET_ORDER = (() => {
+  const list = Object.entries(THREE_BET_CORE);
+  list.push(['KQo', 0.5]);
+  for (const c of RANKING) if (!THREE_BET_CORE[c]) list.push([c, 1]);
+  return list;
+})();
+const THREE_BET_CORE_PCT = Object.entries(THREE_BET_CORE).reduce((s, [c, w]) => s + combos(c) * w, 0) / 1326;
+const THREE_BET_MAX_PCT = 0.2;
+// how wide to 3-bet against this opener: 0 = the earliest open (under the gun) ... 1 = the small blind's open
+function openerLateness(h, openerId) {
+  const n = h.order.length, i = h.order.indexOf(openerId);
+  if (n <= 2) return 1;                              // heads-up: the button/small blind opens into the big blind
+  if (n === 3) return i === 0 ? 1 : 0.5;             // three-handed: the button is the first to open
+  const r = i >= 2 ? i - 2 : n - 2;                  // under the gun = 0 ... button = n - 3, small blind = n - 2
+  return r / (n - 2);
+}
+function threeBetPct(h, openerId) {
+  return THREE_BET_CORE_PCT + (THREE_BET_MAX_PCT - THREE_BET_CORE_PCT) * openerLateness(h, openerId);
+}
+// the chance of 3-betting these two cards against that opener
+function threeBetFreq(cards, h, openerId) {
+  const target = threeBetPct(h, openerId) * 1326, hand = classOf(cards[0], cards[1]);
+  let cum = 0, f = 0;
+  for (const [c, w] of THREE_BET_ORDER) {
+    const n = combos(c) * w;
+    if (c === hand) f += Math.max(0, Math.min(1, (target - cum) / n)) * w;
+    cum += n;
+    if (cum >= target && f === 0 && c !== hand && cum > target + 400) break;
+  }
+  return Math.min(1, f);
+}
+
 // Read the pre-flop betting: who opened / 3-bet / called, and a [lo, hi] slice of the ranking for each player.
 function preflopRead(t, h) {
   const acts = (h.actions || []).filter(a => a.street === 'preflop' && a.t === 'act');
@@ -78,7 +116,8 @@ function preflopRead(t, h) {
     if (raised) {
       top = a.bet;
       if (read.raises === 0) { read.opener = a.id; read.openerPos = position(h, a.id); read.ranges[a.id] = [0, openPct(read.openerPos)]; }
-      else read.ranges[a.id] = read.raises === 1 ? [0, 0.075] : [0, 0.03];
+      // a 3-bet: the shared 3-bet range, wider against a later opener; a 4-bet+: the very top
+      else read.ranges[a.id] = read.raises === 1 ? [0, Math.max(0.075, threeBetPct(h, read.opener))] : [0, 0.03];
       read.raises++; read.aggressor = a.id; read.callers = 0;
     } else if (a.action === 'call' || (a.action === 'allin' && a.bet <= top)) {
       if (read.raises === 0) { read.limpers++; read.ranges[a.id] = a.id === h.sbId ? [0.12, 0.75] : [0.1, 0.55]; }
@@ -263,12 +302,11 @@ function decide(t, id) {
       else if (pos === 1) callHi = v3 + 0.03;
       else callHi = Math.max(0.05, Math.min(0.2, po * 0.5));
       if (read.callers > 0) { callHi *= 0.75; }
-      const b3 = v3 * 0.7;
       const ip = pos !== 0 && pos !== 1;
       const threeTo = L.currentBet * (ip ? 3 : 3.8) + read.callers * L.currentBet;
-      if (me < v3) return raiseTo(threeTo);
+      // 3-bet: the shared range, wider the later the opener sits
+      if (R() < threeBetFreq(hp.cards, h, read.opener)) return raiseTo(threeTo);
       if (me < callHi) return toCall <= stack * 0.25 ? call() : (me < 0.08 ? call() : { type: 'fold' });
-      if (me < callHi + b3 && R() < 0.55) return raiseTo(threeTo);   // 3-bet bluffs from just outside the calling range
       return check();
     }
     if (read.raises === 2) {
@@ -346,4 +384,4 @@ function decide(t, id) {
   return { type: 'fold' };
 }
 
-module.exports = { decide, pctOf, preflopRead, position, openPct, drawOuts, RANKING, BAND, sampleHand, equityVs, bettingRange, texture, percentileInRange };
+module.exports = { threeBetFreq, threeBetPct, openerLateness, THREE_BET_CORE_PCT, decide, pctOf, preflopRead, position, openPct, drawOuts, RANKING, BAND, sampleHand, equityVs, bettingRange, texture, percentileInRange };

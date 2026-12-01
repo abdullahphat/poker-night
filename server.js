@@ -109,12 +109,14 @@ function driveBots(entry) {
       entry.botKey = key;
       clearTimeout(entry.botTimer);
       const animLeft = Math.max(0, h.deadline - t.turnSeconds * 1000 - Date.now());
-      // decide now (nothing at the table changes while it "thinks"), so a fold can come quicker: a third of the pause
+      // decide now (nothing at the table changes while it "thinks"), so it can take the right amount of time:
+      // folds, checks and calls come quick (a third of the pause); bets, raises and all-ins get the normal pause
       let a = null;
       if (away) { const L = t.legalActions(p.id); a = { type: L.canCheck ? 'check' : 'fold' }; }
       else try { a = Bot.decide(t, p.id); } catch (e) { console.error('bot decide', e); }
       const think = away ? 700 : Bot.thinkMs(t, p.id);
-      const wait = a && a.type === 'fold' ? Math.round(think / 3) : think;
+      const quick = a && (a.type === 'fold' || a.type === 'check' || a.type === 'call');
+      const wait = quick ? Math.round(think / 3) : think;
       entry.botTimer = setTimeout(() => {
         try {
           if (!t.handActive() || t.hand.toAct !== p.id) return;

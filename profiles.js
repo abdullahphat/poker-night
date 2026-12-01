@@ -80,6 +80,14 @@ function decide(t, id, prof) {
       const v3 = Math.min(0.45, Math.max(0.02, po * 0.13) * P.threeBet);
       let callHi = pos === 0 ? Math.min(0.85, (po + 0.08) * P.callWidth) : Math.min(0.75, Math.max(0.05, po * 0.45) * P.callWidth);
       if (read.callers > 0 && P.key !== 'fish') callHi *= 0.8;
+      // TAG and LAG 3-bet the shared range (ATs+ KJs+ QJs JTs AQo+ ½KQo TT+ against the earliest open, widening
+      // to 20% for the big blind against a small-blind open); the others keep their own style
+      const shared = P.key === 'tag' || P.key === 'lag';
+      if (shared) {
+        if (R() < G.threeBetFreq(hp.cards, h, read.opener)) return raiseTo(L.currentBet * 3.2);
+        if (me < v3 + callHi) return toCall <= stack * 0.3 ? call() : check();
+        return check();
+      }
       if (me < v3) return raiseTo(L.currentBet * (P.key === 'maniac' ? 4 + R() * 2 : 3.2));
       if (me < v3 + callHi) return toCall <= stack * (P.key === 'nit' ? 0.12 : 0.3) ? call() : check();
       if (P.bluff > 0.2 && me < v3 + callHi + 0.1 && R() < P.bluff) return raiseTo(L.currentBet * 3.2);   // light 3-bets

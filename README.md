@@ -98,19 +98,20 @@ No-limit Texas Hold'em for you and your friends, played online in the browser an
 
     | | VPIP | PFR | Aggression | Folds to a bet |
     |---|---|---|---|---|
-    | 🧠 REG | 18% | 11% | 1.3 | 36% |
-    | 🦈 TAG | 16% | 10% | 2.5 | 47% |
-    | 🪨 NIT | 14% | 6% | 0.7 | 52% |
-    | 🔥 LAG | 35% | 28% | 2.7 | 40% |
-    | 🐟 FISH | 50% | 5% | 0.2 | 12% |
-    | 🤪 MANIAC | 54% | 44% | 8.1 | 26% |
+    | 🧠 REG | 20% | 16% | 1.6 | 32% |
+    | 🦈 TAG | 16% | 12% | 2.6 | 47% |
+    | 🪨 NIT | 14% | 7% | 0.6 | 50% |
+    | 🔥 LAG | 34% | 29% | 2.7 | 36% |
+    | 🐟 FISH | 48% | 4% | 0.2 | 13% |
+    | 🤪 MANIAC | 53% | 43% | 7.2 | 23% |
+- **3-betting (REG, TAG and LAG):** facing a single open, they 3-bet the same range: ATs+ KJs+ QJs JTs, AQo+, half of KQo and TT+ (about 7% of hands) against the earliest possible open, getting steadily wider the later the opener sits, up to 20% for the big blind against a small-blind open (6-handed: UTG 7%, MP 10%, CO 13.5%, button 17%, small blind 20%). The extra hands come in strength order (the rest of KQo first, then pairs and strong aces), mixed at the edge. NIT, FISH and MANIAC keep their own 3-bet styles.
 - **REG in detail (estimated GTO):** it's based on the principles solvers find. A real solver needs hours per spot, so this is an approximation.
   - **Before the flop:** solver-like ranges for each seat, from about 14% of hands in early position to about 46% on the button. It mixes its play at the edges of its ranges, 3-bets and 4-bets with value hands plus bluffs, and defends the big blind wide.
   - **After the flop:** it estimates everyone's range from the betting. It bets more often when its range is ahead, sizes bets to the board, value-bets its best hands and bluffs its worst in GTO ratios. When you bet, it defends at least the "minimum defence frequency".
 - **AI opponents:** the host can tap "🤖 Play against AI" when they're alone, or "Add an AI player" in the menu (as many as there are seats). Each AI is marked 🤖 and has its own playing style.
   - **Fair play:** it only knows what a real player would: its own cards, the board and the betting.
   - **How it plays:** it raises good hands, folds bad ones, weighs pot odds and bluffs now and then.
-  - **Speed:** it takes a short moment to think before it acts, but folds come three times quicker, so hands where AIs give up move fast.
+  - **Speed:** folds, checks and calls come quickly (about a quarter of a second); bets, raises and all-ins get a normal thinking pause, so a bet still feels like a decision.
   - **Between hands:** it rebuys when it's bust, sends the odd emote, and takes its revenge if you stack it.
   - **Removing it:** the host can remove an AI from the menu. AIs leave when the last person does, and nothing deals while no one is connected.
 - **Always the latest version:** when you upload an update, every open phone reloads to the new version by itself as soon as it isn't playing a hand.

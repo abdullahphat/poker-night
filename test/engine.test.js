@@ -640,6 +640,25 @@ test('show one card: only that card is face up for everyone else; the other can 
   assert.deepStrictEqual(t.view(a.id).seats.find(p => p.id === b.id).cards, t.hand.ps[b.id].cards);
 });
 
+test('REG/TAG/LAG 3-bet range: ATs+ KJs+ QJs JTs AQo+ ½KQo TT+ vs the earliest open, widening to 20% for BB vs SB', () => {
+  const G = require('../gto');
+  const h = { order: ['sb', 'bb', 'utg', 'mp', 'co', 'btn'] };
+  const f = (a, b, o) => G.threeBetFreq([a, b], h, o);
+  assert.ok(Math.abs(G.THREE_BET_CORE_PCT * 1326 - 92) < 1e-9);
+  assert.ok(Math.abs(G.threeBetPct(h, 'utg') - 92 / 1326) < 1e-9);
+  assert.ok(Math.abs(G.threeBetPct(h, 'sb') - 0.2) < 1e-9);
+  // wider and wider the later the opener
+  const order = ['utg', 'mp', 'co', 'btn', 'sb'].map(o => G.threeBetPct(h, o));
+  for (let i = 1; i < order.length; i++) assert.ok(order[i] > order[i - 1]);
+  // the core range against under the gun
+  for (const [a, b] of [['As', 'Ts'], ['Ah', 'Kh'], ['Kd', 'Jd'], ['Qc', 'Jc'], ['Jh', 'Th'], ['Ah', 'Qd'], ['Ah', 'Kd'], ['Th', 'Td'], ['As', 'Ah']]) assert.strictEqual(f(a, b, 'utg'), 1, a + b);
+  assert.strictEqual(f('Kh', 'Qd', 'utg'), 0.5);                                        // half of KQo
+  for (const [a, b] of [['9s', '9h'], ['Ah', 'Td'], ['Ah', 'Jd'], ['Ks', 'Ts'], ['7h', '2d']]) assert.strictEqual(f(a, b, 'utg'), 0, a + b);
+  // big blind against a small-blind open: much wider
+  for (const [a, b] of [['Kh', 'Qd'], ['9s', '9h'], ['Ah', 'Jd'], ['As', '5s']]) assert.strictEqual(f(a, b, 'sb'), 1, a + b);
+  assert.strictEqual(f('7h', '2d', 'sb'), 0);
+});
+
 // ---------- tournament ----------
 const LEVEL = require('../game').TOURNEY_LEVEL_MS;
 function tourneyTable(n) {
