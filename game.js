@@ -177,15 +177,15 @@ const ANIM = { start: 650, blind: 580, dealBase: 800, dealCard: 170, fold: 550, 
   collect: 850, flop: 2050, street: 1300, runoutPause: 800, reveal: 900, refund: 650, win: 1300, showdown: 3600, show: 1100, rabbit: 2200, bounty: 2600, peel: 7500,
   squid: 2900, level: 1900, out: 1500, ante: 750, podium: 400, revenge: 4300, revengePick: 12000, revengeWait: 30000, revengeKeep: 120000 };
 
-// Tournament: everyone starts with 10,000 chips; the big blind goes up every 3 minutes through these levels
+// Tournament: everyone starts with 10,000 chips; the big blind goes up every 90 seconds through these levels
 // (small blind = half), then stays at the last one. Last player with chips wins.
 const TOURNEY_BBS = [100, 150, 200, 300, 400, 600, 800, 1000, 1200, 1600, 2000, 3000, 4000, 6000, 8000, 10000, 12000, 16000];
-const TOURNEY_LEVEL_MS = +process.env.TOURNEY_LEVEL_MS || 3 * 60e3;   // (the env setting is only for testing)
+const TOURNEY_LEVEL_MS = +process.env.TOURNEY_LEVEL_MS || 90e3;   // (the env setting is only for testing)
 const TOURNEY_STACK = 10000;
 
 // Revenge for a player who loses all their chips in a hand: one of these, aimed at whoever stacked them.
 const SEVEN_TWO_BB = 5;   // the 7-2 bounty each player pays, in big blinds
-const REVENGES = { poo: 'throws poo at', gun: 'empties a revolver at', hose: 'hoses down', knife: 'stabs', bin: 'dumps a bin of rotten fruit on' };
+const REVENGES = { poo: 'throws poo at', gun: 'empties a revolver at', hose: 'hoses down', knife: 'stabs', bin: 'dumps a bin of rotten fruit on', slap: 'slaps' };
 
 // End-of-hand emotes (key -> emoji). One per player per hand.
 const EMOTES = { confused: '😕', angry: '😡', laughing: '😂', freezing: '🥶', fire: '🔥', exploding: '🤯', fighting: '🥊',

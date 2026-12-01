@@ -641,6 +641,7 @@ test('show one card: only that card is face up for everyone else; the other can 
 });
 
 // ---------- tournament ----------
+const LEVEL = require('../game').TOURNEY_LEVEL_MS;
 function tourneyTable(n) {
   const t = new Table({ id: 'TT', tournament: true });
   for (let i = 0; i < n; i++) t.addPlayer('P' + i, 'tok' + i);
@@ -669,7 +670,7 @@ test('tournament: everyone antes 0.1 BB into the pot before the blinds (not a be
   playOut(t);
   assert.strictEqual(t.players.reduce((a, p) => a + p.stack, 0), 40000);   // no chips made or lost
   // the ante follows the big blind
-  t.tourney.startedAt -= 99 * 3 * 60e3; t.startHand();
+  t.tourney.startedAt -= 99 * LEVEL; t.startHand();
   assert.strictEqual(t.bb, 16000); assert.strictEqual(t.hand.ante, 1600);
   // cash game: nothing
   const c = new Table({ id: 'C', smallBlind: 1, bigBlind: 2, buyIn: 200 });
@@ -694,18 +695,19 @@ test('tournament: a player who can only cover part of the ante is all in, and th
   assert.strictEqual(u.players.reduce((s, p) => s + p.stack, 0), 12);
 });
 
-test('tournament: blinds go up every 3 minutes through the levels, then stay at 16,000', () => {
+test('tournament: blinds go up every 90 seconds through the levels, then stay at 16,000', () => {
+  assert.strictEqual(require('../game').TOURNEY_LEVEL_MS, 90e3);
   const { TOURNEY_BBS } = require('../game');
   assert.deepStrictEqual(TOURNEY_BBS, [100, 150, 200, 300, 400, 600, 800, 1000, 1200, 1600, 2000, 3000, 4000, 6000, 8000, 10000, 12000, 16000]);
   const t = tourneyTable(3);
   t.startHand(); playOut(t);
   const t0 = t.tourney.startedAt;
-  t.tourneyBeforeHand(t0 + 3 * 60e3 - 1); assert.strictEqual(t.bb, 100);
-  t.tourneyBeforeHand(t0 + 3 * 60e3);     assert.strictEqual(t.bb, 150); assert.strictEqual(t.sb, 75);
+  t.tourneyBeforeHand(t0 + LEVEL - 1); assert.strictEqual(t.bb, 100);
+  t.tourneyBeforeHand(t0 + LEVEL);     assert.strictEqual(t.bb, 150); assert.strictEqual(t.sb, 75);
   assert.strictEqual(t.levelUp.bb, 150);   // announced with the next hand's start
-  t.tourneyBeforeHand(t0 + 7 * 3 * 60e3); assert.strictEqual(t.bb, 1000);
-  t.tourneyBeforeHand(t0 + 99 * 3 * 60e3); assert.strictEqual(t.bb, 16000); assert.strictEqual(t.sb, 8000);
-  assert.strictEqual(t.tourneyNextIn(t0 + 99 * 3 * 60e3), null);
+  t.tourneyBeforeHand(t0 + 7 * LEVEL); assert.strictEqual(t.bb, 1000);
+  t.tourneyBeforeHand(t0 + 99 * LEVEL); assert.strictEqual(t.bb, 16000); assert.strictEqual(t.sb, 8000);
+  assert.strictEqual(t.tourneyNextIn(t0 + 99 * LEVEL), null);
 });
 
 test('tournament: the clock stops while paused', () => {
@@ -715,17 +717,19 @@ test('tournament: the clock stops while paused', () => {
   t.tourneyPause(t0 + 60e3);
   assert.strictEqual(t.tourneyLevel(t0 + 10 * 60e3), 0);
   t.tourneyResume(t0 + 10 * 60e3);
-  assert.strictEqual(t.tourneyNextIn(t0 + 10 * 60e3), 2 * 60e3);
+  assert.strictEqual(t.tourneyNextIn(t0 + 10 * 60e3), LEVEL - 60e3);   // paused 60 s in: the rest of the level is still to come
 });
 
 test('tournament: knocked-out players get their place, sit out of hands, and the last one standing wins', () => {
   const t = tourneyTable(4);
   const [a, b, c, d] = t.players;
   b.stack = 300; c.stack = 200;          // two short stacks
-  t.startHand();
-  // everyone all in: someone busts, places are handed out from the bottom
-  let g = 0;
-  while (t.handActive()) { assert.ok(g++ < 50); const id = t.hand.toAct; const L = t.legalActions(id); t.act(id, L.canRaise ? 'allin' : 'call'); }
+  // everyone all in (again, in the rare case a split pot means nobody busts): places are handed out from the bottom
+  for (let tries = 0; tries < 20 && !t.tourney.out.length; tries++) {
+    t.startHand();
+    let g = 0;
+    while (t.handActive()) { assert.ok(g++ < 50); const id = t.hand.toAct; const L = t.legalActions(id); t.act(id, L.canRaise ? 'allin' : 'call'); }
+  }
   const out = t.tourney.out;
   assert.ok(out.length >= 1);
   for (const o of out) assert.ok(o.place >= 2 && o.place <= 4 || (o.place === 1 && t.tourney.over));   // one player can win it all in one hand

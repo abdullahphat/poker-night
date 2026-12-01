@@ -654,6 +654,11 @@
   #podium .pd-exit { background: rgba(255,255,255,.08); color: #eee3c8; border: 1px solid rgba(255,255,255,.16); }
   @media (max-height: 700px) { .pd-stage { height: 196px; } .pd-col.p1 .pd-block { height: 108px; } .pd-col.p2 .pd-block { height: 80px; } .pd-col.p3 .pd-block { height: 58px; } }
   /* ---------- revenge ---------- */
+  .rv-slaphand { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; filter: drop-shadow(0 10px 14px rgba(0,0,0,.45)); }
+  .rv-print { position: absolute; pointer-events: none; transform: translate(-50%,-50%); filter: blur(1.4px) drop-shadow(0 0 10px rgba(255,30,60,.45)); mix-blend-mode: normal; }
+  .rv-star { position: absolute; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+  .rv-bit.rv-bstar { background: none !important; }
+  .rv-bit.rv-bstar::before { content: '★'; position: absolute; inset: -40%; display: grid; place-items: center; color: #ffe14a; font-size: 160%; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
   /* the picker: a dramatic red vignette over the table and a card that slams up from the bottom */
   .rv-pick { position: fixed; inset: 0; z-index: 25; pointer-events: none; display: flex; flex-direction: column; justify-content: flex-end;
     padding: 0 10px calc(10px + var(--safe-b)); }
@@ -939,7 +944,7 @@
         <button class="pill on" data-f="cash">💷 Cash game</button>
         <button class="pill" data-f="tourney">🏆 Tournament</button>
       </div>
-      <p class="hint hidden" id="format-hint" style="margin-top:6px"><b>🏆 Tournament:</b> a full table of 9 (you and 8 AIs, a fresh mix of player types every time). Everyone starts with 10,000 chips, blinds start at 50/100 and go up every 3 minutes. No rebuys: last one standing wins, with a podium for the top 3.</p>
+      <p class="hint hidden" id="format-hint" style="margin-top:6px"><b>🏆 Tournament:</b> a full table of 9 (you and 8 AIs, a fresh mix of player types every time). Everyone starts with 10,000 chips, blinds start at 50/100 and go up every 90 seconds. No rebuys: last one standing wins, with a podium for the top 3.</p>
       <div id="nbots-wrap">
       <label class="f">AI opponents</label>
       <div class="pills" id="nbots">
@@ -1196,7 +1201,8 @@ const Sound = (() => {
   const SAMPLE_FILES = { chips: '/sounds/chips.wav', check: '/sounds/check.wav',
     draw1: '/sounds/draw1.wav', draw2: '/sounds/draw2.wav', draw3: '/sounds/draw3.wav', slide: '/sounds/slide.wav', flopslide: '/sounds/flopslide.wav', potwin: '/sounds/potwin.wav', allin: '/sounds/allin.mp3', shine: '/sounds/shine.mp3',
     rv_fart: '/sounds/rv_fart.mp3', rv_throw: '/sounds/rv_throw.mp3', rv_splat: '/sounds/rv_splat.mp3', rv_shot: '/sounds/rv_shot.mp3',
-    rv_flyby: '/sounds/rv_flyby.mp3', rv_hose: '/sounds/rv_hose.mp3', rv_drown: '/sounds/rv_drown.mp3' };
+    rv_flyby: '/sounds/rv_flyby.mp3', rv_hose: '/sounds/rv_hose.mp3', rv_drown: '/sounds/rv_drown.mp3',
+    rv_bin: '/sounds/rv_bin.mp3', rv_binin: '/sounds/rv_binin.mp3' };
   const samples = {};
   function loadSamples(c) {
     for (const [name, url] of Object.entries(SAMPLE_FILES)) {
@@ -1252,6 +1258,21 @@ const Sound = (() => {
     // chips: only for bets, calls, raises and all-ins, cut to the length of the chip animation (the reference level)
     chips(t, dur = 0.42) { sample('chips', t, { gain: MIX.chips, dur }); },
     // cards swept across the felt, then landing softly on the muck
+    // slap: a quick whoosh of the swing, then a sharp skin crack over a low thump (the crack lands 0.13 s in)
+    slap(t, level = 1) {
+      noise(t, { dur: 0.13, type: 'bandpass', freq: 500, to: 2600, q: 0.7, gain: 0.16 * level, attack: 0.1 });
+      const c = t + 0.13;
+      noise(c, { dur: 0.08, type: 'highpass', freq: 1700, q: 0.7, gain: 0.62 * level, attack: 0.002 });
+      noise(c, { dur: 0.17, type: 'bandpass', freq: 1300, to: 480, q: 1.1, gain: 0.34 * level, attack: 0.003 });
+      tone(c, { freq: 190, to: 70, dur: 0.13, gain: 0.32 * level, attack: 0.003 });
+    },
+    // seeing stars: soft cartoon "tweet-tweet" whistles wobbling up and down
+    dizzy(t, level = 1, n = 3) {
+      for (let i = 0; i < n; i++) {
+        tone(t + i * 0.34, { freq: 1550, to: 1120, dur: 0.2, gain: 0.05 * level, attack: 0.03 });
+        tone(t + i * 0.34 + 0.15, { freq: 1240, to: 1720, dur: 0.17, gain: 0.045 * level, attack: 0.03 });
+      }
+    },
     fold(t) {
       const g = MIX.fold;
       noise(t, { dur: 0.3, type: 'bandpass', freq: 1900, to: 600, q: 0.8, gain: 0.44 * g / 0.5, attack: 0.04 });
@@ -2463,7 +2484,7 @@ function tourneyBar() {
   $('share-btn').classList.add('hidden');
   let next = '';
   if (!T.over && T.nextIn != null) {
-    if (!T.started) next = ' · 3:00';
+    if (!T.started) next = ' · 1:30';
     else if (T.paused) next = ' · ⏸';
     else {
       const ms = Math.max(0, T.nextIn - (Date.now() - (S._at || Date.now())));
@@ -2649,9 +2670,10 @@ async function flopFlip(els, cards, size, dur = 240) {
     { transform: `${P3} translateX(${dx[i]}px) rotateY(90deg) scale(1.1)` }],
     { duration: half, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'forwards' }));
   await Promise.race([up[up.length - 1].finished.catch(() => {}), sleep(half + 150)]);
-  inners[2].innerHTML = cardHtml(cards[0], size);
+  // the card that shows on top after the flip is the one that ends up in the third slot
+  inners[2].innerHTML = cardHtml(cards[2], size);
   inners[1].innerHTML = cardHtml(cards[1], size);
-  inners[0].innerHTML = cardHtml(cards[2], size);
+  inners[0].innerHTML = cardHtml(cards[0], size);
   const down = inners.map((n, i) => n.animate([{ transform: `${P3} translateX(${dx[i]}px) rotateY(-90deg) scale(1.1)` },
     { transform: `${P3} translateX(0px) rotateY(0deg) scale(1)` }],
     { duration: half, easing: 'cubic-bezier(.1,.4,.5,1)', fill: 'forwards' }));
@@ -2660,10 +2682,12 @@ async function flopFlip(els, cards, size, dur = 240) {
   down.forEach(a => a.cancel());
 }
 // 3) The spread: the two cards under the first slide out and land exactly on their own spots.
+// the revealed card on top slides furthest, into the third slot; the middle card goes to the second;
+// the bottom card stays where the pack was, in the first
 async function flopSpread(els, to) {
   await Promise.all([
+    move(els[2], to[2], { dur: 320, easing: 'cubic-bezier(.25,.85,.3,1)' }),
     move(els[1], to[1], { dur: 260, easing: 'cubic-bezier(.25,.85,.3,1)' }),
-    move(els[0], to[2], { dur: 320, easing: 'cubic-bezier(.25,.85,.3,1)' }),
   ]);
 }
 
@@ -2747,9 +2771,10 @@ const REVENGE_OPTS = [
   { k: 'hose', label: 'Hose', sub: 'Soak them' },
   { k: 'knife', label: 'Knife', sub: 'Stab them' },
   { k: 'bin', label: 'Bin', sub: 'Rotten fruit' },
+  { k: 'slap', label: 'Slap', sub: 'Head spinner' },
 ];
 
-// The picker offers 3 of the 5 revenges, a different mix each time (fixed for that hand, so it never reshuffles
+// The picker offers 3 of the 6 revenges, a different mix each time (fixed for that hand, so it never reshuffles
 // while you're choosing).
 function revengeChoices(handNo) {
   let seed = handNo * 7919;
@@ -3165,7 +3190,7 @@ function updateRevengePicker() {
   // the hand you lost on, so it can be read even where the card sits over the winner banner
   const M = model(), wr = M && M.no === mine.hand && M.result && M.result.winners.find(w => w.id === mine.by);
   const res = wr ? `<b>${esc(wr.name)}</b> won ${money(wr.amount)}${wr.hand ? ` · <i>${esc(wr.hand)}</i>` : ''}` : '';
-  const icon = k => k === 'poo' ? pooIconSvg(44) : k === 'gun' ? revolverSvg(62) : k === 'hose' ? hoseIconSvg(62) : k === 'knife' ? knifeIconSvg(62) : binIconSvg(36);
+  const icon = k => k === 'poo' ? pooIconSvg(44) : k === 'gun' ? revolverSvg(62) : k === 'hose' ? hoseIconSvg(62) : k === 'knife' ? knifeIconSvg(62) : k === 'slap' ? slapHandSvg(40) : binIconSvg(36);
   box = document.createElement('div');
   box.id = 'rv-pick'; box.className = 'rv-pick'; box.dataset.no = h.no; box.dataset.dl = dl;
   box.innerHTML = `<div class="rv-dim"></div><div class="rv-card">
@@ -3261,7 +3286,7 @@ function rvLines(layer, x, y, color = '#fff', o = {}) {
     { duration: o.dur || 480, delay: o.delay || 0, easing: 'ease-out', fill: 'both' });
 }
 // a comic sound-word in a starburst
-const RV_WORD_COL = { poo: ['#ffc23a', '#6b3208'], gun: ['#ffe14a', '#e3261b'], hose: ['#8fe6ff', '#0b5fd0'], knife: ['#ff3b48', '#2a0004'], bin: ['#c6e05a', '#38460c'] };
+const RV_WORD_COL = { poo: ['#ffc23a', '#6b3208'], gun: ['#ffe14a', '#e3261b'], hose: ['#8fe6ff', '#0b5fd0'], knife: ['#ff3b48', '#2a0004'], bin: ['#c6e05a', '#38460c'], slap: ['#ffe066', '#d01c5c'] };
 function rvWord(layer, text, x, y, kind, o = {}) {
   const fs = o.size || 50, rot = o.rot != null ? o.rot : Math.random() * 24 - 12;
   const [burst, ink] = RV_WORD_COL[kind] || RV_WORD_COL.gun;
@@ -3331,8 +3356,19 @@ function rvJolt(el, p = 8, dur = 180) {
 
 // the victim's cover: wipes away when tapped; if they leave it, it fades away by itself after 10 s
 const RV_COVER_MS = 10000, RV_COVER_FADE = 400;
-const RV_HINT = { poo: 'Tap to wipe it off', gun: 'Tap to clear the glass', hose: 'Tap to squeegee it off', knife: 'Tap to wipe the blood off', bin: 'Tap to lift the bin off' };
+const RV_HINT = { poo: 'Tap to wipe it off', gun: 'Tap to clear the glass', hose: 'Tap to squeegee it off', knife: 'Tap to wipe the blood off', bin: 'Tap to lift the bin off', slap: 'Tap to shake it off' };
 const RV_WIPE = {
+  // shake it off: the stars scatter and the handprint fades as the head shakes clear
+  slap(cov, cv) {
+    cov.querySelectorAll('.rv-star').forEach((st, i) => {
+      const a = (i / 5) * Math.PI * 2, d = Math.max(innerWidth, innerHeight) * 0.7;
+      st.getAnimations().forEach(x => x.pause());
+      st.animate([{ opacity: 1 }, { opacity: 0, translate: `${(Math.cos(a) * d).toFixed(0)}px ${(Math.sin(a) * d).toFixed(0)}px`, scale: 0.4 }], { duration: 420, easing: 'ease-in', fill: 'forwards' });
+    });
+    const pr = cov.querySelector('.rv-print');
+    if (pr) pr.animate([{ opacity: 1 }, { opacity: 0, filter: 'blur(6px)' }], { duration: 420, easing: 'ease-in', fill: 'forwards' });
+    return sleep(460);
+  },
   // the blood pixels dissolve away in a sweep from the top, and the stab holes close up
   knife(cov, cv) {
     const px = cv._px, dur = 650, t0 = performance.now();
@@ -3415,7 +3451,7 @@ const RV_WIPE = {
 };
 // t0: when the revenge started (performance.now()), so the cover is gone 10 s after the start, not 10 s after it went up
 function victimCover(kind, build, hintAfter = 1800, t0 = performance.now()) {
-  document.querySelectorAll('.rv-cover, .rv-wiping').forEach(x => x.remove());
+  document.querySelectorAll('.rv-cover, .rv-wiping').forEach(x => { if (x._stop) x._stop(); x.remove(); });
   const cov = rvLayer('rv-cover rv-cover-' + kind);
   const cv = rvMk(cov, 'rv-fill rv-cv');
   build(cv, cov);
@@ -3439,6 +3475,7 @@ function victimCover(kind, build, hintAfter = 1800, t0 = performance.now()) {
     cov.style.pointerEvents = 'none';
     cov.classList.replace('rv-cover', 'rv-wiping');   // no longer a cover: just the wipe playing out
     hint.remove();
+    if (cov._onClear) cov._onClear(fade);
     const out = fade
       ? cov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: RV_COVER_FADE, easing: 'ease-in', fill: 'forwards' }).finished
       : (RV_WIPE[kind] || RV_WIPE.poo)(cov, cv);
@@ -4408,6 +4445,172 @@ async function playKnife(ev) {
   layer.remove(); top.remove();
 }
 
+// ---------- slap ----------
+// a big open hand, palm towards you, fingers up (viewBox 200 x 250; the palm's centre is at about 100, 150)
+function slapHandSvg(w, print = false) {
+  // four slim, spread fingers (x, top, length, lean in degrees), so it reads as an open hand
+  const fingers = [[54, 70, 66, -12], [86, 40, 74, -4], [118, 46, 72, 4], [148, 80, 58, 13]];
+  const fill = print ? 'rgba(225,25,45,.62)' : 'url(#slK)', stroke = print ? 'rgba(150,0,20,.55)' : '#7a3e1a';
+  let f = '';
+  for (const [x, top, len, lean] of fingers) f += `<rect x="${x - 11}" y="${top}" width="22" height="${len + 44}" rx="11" fill="${fill}" stroke="${stroke}" stroke-width="4" transform="rotate(${lean} ${x} ${top + len + 40})"/>`;
+  const creases = print ? '' : fingers.map(([x, top, len, lean]) => `<path d="M${x - 7} ${top + len * 0.45} q7 4 14 0" stroke="#b86a3a" stroke-width="2.5" fill="none" opacity=".7" transform="rotate(${lean} ${x} ${top + len + 40})"/>`).join('')
+    + '<path d="M60 150 Q100 136 150 152 M64 176 Q96 186 130 170" stroke="#b86a3a" stroke-width="3" fill="none" opacity=".6"/>';
+  const sleeve = print ? '' : '<path d="M58 222 L142 222 L150 250 L50 250Z" fill="#3c6fd6" stroke="#1c3a78" stroke-width="4"/><path d="M58 222 L142 222" stroke="#cfe0ff" stroke-width="3" opacity=".7"/>';
+  return `<svg viewBox="0 0 200 250" width="${w}" height="${(w * 1.25).toFixed(0)}" aria-hidden="true" style="overflow:visible">
+    <defs><linearGradient id="slK" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe0c2"/><stop offset=".6" stop-color="#f2b083"/><stop offset="1" stop-color="#d98a5a"/></linearGradient></defs>
+    ${f}
+    <path d="M38 150 Q8 116 12 92 Q18 76 34 86 L72 140Z" fill="${fill}" stroke="${stroke}" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M44 120 Q42 96 70 104 L160 104 Q172 106 170 130 L166 196 Q160 226 128 228 L76 228 Q48 226 42 196Z" fill="${fill}" stroke="${stroke}" stroke-width="4" stroke-linejoin="round"/>
+    ${creases}${sleeve}</svg>`;
+}
+// a cartoon star that circles a dizzy head
+const RV_STAR = '<svg viewBox="-12 -12 24 24" width="100%" height="100%"><path d="M0,-11 L3,-3.5 L11,-3.5 L4.5,1.5 L7,10 L0,5 L-7,10 L-4.5,1.5 L-11,-3.5 L-3,-3.5Z" fill="#ffe14a" stroke="#a86a00" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+// stars circling a point on a tilted ellipse (rx by ry), for `ms`, each lap `lap` ms
+function rvStars(layer, x, y, rx, ry, size, n = 4, lap = 1100, ms = 2600, delay = 0) {
+  const els = [];
+  for (let i = 0; i < n; i++) {
+    const el = rvMk(layer, 'rv-star');
+    el.style.width = el.style.height = size + 'px';
+    el.innerHTML = RV_STAR;
+    rvAt(el, x, y);
+    const kf = [];
+    for (let k = 0; k <= 16; k++) {
+      const a = (k / 16 + i / n) * Math.PI * 2, z = Math.sin(a);
+      kf.push({ transform: `translate(-50%,-50%) translate(${(Math.cos(a) * rx).toFixed(1)}px, ${(z * ry).toFixed(1)}px) scale(${(0.75 + 0.35 * (z + 1) / 2).toFixed(2)}) rotate(${k * 45}deg)`,
+        zIndex: z > 0 ? 2 : 0 });
+    }
+    el.animate(kf, { duration: lap, iterations: Infinity, delay });
+    if (ms) el.animate([{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }], { duration: ms, delay, fill: 'both' });
+    els.push(el);
+  }
+  return els;
+}
+// the victim's whole view spins round and round (seeing stars) until stopped; stop(dur) eases it back upright
+function rvSpinView() {
+  const g = $('game');
+  if (!g) return { stop() {} };
+  const kf = [];
+  for (let k = 0; k <= 12; k++) {
+    const a = (k / 12) * Math.PI * 2;
+    kf.push({ transform: `translate(${(Math.cos(a) * 14).toFixed(1)}px, ${(Math.sin(a) * 10).toFixed(1)}px) rotate(${(k * 30).toFixed(0)}deg) scale(.9)` });
+  }
+  const intro = g.animate([{ transform: 'none' }, { transform: 'translate(14px,0) rotate(0deg) scale(.9)' }], { duration: 260, easing: 'ease-out' });
+  const spin = g.animate(kf, { duration: 2300, iterations: Infinity, delay: 260, easing: 'linear' });
+  let stopped = false;
+  return {
+    stop(dur = 420, shake = false) {
+      if (stopped) return; stopped = true;
+      intro.cancel();
+      // freeze where it is, then settle upright (with a quick head-shake when you shook it off)
+      const now = getComputedStyle(g).transform;
+      spin.cancel();
+      if (!dur || now === 'none') return;
+      const k = [{ transform: now }];
+      if (shake) k.push({ transform: 'rotate(-14deg)', offset: 0.35 }, { transform: 'rotate(10deg)', offset: 0.55 }, { transform: 'rotate(-6deg)', offset: 0.72 }, { transform: 'rotate(3deg)', offset: 0.86 });
+      k.push({ transform: 'none' });
+      g.animate(k, { duration: shake ? dur + 260 : dur, easing: 'ease-out' });
+    },
+  };
+}
+async function playSlap(ev) {
+  const t0 = performance.now();
+  const { from, to, toPlate, victim, thrower } = rvPoints(ev);
+  const W = innerWidth, H = innerHeight;
+  const layer = rvLayer('rv-stage'), top = rvLayer('rv-top');
+  const seat = rvSeatBox(toPlate, to);
+  const handEl = (parent, w) => {
+    const el = rvMk(parent, 'rv-slaphand', slapHandSvg(w));
+    const h = w * 1.25;
+    // pose: the palm's centre at (x, y), turned r degrees, scaled s
+    el.pose = (x, y, r, s = 1) => `translate(${(x - w / 2).toFixed(1)}px, ${(y - h * 0.6).toFixed(1)}px) rotate(${r.toFixed(1)}deg) scale(${s})`;
+    el.style.transformOrigin = `${w / 2}px ${h * 0.6}px`;
+    return el;
+  };
+  if (victim) {
+    // a giant hand sweeps across your screen from left to right and smacks it; your head starts spinning
+    const hw = Math.min(W * 1.15, 520), hit = { x: W * 0.5, y: H * 0.44 };
+    const hand = handEl(top, hw);
+    rvGlow(layer, 'rgba(255,60,90,.9)', 0.5, 500);
+    const IMPACT = 300;
+    // (each leg has its own easing: it winds in from the left, accelerating, smacks the middle of the screen right on
+    // the crack, and carries on off to the right)
+    hand.animate([
+      { transform: hand.pose(-hw * 0.75, H * 0.54, -38, 0.92), offset: 0, easing: 'cubic-bezier(.5,0,.85,.55)' },
+      { transform: hand.pose(hit.x - W * 0.05, hit.y + 10, -8, 1.04), offset: IMPACT / 560, easing: 'cubic-bezier(.2,.6,.4,1)' },
+      { transform: hand.pose(W + hw * 0.8, H * 0.36, 34, 1.06) },
+    ], { duration: 560, easing: 'linear', fill: 'forwards' });
+    hand.animate([{ filter: 'blur(0px)' }, { filter: 'blur(2.5px)', offset: 0.4 }, { filter: 'blur(.5px)', offset: IMPACT / 560 }, { filter: 'blur(4px)' }], { duration: 560, fill: 'forwards' });
+    rvLines(layer, W * 0.15, H * 0.48, 'rgba(255,255,255,.55)', { n: 26, r0: 140, dur: 380, peak: 0.5 });
+    await rvUntil(t0, IMPACT - 130);
+    Sound.play('slap');
+    await rvUntil(t0, IMPACT);
+    flash('#ffffff', 0.75, 140);
+    rvGlow(top, 'rgba(255,0,60,.95)', 0.8, 520);
+    shakeScreen(42, 380);
+    rvWord(top, 'SLAP!', W * 0.62, H * 0.3, 'slap', { size: 64, life: 820, rot: 12 });
+    rvBits(top, hit.x, hit.y, 12, { cls: 'rv-bstar', dist: [80, 220], size: [12, 22], grav: 60, dur: 620, spin: 300 });
+    // a red handprint on the glass, and stars circling your head; the table spins until you shake it off
+    let spinner = null;
+    const cover = victimCover('slap', c => {
+      const pw = Math.min(W * 0.78, 330);
+      const pr = rvMk(c, 'rv-print', slapHandSvg(pw, true));
+      rvAt(pr, hit.x - W * 0.04, hit.y + H * 0.02);
+      pr.animate([{ transform: 'translate(-50%,-50%) rotate(-14deg) scale(1.25)', opacity: 0 }, { transform: 'translate(-50%,-50%) rotate(-14deg) scale(1)', opacity: 1 }],
+        { duration: 160, easing: 'ease-out', fill: 'forwards' });
+      rvStars(c, W / 2, H * 0.16, Math.min(W * 0.36, 150), 26, 34, 5, 1200, 0, 120);
+    }, 900, t0);
+    cover._onClear = fade => { if (spinner) spinner.stop(fade ? 420 : 520, !fade); };
+    cover._stop = () => { if (spinner) spinner.stop(0); };
+    await rvUntil(t0, IMPACT + 120);
+    if (cover.isConnected && cover.classList.contains('rv-cover')) {
+      spinner = rvSpinView();
+      Sound.play('dizzy', 0, 1, 4);
+    }
+  } else {
+    // everyone else: a hand swings across their seat from left to right, cracks them round the face, and their seat
+    // spins with stars circling it
+    const hw = thrower ? 190 : 150;
+    const hand = handEl(layer, hw);
+    const sc = rvInward(seat, 160);
+    const IMPACT = 440;
+    const wind = { x: sc.x - hw * 1.1, y: sc.y + 14 }, start = thrower ? { x: W * 0.22, y: H + hw * 0.6 } : { x: from.x, y: from.y };
+    hand.animate([
+      { transform: hand.pose(start.x, start.y, -30, 0.6), opacity: 0, offset: 0 },
+      { transform: hand.pose(wind.x, wind.y, -40, 1), opacity: 1, offset: 0.45, easing: 'cubic-bezier(.6,0,.9,.4)' },
+      { transform: hand.pose(sc.x - 6, sc.y, -6, 1.05), opacity: 1, offset: 0.72, easing: 'ease-out' },
+      { transform: hand.pose(sc.x + hw * 0.95, sc.y - 22, 30, 1), opacity: 1, offset: 0.86 },
+      { transform: hand.pose(sc.x + hw * 1.4, sc.y - 30, 40, 0.9), opacity: 0 },
+    ], { duration: 610, easing: 'linear', fill: 'forwards' });
+    await rvUntil(t0, IMPACT - 130);
+    Sound.play('slap');
+    await rvUntil(t0, IMPACT);
+    flash('#fff6f8', thrower ? 0.3 : 0.2, 110);
+    rvGlow(top, 'rgba(255,40,100,.9)', 0.4, 360);
+    shakeScreen(thrower ? 12 : 8, 260);
+    rvLines(layer, sc.x, sc.y, 'rgba(255,255,255,.5)', { n: 16, r0: 60, dur: 300, peak: 0.5 });
+    rvBits(layer, sc.x, sc.y, 9, { cls: 'rv-bstar', dist: [40, 120], size: [10, 16], grav: 40, dur: 560, spin: 300 });
+    const ws = rvWordSpot(sc, 80, 44);
+    rvWord(top, 'SLAP!', ws.x, ws.y - 10, 'slap', { size: 44, life: 760, rot: -10 });
+    // a red handprint on their seat
+    const pr = rvMk(layer, 'rv-print', slapHandSvg(Math.max(56, seat.w * 0.62), true));
+    rvAt(pr, sc.x, sc.y);
+    pr.animate([{ transform: 'translate(-50%,-50%) rotate(-12deg) scale(1.3)', opacity: 0 }, { transform: 'translate(-50%,-50%) rotate(-12deg) scale(1)', opacity: 0.9, offset: 0.06 },
+      { transform: 'translate(-50%,-50%) rotate(-12deg) scale(1)', opacity: 0.9, offset: 0.8 }, { transform: 'translate(-50%,-50%) rotate(-12deg) scale(1)', opacity: 0 }],
+      { duration: REVENGE_MS - IMPACT - 200, fill: 'forwards' });
+    // their head spins: the seat whirls round, slowing down, with stars circling above it
+    if (seat.el) {
+      seat.el.animate([{ transform: 'translate(-50%,-50%) rotate(0deg)' }, { transform: 'translate(-50%,-50%) rotate(380deg) scale(1.05)', offset: 0.3 },
+        { transform: 'translate(-50%,-50%) rotate(660deg)', offset: 0.6 }, { transform: 'translate(-50%,-50%) rotate(700deg)', offset: 0.75 },
+        { transform: 'translate(-50%,-50%) rotate(712deg)', offset: 0.85 }, { transform: 'translate(-50%,-50%) rotate(720deg)' }],
+        { duration: 2300, easing: 'cubic-bezier(.2,.7,.3,1)' });
+    }
+    rvStars(top, sc.x, sc.y - Math.max(30, seat.h * 0.45), Math.max(40, seat.w * 0.5), 12, 20, 4, 900, REVENGE_MS - IMPACT - 300);
+    Sound.play('dizzy', 0.25, 0.8, 3);
+  }
+  await rvUntil(t0, REVENGE_MS - 60);
+  layer.remove(); top.remove();
+}
+
 // ---------- bin ----------
 // rotten fruit
 function rvFruitSvg(kind, s) {
@@ -4618,6 +4821,11 @@ async function playBin(ev) {
     }, REVENGE_MS - (performance.now() - t0) - 600, t0);
     mouth.remove();
     const cv = document.querySelector('.rv-cover .rv-cv');
+    // the clang everyone hears, and the boom of it from inside the bin on your head
+    Sound.play('rv', 0, 'rv_bin', 0.7);
+    Sound.play('rv', 0, 'rv_binin', 0.55);
+    // ...and a muffled thump when you bash it a moment later
+    setTimeout(() => Sound.play('rv', 0, 'rv_binin', 0.35, 0.7), Math.max(0, 2600 - (performance.now() - t0)));
     flash('#2a2f35', 0.9, 220);
     shakeScreen(30, 700);
     // muffled clangs ringing round the bin
@@ -4683,6 +4891,7 @@ async function playBin(ev) {
     await flight;
     // CLANG
     const impactAt = performance.now() - t0;
+    Sound.play('rv', 0, 'rv_bin');   // CLANG
     const base = kf[12].transform, sq = v => base.replace(/scale\(([\d.]+)\)$/, `scale(${v})`);
     bin.animate([{ transform: base }, { transform: sq('1.18, .8') }, { transform: sq('.94, 1.06') }, { transform: base }], { duration: 300, easing: 'ease-out' });
     // the bin wobbles, then settles
@@ -4702,6 +4911,7 @@ async function playBin(ev) {
     rvWord(top, 'CLANG!', ws.x, ws.y, 'bin', { size: 50, life: 1000, rot: land.x < W / 2 ? -10 : 10 });
     // ...and then whoever is under it thumps it: it rattles again, juice squirting out from under the rim
     await rvUntil(t0, Math.max(2600, impactAt + 850));
+    Sound.play('rv', 0, 'rv_bin', 0.5, 0.7);   // a shorter, softer clang as it's thumped from inside
     bin.animate([0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => ({ transform: i === 8 ? base : `${base} translate(0, ${i % 2 ? -7 : 0}px) rotate(${(i % 2 ? 1 : -1) * 9 * (1 - i / 8)}deg)` })), { duration: 560, easing: 'ease-out' });
     rvJolt(seat.el, 8, 220);
     shakeScreen(thrower ? 8 : 6, 300);
@@ -4717,15 +4927,15 @@ async function playBin(ev) {
 
 
 async function playRevenge(ev) {
-  const run = { poo: playPoo, gun: playGun, hose: playHose, knife: playKnife, bin: playBin }[ev.kind];
+  const run = { poo: playPoo, gun: playGun, hose: playHose, knife: playKnife, bin: playBin, slap: playSlap }[ev.kind];
   if (!run || !S) return;
   const name = id => (S.seats.find(p => p.id === id) || {}).name || '';
   // a one-line caption so everyone knows what's happening
   const cap = document.createElement('div');
   cap.className = 'rv-caption rv-caption-' + ev.kind;
   const youDo = ev.from === S.you.id;
-  const verb = (youDo ? { poo: 'throw poo at', gun: 'unload on', hose: 'hose down', knife: 'stab', bin: 'bin' }
-    : { poo: 'throws poo at', gun: 'unloads on', hose: 'hoses down', knife: 'stabs', bin: 'bins' })[ev.kind];
+  const verb = (youDo ? { poo: 'throw poo at', gun: 'unload on', hose: 'hose down', knife: 'stab', bin: 'bin', slap: 'slap' }
+    : { poo: 'throws poo at', gun: 'unloads on', hose: 'hoses down', knife: 'stabs', bin: 'bins', slap: 'slaps' })[ev.kind];
   cap.innerHTML = `<b>${esc(youDo ? 'You' : name(ev.from))}</b> ${verb} <b>${esc(ev.to === S.you.id ? 'you' : name(ev.to))}</b>`;
   document.body.appendChild(cap);
   setTimeout(() => cap.remove(), REVENGE_MS);
@@ -4906,10 +5116,10 @@ const PLAY = {
       Sound.play('draw');
       const els = await flopDraw(from, to[0], size);              // 1) three cards face down onto one spot
       await sleep(40);
-      await flopFlip(els, fresh, size);                           // 2) the pack turns over: the first card shows
+      await flopFlip(els, fresh, size);                           // 2) the pack turns over: the top card shows
       await sleep(500);                                           //    …and holds for half a second
       Sound.play('flopSlide');
-      await flopSpread(els, to);                                  // 3) the other two slide out onto their spots
+      await flopSpread(els, to);                                  // 3) the top card slides out to the 3rd slot, the middle one to the 2nd
       P.boardShown = start + 3;
       render();                                                   // the real board takes over, pixel for pixel
       els.forEach(el => el.remove());
@@ -5509,7 +5719,7 @@ function renderSheet() {
           <button data-addbot="mixed"><b>🎲</b>Random</button></div>` : ''}
       ${S.you.isHost && !t.tourney ? S.seats.filter(p => p.bot).map(p => `<button class="menu-btn" data-rmbot="${p.id}">Remove ${botIcon(p.bot)} ${esc(p.name)}${BOT_PROFILES[p.bot] ? ` (${BOT_PROFILES[p.bot].label})` : ''}</button>`).join('') : ''}
       <button class="menu-btn danger" id="m-leave">${t.tourney && mine && !mine.out ? 'Quit (counts as knocked out)' : 'Leave table'}</button>
-      <p class="hint">${t.tourney ? `🏆 Tournament${t.tourney.difficulty ? ` (${t.tourney.difficulty[0].toUpperCase() + t.tourney.difficulty.slice(1)})` : ''} · Level ${t.tourney.level} · Blinds ${chipsFmt(t.sb)}/${chipsFmt(t.bb)} · ante ${chipsFmt(t.tourney.ante)} · up every 3 min · ${t.turnSeconds}s per move · Hand #${t.handNo}`
+      <p class="hint">${t.tourney ? `🏆 Tournament${t.tourney.difficulty ? ` (${t.tourney.difficulty[0].toUpperCase() + t.tourney.difficulty.slice(1)})` : ''} · Level ${t.tourney.level} · Blinds ${chipsFmt(t.sb)}/${chipsFmt(t.bb)} · ante ${chipsFmt(t.tourney.ante)} · up every 90 s · ${t.turnSeconds}s per move · Hand #${t.handNo}`
         : `Blinds ${stakeLabel(t.sb)}/${stakeLabel(t.bb)} · Buy-in ${money(t.buyIn)} · ${t.turnSeconds}s per move · Hand #${t.handNo}`}</p>
       <h3>Chip colours</h3>
       <div class="legend">${legend}</div>

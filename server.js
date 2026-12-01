@@ -138,7 +138,7 @@ function driveBots(entry) {
         else setTimeout(() => {
           try {
             if (!t.revengeFor(id)) return;
-            const kinds = ['poo', 'gun', 'hose', 'knife', 'bin'];
+            const kinds = ['poo', 'gun', 'hose', 'knife', 'bin', 'slap'];
             takeRevenge(entry, id, kinds[Math.floor(Math.random() * kinds.length)]);
             broadcast(entry);
           } catch (e) { console.error('bot revenge', e); }
@@ -255,7 +255,7 @@ setInterval(() => {
 // ---------- API ----------
 const api = {
   async create(body) {
-    // tournament: a full table of 9 (you and 8 AIs), 10,000 chips each, blinds from 50/100 rising every 3 minutes
+    // tournament: a full table of 9 (you and 8 AIs), 10,000 chips each, blinds from 50/100 rising every 90 seconds
     const tournament = !!body.tournament;
     // Amounts arrive in pence: 1 = £0.01.
     const sb = tournament ? 50 : int(body.smallBlind, 'Small blind', 1, 1e6, money);
