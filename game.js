@@ -175,7 +175,7 @@ function money(p) {
 // timers and the between-hands pause so nobody is rushed while animations play.
 const ANIM = { start: 650, blind: 580, dealBase: 800, dealCard: 170, fold: 550, check: 500, chips: 720,
   collect: 850, flop: 2050, street: 1300, runoutPause: 800, reveal: 900, refund: 650, win: 1300, showdown: 3600, show: 1100, rabbit: 2200, bounty: 2600, peel: 7500,
-  squid: 2900, level: 1900, out: 1500, ante: 750, podium: 400, revenge: 4300, revengePick: 12000, revengeWait: 30000, revengeKeep: 120000 };
+  squid: 2900, level: 1900, out: 1500, ante: 750, final3: 2100, podium: 400, revenge: 4300, revengePick: 12000, revengeWait: 30000, revengeKeep: 120000 };
 
 // Tournament: everyone starts with 10,000 chips; the big blind goes up every 90 seconds through these levels
 // (small blind = half), then stays at the last one. Last player with chips wins.
@@ -185,7 +185,7 @@ const TOURNEY_STACK = 10000;
 
 // Revenge for a player who loses all their chips in a hand: one of these, aimed at whoever stacked them.
 const SEVEN_TWO_BB = 5;   // the 7-2 bounty each player pays, in big blinds
-const REVENGES = { poo: 'throws poo at', gun: 'empties a revolver at', hose: 'hoses down', knife: 'stabs', bin: 'dumps a bin of rotten fruit on', slap: 'slaps' };
+const REVENGES = { poo: 'throws poo at', gun: 'empties a revolver at', hose: 'hoses down', knife: 'stabs', bin: 'dumps a bin of rotten fruit on', slap: 'slaps', smoke: 'blows smoke at' };
 
 // End-of-hand emotes (key -> emoji). One per player per hand.
 const EMOTES = { confused: '😕', angry: '😡', laughing: '😂', freezing: '🥶', fire: '🔥', exploding: '🤯', fighting: '🥊',
@@ -1021,6 +1021,12 @@ class Table {
     const T = this.tourney;
     if (T.over || !T.startedAt) return;
     const alive = this.alive();
+    // down to the last three (or straight to two, if two went out at once): announced once, and the table turns gold
+    if (!T.final3 && alive.length >= 2 && alive.length <= 3 && T.entrants > 3) {
+      T.final3 = true;
+      this.addLog(alive.length === 3 ? 'Final 3!' : 'Heads-up!');
+      this.emit('final3', { n: alive.length, names: alive.map(p => p.name) }, ANIM.final3);
+    }
     if (alive.length > 1) return;
     T.over = true;
     T.pausedAt = T.pausedAt || Date.now();
@@ -1073,7 +1079,7 @@ class Table {
       paused: !!T.pausedAt && !T.over, started: !!T.startedAt, entrants: T.entrants || this.players.length,
       alive: this.alive().length, over: T.over, podium: T.podium, fast: T.fast,
       out: T.out.map(o => ({ ...o })), place: me && me.out ? me.out : 0, stack: TOURNEY_STACK,
-      difficulty: T.difficulty || null, ante: this.anteAmount(),
+      difficulty: T.difficulty || null, ante: this.anteAmount(), final3: !!T.final3,
     };
   }
 

@@ -769,6 +769,28 @@ test('tournament: leaving while still in knocks you out; sitting out still deals
   assert.strictEqual(t.tourney.podium[0].id, a.id);
 });
 
+test('tournament: down to the last three is announced once (final3), and stays marked for the rest of it', () => {
+  const Bot = require('../bot');
+  const t = new Table({ id: 'F3', tournament: true });
+  for (let i = 0; i < 6; i++) t.addBot('B' + i, Bot.persona(Bot.PROFILE_KEYS[i % Bot.PROFILE_KEYS.length]));
+  t.startHand(); playOut(t);
+  t.simulateRest(Bot.decide);
+  // simulateRest clears the replayed events, so check the log and the flag
+  // (rarely three go out in one hand, straight from 4 to 1: then there's no final three to announce;
+  // and the log only keeps recent lines, so the flag is what's checked)
+  assert.strictEqual(t.view(t.players[0].id).table.tourney.final3, !!t.tourney.final3);
+  // and it's announced when the third-last player goes out, not before
+  const u = tourneyTable(4);
+  u.startHand(); playOut(u);
+  assert.ok(!u.tourney.final3);
+  u.removePlayer(u.players[3].id);               // 4 -> 3
+  assert.ok(u.tourney.final3);
+  assert.ok(u.events.some(e => e.t === 'final3' && e.n === 3));
+  const before = u.events.filter(e => e.t === 'final3').length;
+  u.removePlayer(u.players[2].id);               // 3 -> 2: no second announcement
+  assert.strictEqual(u.events.filter(e => e.t === 'final3').length, before);
+});
+
 test('tournament: with nobody left in, the AIs play the rest out instantly to a podium', () => {
   const Bot = require('../bot');
   const t = new Table({ id: 'TS', tournament: true });

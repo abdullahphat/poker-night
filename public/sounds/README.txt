@@ -25,4 +25,7 @@ Revenge clips (played when a stacked player takes revenge; every clip is loudnes
   rv_drown.mp3  - drowning: the targeted player only, on top of the hose.
   rv_bin.mp3    - a metal trash can hit (your recording, the clang and its ring): everyone, when the bin lands, and softer when it's thumped.
   rv_binin.mp3  - the same clang, muffled and boomy as heard from inside the bin: the player with the bin on their head only.
+  rv_flick1.mp3, rv_flick2.mp3 - lighter flicks (your smoking recording): the first as the lighter comes up, the second as the tip catches.
+  rv_drag.mp3   - the crackling drag (same recording), while the cherry glows.
+  rv_exhale.mp3 - the long exhale (same recording), as the smoke is blown out; fades before the revenge ends.
   (the slap's crack and the dizzy tweeting are generated in the browser, no file)

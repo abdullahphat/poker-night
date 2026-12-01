@@ -109,17 +109,20 @@ function driveBots(entry) {
       entry.botKey = key;
       clearTimeout(entry.botTimer);
       const animLeft = Math.max(0, h.deadline - t.turnSeconds * 1000 - Date.now());
+      // decide now (nothing at the table changes while it "thinks"), so a fold can come quicker: a third of the pause
+      let a = null;
+      if (away) { const L = t.legalActions(p.id); a = { type: L.canCheck ? 'check' : 'fold' }; }
+      else try { a = Bot.decide(t, p.id); } catch (e) { console.error('bot decide', e); }
+      const think = away ? 700 : Bot.thinkMs(t, p.id);
+      const wait = a && a.type === 'fold' ? Math.round(think / 3) : think;
       entry.botTimer = setTimeout(() => {
         try {
           if (!t.handActive() || t.hand.toAct !== p.id) return;
-          let a = null;
-          if (away) { const L = t.legalActions(p.id); a = { type: L.canCheck ? 'check' : 'fold' }; }
-          else try { a = Bot.decide(t, p.id); } catch (e) { console.error('bot decide', e); }
           try { if (!a) throw new Error('no move'); t.act(p.id, a.type, a.amount); }
           catch (e) { const L = t.legalActions(p.id); t.act(p.id, L.canCheck ? 'check' : 'fold'); }
           broadcast(entry);
         } catch (e) { console.error('bot act', e); }
-      }, animLeft + (away ? 700 : Bot.thinkMs(t, p.id)));
+      }, animLeft + wait);
     }
   }
   if (h && h.street === 'done' && entry.botDoneFor !== h.no) {
@@ -138,7 +141,7 @@ function driveBots(entry) {
         else setTimeout(() => {
           try {
             if (!t.revengeFor(id)) return;
-            const kinds = ['poo', 'gun', 'hose', 'knife', 'bin', 'slap'];
+            const kinds = ['poo', 'gun', 'hose', 'knife', 'bin', 'slap', 'smoke'];
             takeRevenge(entry, id, kinds[Math.floor(Math.random() * kinds.length)]);
             broadcast(entry);
           } catch (e) { console.error('bot revenge', e); }

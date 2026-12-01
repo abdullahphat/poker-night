@@ -103,6 +103,12 @@
       radial-gradient(70% 50% at 50% 34%, rgba(255,255,255,.10), transparent 70%),
       radial-gradient(120% 95% at 50% 38%, #23885e 0%, #1b7350 30%, var(--felt) 58%, var(--felt-dark) 88%, #0a2d1f 100%);
     box-shadow: 0 0 0 2px #1d110a, inset 0 0 0 1px rgba(255,255,255,.05), inset 0 0 70px rgba(0,0,0,.5), inset 0 14px 30px rgba(0,0,0,.35); }
+  /* tournament, final three: a gold cloth fades in over the green (the cards and seats sit on top, unchanged) */
+  .felt.felt-gold { opacity: 0; transition: opacity 1.4s ease; box-shadow: 0 0 0 2px #2a1a06, inset 0 0 70px rgba(60,30,0,.55), inset 0 14px 30px rgba(60,30,0,.35);
+    background:
+      radial-gradient(70% 50% at 50% 34%, rgba(255,250,220,.22), transparent 70%),
+      radial-gradient(120% 95% at 50% 38%, #f3cd5c 0%, #dcab36 30%, #b9861f 58%, #8a5f12 88%, #5a3a08 100%); }
+  #game.final3 .felt.felt-gold { opacity: 1; }
   .felt::before { content: ''; position: absolute; inset: 0; pointer-events: none;   /* fine felt texture */
     background: repeating-radial-gradient(circle at 37% 41%, rgba(255,255,255,.016) 0 1px, transparent 1px 3px),
       repeating-linear-gradient(45deg, rgba(0,0,0,.025) 0 2px, transparent 2px 4px); }
@@ -612,6 +618,12 @@
   .lv-top { font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: 1.6px; }
   .lv-amt { font-size: 26px; font-weight: 900; font-variant-numeric: tabular-nums; }
   .lv-sub { font-size: 12px; font-weight: 700; opacity: .75; }
+  .f3-banner { position: absolute; transform: translate(-50%, -50%); z-index: 20; pointer-events: none; text-align: center; white-space: nowrap;
+    animation: sq-ban 2.6s ease-in-out forwards; background: linear-gradient(#fff0a8, #f2c23a 45%, #b87d10); color: #3a2400; padding: 8px 26px 10px; border-radius: 18px;
+    border: 2px solid #fff6cf; box-shadow: 0 10px 34px rgba(255,200,40,.65), 0 4px 12px rgba(0,0,0,.5); }
+  .f3-top { font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: 2.4px; opacity: .9; }
+  .f3-num { font-size: 40px; font-weight: 900; line-height: 1.05; text-shadow: 0 2px 0 rgba(255,255,255,.45); }
+  .f3-sub { font-size: 12px; font-weight: 700; opacity: .85; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
   .out-banner { background: rgba(20,4,6,.88); color: #fff; padding: 9px 18px 10px; border-radius: 14px; border: 1.5px solid rgba(255,90,90,.6);
     box-shadow: 0 6px 24px rgba(0,0,0,.6); }
   .ob-name { font-size: 18px; font-weight: 900; }
@@ -654,6 +666,14 @@
   #podium .pd-exit { background: rgba(255,255,255,.08); color: #eee3c8; border: 1px solid rgba(255,255,255,.16); }
   @media (max-height: 700px) { .pd-stage { height: 196px; } .pd-col.p1 .pd-block { height: 108px; } .pd-col.p2 .pd-block { height: 80px; } .pd-col.p3 .pd-block { height: 58px; } }
   /* ---------- revenge ---------- */
+  .rv-joint { position: absolute; left: 0; top: 0; pointer-events: none; filter: drop-shadow(0 6px 10px rgba(0,0,0,.45)); }
+  .rv-lighter { position: absolute; pointer-events: none; }
+  .rv-lighter .rv-flame { transform-origin: 20px 34px; animation: rv-flick .09s steps(2) infinite alternate; }
+  @keyframes rv-flick { from { transform: scale(1, 1); } to { transform: scale(.88, 1.1); } }
+  .rv-puff { position: absolute; pointer-events: none; transform: translate(-50%,-50%); border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(238,242,234,.92), rgba(222,230,214,.72) 45%, rgba(205,214,198,.32) 72%, rgba(200,210,195,0)); }
+  .rv-puff[style*="--pt"] { background: radial-gradient(closest-side, rgba(226,236,214,.92), rgba(205,222,190,.7) 45%, rgba(190,208,176,.3) 72%, rgba(190,208,176,0)); }
+  .rv-haze { background: radial-gradient(120% 90% at 50% 60%, rgba(214,222,206,.78), rgba(186,196,178,.86)); }
   .rv-slaphand { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; filter: drop-shadow(0 10px 14px rgba(0,0,0,.45)); }
   .rv-print { position: absolute; pointer-events: none; transform: translate(-50%,-50%); filter: blur(1.4px) drop-shadow(0 0 10px rgba(255,30,60,.45)); mix-blend-mode: normal; }
   .rv-star { position: absolute; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
@@ -1050,6 +1070,7 @@
   <div class="conn hidden" id="conn">Reconnecting…</div>
   <div class="felt-wrap" id="felt-wrap">
     <div class="felt"></div>
+    <div class="felt felt-gold"></div>
     <div class="center" id="center"></div>
     <div id="seats"></div>
   </div>
@@ -1202,7 +1223,8 @@ const Sound = (() => {
     draw1: '/sounds/draw1.wav', draw2: '/sounds/draw2.wav', draw3: '/sounds/draw3.wav', slide: '/sounds/slide.wav', flopslide: '/sounds/flopslide.wav', potwin: '/sounds/potwin.wav', allin: '/sounds/allin.mp3', shine: '/sounds/shine.mp3',
     rv_fart: '/sounds/rv_fart.mp3', rv_throw: '/sounds/rv_throw.mp3', rv_splat: '/sounds/rv_splat.mp3', rv_shot: '/sounds/rv_shot.mp3',
     rv_flyby: '/sounds/rv_flyby.mp3', rv_hose: '/sounds/rv_hose.mp3', rv_drown: '/sounds/rv_drown.mp3',
-    rv_bin: '/sounds/rv_bin.mp3', rv_binin: '/sounds/rv_binin.mp3' };
+    rv_bin: '/sounds/rv_bin.mp3', rv_binin: '/sounds/rv_binin.mp3',
+    rv_flick1: '/sounds/rv_flick1.mp3', rv_flick2: '/sounds/rv_flick2.mp3', rv_drag: '/sounds/rv_drag.mp3', rv_exhale: '/sounds/rv_exhale.mp3' };
   const samples = {};
   function loadSamples(c) {
     for (const [name, url] of Object.entries(SAMPLE_FILES)) {
@@ -1265,6 +1287,20 @@ const Sound = (() => {
       noise(c, { dur: 0.08, type: 'highpass', freq: 1700, q: 0.7, gain: 0.62 * level, attack: 0.002 });
       noise(c, { dur: 0.17, type: 'bandpass', freq: 1300, to: 480, q: 1.1, gain: 0.34 * level, attack: 0.003 });
       tone(c, { freq: 190, to: 70, dur: 0.13, gain: 0.32 * level, attack: 0.003 });
+    },
+    // smoke: a lighter flick and its flame, then the crackle of a long drag, then a big breathy exhale
+    lighter(t) {
+      noise(t, { dur: 0.014, type: 'highpass', freq: 3200, q: 0.7, gain: 0.34, attack: 0.001 });
+      noise(t + 0.05, { dur: 0.016, type: 'highpass', freq: 2800, q: 0.7, gain: 0.26, attack: 0.001 });
+      noise(t + 0.06, { dur: 0.42, type: 'bandpass', freq: 1500, to: 900, q: 0.6, gain: 0.07, attack: 0.03 });
+    },
+    drag(t, dur = 0.55) {
+      noise(t, { dur, type: 'lowpass', freq: 700, to: 1100, q: 0.5, gain: 0.07, attack: dur * 0.6 });
+      for (let i = 0; i < 9; i++) noise(t + Math.random() * dur, { dur: 0.008, type: 'highpass', freq: 2600 + Math.random() * 2400, q: 0.8, gain: 0.07 + Math.random() * 0.08, attack: 0.001 });
+    },
+    exhale(t, dur = 1.1) {
+      noise(t, { dur, type: 'lowpass', freq: 1500, to: 420, q: 0.4, gain: 0.16, attack: 0.12 });
+      noise(t, { dur: dur * 0.8, type: 'bandpass', freq: 2200, to: 900, q: 0.5, gain: 0.04, attack: 0.1 });
     },
     // seeing stars: soft cartoon "tweet-tweet" whistles wobbling up and down
     dizzy(t, level = 1, n = 3) {
@@ -1694,6 +1730,7 @@ function presFromState(st) {
     collected: h ? h.collected || 0 : 0, result: st.result || null, toAct: h && h.street !== 'done' ? h.toAct : null,
     myCards: null, shown: {}, equity: null, rabbit: h ? h.rabbit || null : null,
     streak: Object.fromEntries(st.seats.map(s => [s.id, s.streak || 0])),
+    final3: !!(st.table && st.table.tourney && st.table.tourney.final3),
   };
   for (const id of st.shownAfter || []) M.shown[id] = true;
   for (const s of st.seats) {
@@ -1870,6 +1907,7 @@ let animatingRabbit = false;
 function render() {
   if (!S) return;
   const t = S.table, you = S.you, M = model();
+  $('game').classList.toggle('final3', !!(t.tourney && model().final3));
   if (t.tourney) tourneyBar();
   else {
     document.querySelector('.topbar .info').classList.remove('tq');
@@ -2772,9 +2810,10 @@ const REVENGE_OPTS = [
   { k: 'knife', label: 'Knife', sub: 'Stab them' },
   { k: 'bin', label: 'Bin', sub: 'Rotten fruit' },
   { k: 'slap', label: 'Slap', sub: 'Head spinner' },
+  { k: 'smoke', label: 'Smoke', sub: 'Hotbox them' },
 ];
 
-// The picker offers 3 of the 6 revenges, a different mix each time (fixed for that hand, so it never reshuffles
+// The picker offers 3 of the 7 revenges, a different mix each time (fixed for that hand, so it never reshuffles
 // while you're choosing).
 function revengeChoices(handNo) {
   let seed = handNo * 7919;
@@ -3190,7 +3229,7 @@ function updateRevengePicker() {
   // the hand you lost on, so it can be read even where the card sits over the winner banner
   const M = model(), wr = M && M.no === mine.hand && M.result && M.result.winners.find(w => w.id === mine.by);
   const res = wr ? `<b>${esc(wr.name)}</b> won ${money(wr.amount)}${wr.hand ? ` · <i>${esc(wr.hand)}</i>` : ''}` : '';
-  const icon = k => k === 'poo' ? pooIconSvg(44) : k === 'gun' ? revolverSvg(62) : k === 'hose' ? hoseIconSvg(62) : k === 'knife' ? knifeIconSvg(62) : k === 'slap' ? slapHandSvg(40) : binIconSvg(36);
+  const icon = k => k === 'poo' ? pooIconSvg(44) : k === 'gun' ? revolverSvg(62) : k === 'hose' ? hoseIconSvg(62) : k === 'knife' ? knifeIconSvg(62) : k === 'slap' ? slapHandSvg(40) : k === 'smoke' ? spliffSvg(64, true) : binIconSvg(36);
   box = document.createElement('div');
   box.id = 'rv-pick'; box.className = 'rv-pick'; box.dataset.no = h.no; box.dataset.dl = dl;
   box.innerHTML = `<div class="rv-dim"></div><div class="rv-card">
@@ -3286,7 +3325,7 @@ function rvLines(layer, x, y, color = '#fff', o = {}) {
     { duration: o.dur || 480, delay: o.delay || 0, easing: 'ease-out', fill: 'both' });
 }
 // a comic sound-word in a starburst
-const RV_WORD_COL = { poo: ['#ffc23a', '#6b3208'], gun: ['#ffe14a', '#e3261b'], hose: ['#8fe6ff', '#0b5fd0'], knife: ['#ff3b48', '#2a0004'], bin: ['#c6e05a', '#38460c'], slap: ['#ffe066', '#d01c5c'] };
+const RV_WORD_COL = { poo: ['#ffc23a', '#6b3208'], gun: ['#ffe14a', '#e3261b'], hose: ['#8fe6ff', '#0b5fd0'], knife: ['#ff3b48', '#2a0004'], bin: ['#c6e05a', '#38460c'], slap: ['#ffe066', '#d01c5c'], smoke: ['#dff3cf', '#3c6a2c'] };
 function rvWord(layer, text, x, y, kind, o = {}) {
   const fs = o.size || 50, rot = o.rot != null ? o.rot : Math.random() * 24 - 12;
   const [burst, ink] = RV_WORD_COL[kind] || RV_WORD_COL.gun;
@@ -3356,8 +3395,25 @@ function rvJolt(el, p = 8, dur = 180) {
 
 // the victim's cover: wipes away when tapped; if they leave it, it fades away by itself after 10 s
 const RV_COVER_MS = 10000, RV_COVER_FADE = 400;
-const RV_HINT = { poo: 'Tap to wipe it off', gun: 'Tap to clear the glass', hose: 'Tap to squeegee it off', knife: 'Tap to wipe the blood off', bin: 'Tap to lift the bin off', slap: 'Tap to shake it off' };
+// (a tap anywhere on the screen clears it, so the hint says so)
+const RV_HINT = { poo: 'Tap anywhere to wipe it off', gun: 'Tap anywhere to clear the glass', hose: 'Tap anywhere to squeegee it off', knife: 'Tap anywhere to wipe the blood off', bin: 'Tap anywhere to lift the bin off', slap: 'Tap anywhere to shake it off', smoke: 'Tap anywhere to clear the smoke' };
+// a tap while a revenge is still flying at you counts too: the cover clears shortly after it lands
+let rvEarlyTap = 0;
+document.addEventListener('pointerdown', () => { if (!document.querySelector('.rv-cover') && document.querySelector('.rv-caption')) rvEarlyTap = performance.now(); }, { passive: true, capture: true });
 const RV_WIPE = {
+  // clear the smoke: every puff drifts off away from the middle of the screen and thins out
+  smoke(cov, cv) {
+    const W = innerWidth, H = innerHeight;
+    cov.querySelectorAll('.rv-puff').forEach(p => {
+      const r = p.getBoundingClientRect(), cx = r.left + r.width / 2 - W / 2, cy = r.top + r.height / 2 - H / 2, d = Math.hypot(cx, cy) || 1;
+      p.getAnimations().forEach(a => a.pause());
+      p.animate([{ opacity: getComputedStyle(p).opacity }, { opacity: 0, translate: `${(cx / d * W * 0.7).toFixed(0)}px ${(cy / d * H * 0.5 - 60).toFixed(0)}px`, scale: 1.4 }],
+        { duration: 700 + Math.random() * 300, easing: 'ease-out', fill: 'forwards' });
+    });
+    const hz = cov.querySelector('.rv-haze');
+    if (hz) hz.animate([{ opacity: getComputedStyle(hz).opacity }, { opacity: 0 }], { duration: 650, easing: 'ease-out', fill: 'forwards' });
+    return sleep(900);
+  },
   // shake it off: the stars scatter and the handprint fades as the head shakes clear
   slap(cov, cv) {
     cov.querySelectorAll('.rv-star').forEach((st, i) => {
@@ -3455,8 +3511,8 @@ function victimCover(kind, build, hintAfter = 1800, t0 = performance.now()) {
   const cov = rvLayer('rv-cover rv-cover-' + kind);
   const cv = rvMk(cov, 'rv-fill rv-cv');
   build(cv, cov);
-  const hint = rvMk(cov, 'rv-hint', `<b>👆</b> ${RV_HINT[kind] || 'Tap to clear'}`);
-  const ht = setTimeout(() => hint.classList.add('on'), Math.max(0, hintAfter));
+  const hint = rvMk(cov, 'rv-hint', `<b>👆</b> ${RV_HINT[kind] || 'Tap anywhere to clear'}`);
+  const ht = setTimeout(() => hint.classList.add('on'), Math.max(0, Math.min(hintAfter, 900)));
   // if it's your turn while you can't see the table, say so
   let myTurn = false;
   const turnCheck = setInterval(() => {
@@ -3464,7 +3520,7 @@ function victimCover(kind, build, hintAfter = 1800, t0 = performance.now()) {
     const t = !!(S && S.hand && S.you && S.hand.toAct === S.you.id);
     if (t === myTurn) return;
     myTurn = t;
-    hint.innerHTML = t ? '<b>👆</b> Your turn! Tap to clear' : `<b>👆</b> ${RV_HINT[kind] || 'Tap to clear'}`;
+    hint.innerHTML = t ? '<b>👆</b> Your turn! Tap anywhere to clear' : `<b>👆</b> ${RV_HINT[kind] || 'Tap anywhere to clear'}`;
     hint.classList.toggle('turn', t);
     if (t) hint.classList.add('on');
   }, 300);
@@ -3482,6 +3538,8 @@ function victimCover(kind, build, hintAfter = 1800, t0 = performance.now()) {
     out.then(() => cov.remove(), () => cov.remove());
   };
   cov.addEventListener('pointerdown', e => { e.preventDefault(); clear(); });
+  // tapped while it was still on its way: let it land, then clear it
+  if (rvEarlyTap && performance.now() - rvEarlyTap < 4000) { rvEarlyTap = 0; setTimeout(() => clear(), 700); }
   // left alone: 10 s after the revenge started it fades away by itself (a quick fade, so the table is back promptly)
   fs = setTimeout(() => clear(true), Math.max(0, RV_COVER_MS - (performance.now() - t0)));
   return cov;
@@ -4611,6 +4669,182 @@ async function playSlap(ev) {
   layer.remove(); top.remove();
 }
 
+// ---------- smoke ----------
+// a big cone spliff lying along the x axis: mouth end (roach) at x=4, burning tip at x≈206 (viewBox 240 x 70)
+function spliffSvg(w, lit = false) {
+  // seeded, so it looks the same every time; specks of herb show faintly through the paper, denser towards the tip
+  const rnd = rng(4242), f = v => v.toFixed(1);
+  let herb = '';
+  for (let n = 0; n < 190; n++) {
+    const t = Math.pow(rnd(), 0.55), x = 42 + t * 146, half = 6.5 + (x - 38) / 154 * 14.5;
+    const y = 35 + (rnd() * 2 - 1) * half * 0.85, r = 0.35 + rnd() * rnd() * 1.4;
+    const c = ['#5f7d2c', '#7a8f38', '#4e6324', '#86683a', '#9aa04a'][Math.floor(rnd() * 5)];
+    herb += `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(r * (1 + rnd() * 1.4))}" ry="${f(r)}" fill="${c}" opacity="${f(0.1 + t * 0.22)}" transform="rotate(${Math.floor(rnd() * 180)} ${f(x)} ${f(y)})"/>`;
+  }
+  // the paper cone: narrow at the roach, flaring to the tip, edges very slightly uneven
+  // the charred rim: small uneven jags; the glowing line runs just inside it
+  // (both follow the gentle outward curve of the burning end, wavering only a little)
+  let charPath = 'M185 14.4', glowPath = '';
+  for (let yy = 15.5, n = 0; yy <= 54.6; yy += 3, n++) {
+    const bulge = Math.sin(((yy - 15) / 40) * Math.PI) * 3.2;
+    charPath += ` L${f(188.6 + bulge * 0.6 + (rnd() - 0.5) * 1.4)} ${f(yy)}`;
+    glowPath += `${n ? ' L' : 'M'}${f(190.4 + bulge + (rnd() - 0.5) * 0.9)} ${f(yy)}`;
+  }
+  charPath += ' L190 55.8 L185 55.8 Z';
+  const cone = 'M38 28.6 C70 26.4 120 21.2 160 17 C175 15.4 184 14.4 190 14 L190 56 C184 55.6 175 54.6 160 53 C120 48.8 70 43.6 38 41.4 Z';
+  return `<svg viewBox="0 0 240 70" width="${w}" height="${(w * 70 / 240).toFixed(0)}" aria-hidden="true" style="overflow:visible">
+    <defs>
+      <radialGradient id="spE" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fffbd0"/><stop offset=".25" stop-color="#ffd25a"/><stop offset=".55" stop-color="#ff7a1a"/><stop offset=".8" stop-color="#d9300c" stop-opacity=".85"/><stop offset="1" stop-color="#7a1200" stop-opacity="0"/></radialGradient>
+      <linearGradient id="spP" gradientUnits="userSpaceOnUse" x1="0" y1="14" x2="0" y2="56"><stop offset="0" stop-color="#e9e2d0"/><stop offset=".22" stop-color="#fffefa"/><stop offset=".5" stop-color="#f5efe0"/><stop offset=".82" stop-color="#d9cfb6"/><stop offset="1" stop-color="#b9ad90"/></linearGradient>
+      <linearGradient id="spG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6f8f34" stop-opacity="0"/><stop offset=".55" stop-color="#6f8f34" stop-opacity=".06"/><stop offset="1" stop-color="#5d7a2a" stop-opacity=".2"/></linearGradient>
+      <linearGradient id="spR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0d6a2"/><stop offset=".45" stop-color="#d8b075"/><stop offset="1" stop-color="#a9804a"/></linearGradient>
+      <radialGradient id="spA" cx="35%" cy="35%" r="75%"><stop offset="0" stop-color="#a7a29a"/><stop offset=".55" stop-color="#857f78"/><stop offset="1" stop-color="#5a554f"/></radialGradient>
+      <clipPath id="spC"><path d="${cone}"/></clipPath>
+    </defs>
+    <!-- roach: rolled card, with the spiral showing on its end -->
+    <path d="M6 28.8 L39 28.4 L39 41.6 L6 41.2 Q3.5 35 6 28.8Z" fill="url(#spR)" stroke="#7d5a2e" stroke-width="1.4"/>
+    <path d="M13 29 v12 M21 28.8 v12.4 M29 28.6 v12.8" stroke="#a07a45" stroke-width="1" opacity=".45"/>
+    <ellipse cx="6" cy="35" rx="2.8" ry="6.2" fill="#e6c48c" stroke="#7d5a2e" stroke-width="1.2"/>
+    <path d="M6 35 m0 -1 a1 1 0 1 1 -0.2 2 a2.1 2.1 0 1 1 0.5 -4.2 a3.3 3.3 0 1 1 -0.6 6.4 a4.5 4.5 0 1 1 0.4 -8.8" fill="none" stroke="#8d6633" stroke-width=".8" transform="scale(.55 1) translate(4.9 0)"/>
+    <!-- paper cone -->
+    <path d="${cone}" fill="url(#spP)"/>
+    <g clip-path="url(#spC)">
+      <rect x="38" y="10" width="160" height="50" fill="url(#spG)"/>
+      ${herb}
+      <!-- the glued seam spiralling along it, and a few soft creases -->
+      <path d="M44 33.5 C90 30 140 26 189 22" stroke="#c9bb99" stroke-width=".9" fill="none" opacity=".45"/>
+      <path d="M96 25 q3 10 1 22 M128 22 q-2 12 1 26 M160 18 q3 14 0 34" stroke="#c9bea4" stroke-width=".8" fill="none" opacity=".28"/>
+      <!-- round shading: a bright line along the top, shadow along the bottom -->
+      <path d="M40 30.2 C80 27.4 130 22 189 16.6" stroke="#fff" stroke-width="2.4" fill="none" opacity=".85"/>
+      <path d="M40 40.4 C80 43 130 48 189 54" stroke="#9c8f72" stroke-width="3.2" fill="none" opacity=".45"/>
+    </g>
+    <path d="${cone}" fill="none" stroke="#a89c80" stroke-width="1.3" stroke-linejoin="round"/>
+    <!-- unlit: the paper twisted closed at the tip -->
+    <g class="rv-twist" opacity="${lit ? 0 : 1}">
+      <path d="M190 14 C196 18 200 26 203 31 C207 33 212 33 216 35 C212 37 207 37 203 39 C200 44 196 52 190 56 Z" fill="url(#spP)" stroke="#a89c80" stroke-width="1.3" stroke-linejoin="round"/>
+      <path d="M194 20 C199 28 204 33 214 34.6 M194 50 C199 42 204 37 214 35.4 M198 30 C203 34 208 35 213 35" stroke="#cdbf9f" stroke-width="1" fill="none"/>
+    </g>
+    <!-- lit: charred edge, a cap of grey ash, the glowing cherry and a couple of sparks -->
+    <g class="rv-ash" opacity="${lit ? 1 : 0}">
+      <path d="${charPath}" fill="#2e2118" opacity=".9"/>
+      <path d="M191 15.2 C195 15.6 198 17.6 200.5 20 C203 20.6 204.6 23 205 25.6 C207.4 28 207.6 31 206.6 33 C208 35.4 207.4 38.6 205.6 40.4 C205.4 43.6 203.4 46.4 200.6 47.6 C198.6 51 195 53.6 191 54.8 C193.4 48 194.6 42 194.6 35 C194.6 28 193.4 22 191 15.2Z" fill="url(#spA)" stroke="#5c5751" stroke-width=".9"/>
+      <path d="M196 22.5 q3 2 4.5 5 M197.5 45 q3 -2 4 -5 M198.5 32 q2.5 1 5 0 M198 38.5 q2.5 -.6 4.6 .6" stroke="#5e5953" stroke-width=".8" fill="none" opacity=".8"/>
+      <circle cx="201.5" cy="26.5" r=".8" fill="#46413c"/><circle cx="203.5" cy="41.5" r=".7" fill="#46413c"/><circle cx="199" cy="35.5" r=".6" fill="#46413c"/><circle cx="196.5" cy="29" r=".5" fill="#c9c4bc"/><circle cx="197.5" cy="43" r=".5" fill="#c9c4bc"/>
+      <!-- the burning edge between the paper and the ash -->
+      <ellipse class="rv-ember" cx="192.5" cy="35" rx="6.5" ry="19" fill="url(#spE)" opacity="${lit ? 0.7 : 0}" style="mix-blend-mode:screen"/>
+      <path d="${glowPath}" stroke="#ff5a10" stroke-width="3.6" fill="none" opacity=".55" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="${glowPath}" stroke="#ffd060" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="207.5" cy="27" r="1" fill="#ffd25a"/><circle cx="209" cy="41.5" r=".8" fill="#ff9a2a"/>
+    </g>
+  </svg>`;
+}
+// a soft round puff of smoke (radial gradient, no blur filter, so dozens stay cheap on a phone)
+function rvPuff(parent, x, y, size, tint = 0) {
+  const el = rvMk(parent, 'rv-puff');
+  el.style.width = el.style.height = size.toFixed(0) + 'px';
+  if (tint) el.style.setProperty('--pt', tint);
+  return rvAt(el, x, y);
+}
+async function playSmoke(ev) {
+  const t0 = performance.now();
+  const { from, to, toPlate, victim, thrower } = rvPoints(ev);
+  const W = innerWidth, H = innerHeight, rnd = rng((ev.seq || 9) * 71);
+  const layer = rvLayer('rv-stage'), top = rvLayer('rv-top');
+  const seat = rvSeatBox(toPlate, to);
+  const target = victim ? { x: W / 2, y: H * 0.45 } : rvInward(seat, 140);
+  // where the spliff is held: the thrower's own phone has it big at the bottom; everyone else sees it at the
+  // thrower's seat; the victim sees it coming from the bottom of their screen
+  const mouth = thrower || victim ? { x: W * (victim ? 0.3 : 0.24), y: H - 70 } : { x: from.x, y: from.y };
+  const jw = thrower || victim ? Math.min(W * 0.62, 250) : 104, k = jw / 240;
+  const a = Math.atan2(target.y - mouth.y, target.x - mouth.x);
+  const tipAt = { x: mouth.x + Math.cos(a) * 204 * k, y: mouth.y + Math.sin(a) * 204 * k };
+  const joint = rvMk(layer, 'rv-joint', spliffSvg(jw));
+  joint.style.transformOrigin = `${4 * k}px ${35 * k}px`;
+  const jt = (dx, dy, s = 1, da = 0) => `translate(${(mouth.x - 4 * k + dx).toFixed(1)}px, ${(mouth.y - 35 * k + dy).toFixed(1)}px) rotate(${(a * 180 / Math.PI + da).toFixed(1)}deg) scale(${s})`;
+  const ember = joint.querySelector('.rv-ember');
+  // 1) it slides into place
+  rvGo(joint, [{ transform: jt(-Math.cos(a) * 60, -Math.sin(a) * 60 + 40, 0.7, -25), opacity: 0 }, { transform: jt(0, 0), opacity: 1 }],
+    { duration: 380, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'forwards' });
+  // 2) a lighter flicks on under the tip and the end catches
+  await rvUntil(t0, 380);
+  const fl = rvMk(top, 'rv-lighter', `<svg viewBox="0 0 40 80" width="${(36 * Math.max(k * 1.3, 0.7)).toFixed(0)}"><path class="rv-flame" d="M20 2 C30 16 32 26 26 34 C23 38 17 38 14 34 C8 26 10 16 20 2Z" fill="#ffb02e"/><path d="M20 14 C25 22 25 28 22 32 C20 34 18 34 17 31 C15 27 16 21 20 14Z" fill="#fff3a0"/><rect x="8" y="38" width="24" height="40" rx="5" fill="#e0342b" stroke="#7a120c" stroke-width="2"/><rect x="11" y="36" width="18" height="6" rx="1.5" fill="#bfc6cc" stroke="#5a6268" stroke-width="1.5"/></svg>`);
+  // held under the tip, square to the spliff, its flame pointing at the end of the paper (whichever way it points)
+  const lw = 36 * Math.max(k * 1.3, 0.7), nx = -Math.sin(a), ny = Math.cos(a), reach = 21 * k + lw * 0.95 - 3;
+  rvAt(fl, tipAt.x - Math.cos(a) * 10 * k + nx * reach, tipAt.y - Math.sin(a) * 10 * k + ny * reach);
+  const lr = `rotate(${(a * 180 / Math.PI).toFixed(1)}deg)`;
+  rvGo(fl, [{ transform: `translate(-50%,-50%) ${lr} translateY(30px)`, opacity: 0 }, { transform: `translate(-50%,-50%) ${lr}`, opacity: 1, offset: 0.25 }, { transform: `translate(-50%,-50%) ${lr}`, opacity: 1, offset: 0.8 }, { transform: `translate(-50%,-50%) ${lr} translateY(30px)`, opacity: 0 }],
+    { duration: 700, fill: 'forwards' });
+  Sound.play('rv', 0, 'rv_flick1');
+  Sound.play('rv', 0.19, 'rv_flick2');   // the second flick catches, just as the tip lights
+  await rvUntil(t0, 650);
+  ember.animate([{ opacity: 0 }, { opacity: 0.9 }], { duration: 250, fill: 'forwards' });
+  joint.querySelector('.rv-twist').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' });
+  joint.querySelector('.rv-ash').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, fill: 'forwards' });
+  // a wisp curling up off the tip
+  for (let i = 0; i < 4; i++) {
+    const w = rvPuff(layer, tipAt.x, tipAt.y, 14 + i * 4);
+    rvGone(w, [{ transform: 'translate(-50%,-50%) scale(.4)', opacity: 0.7 }, { transform: `translate(calc(-50% + ${(8 - i * 5).toFixed(0)}px), calc(-50% - ${60 + i * 12}px)) scale(2.2)`, opacity: 0 }],
+      { duration: 1300, delay: i * 180, easing: 'ease-out', fill: 'both' });
+  }
+  // 3) a long drag: the cherry glows and crackles
+  await rvUntil(t0, 1000);
+  Sound.play('rv', 0, 'rv_drag');
+  await rvUntil(t0, 1050);
+  ember.animate([{ opacity: 0.9, transform: 'scale(1)' }, { opacity: 1, transform: 'scale(1.35)', offset: 0.5 }, { opacity: 1, transform: 'scale(1.5)' }],
+    { duration: 550, fill: 'forwards' });
+  ember.style.transformOrigin = '192.5px 35px';
+  joint.animate([{ transform: jt(0, 0) }, { transform: jt(-Math.cos(a) * 10, -Math.sin(a) * 10, 1.02) }], { duration: 550, fill: 'forwards' });
+  // 4) and blows a thick stream of smoke at them
+  await rvUntil(t0, 1650);
+  Sound.play('rv', 0, 'rv_exhale');
+  ember.animate([{ opacity: 1, transform: 'scale(1.5)' }, { opacity: 0.8, transform: 'scale(1)' }], { duration: 500, fill: 'forwards' });
+  if (!victim) {
+    const ws = rvWordSpot(target, 90, 42);
+    rvWord(top, 'PUFF!', ws.x, ws.y - 16, 'smoke', { size: 42, life: 900, delay: 250, rot: -8 });
+    // the stream: puffs leave the tip and roll along to their seat, swelling as they go, then hang over it
+    const big = Math.max(104, seat.w * 1.2);
+    for (let i = 0; i < 26; i++) {
+      const p = rvPuff(layer, tipAt.x, tipAt.y, big * (0.8 + rnd() * 0.4));
+      const end = { x: target.x + (rnd() - 0.5) * seat.w * 0.9, y: target.y + (rnd() - 0.5) * seat.h * 0.9 };
+      const mid = { x: (tipAt.x + end.x) / 2 + (rnd() - 0.5) * 40, y: (tipAt.y + end.y) / 2 + (rnd() - 0.5) * 40 };
+      const T = (pt, sc) => `translate(calc(-50% + ${(pt.x - tipAt.x).toFixed(0)}px), calc(-50% + ${(pt.y - tipAt.y).toFixed(0)}px)) scale(${sc})`;
+      p.animate([{ transform: T(tipAt, 0.3), opacity: 0 }, { transform: T(mid, 0.7), opacity: 0.9, offset: 0.4 }, { transform: T(end, 1 + rnd() * 0.4), opacity: 0.85 }],
+        { duration: 800 + rnd() * 300, delay: i * 32, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'both' });
+      // it hangs there, drifting, and thins out at the end
+      const linger = REVENGE_MS - 1650 - i * 32 - 1100 - 400;
+      p.animate([{ translate: '0 0', opacity: 1 }, { translate: `${((rnd() - 0.5) * 30).toFixed(0)}px ${(-10 - rnd() * 20).toFixed(0)}px`, opacity: 1, offset: 0.8 }, { translate: `${((rnd() - 0.5) * 40).toFixed(0)}px -40px`, opacity: 0 }],
+        { duration: Math.max(500, linger + 400), delay: i * 32 + 1100, easing: 'ease-in-out', fill: 'both', composite: 'add' });
+    }
+    if (seat.el) seat.el.animate([{ filter: 'none' }, { filter: 'brightness(.55) blur(1.5px)', offset: 0.2 }, { filter: 'brightness(.55) blur(1.5px)', offset: 0.85 }, { filter: 'none' }],
+      { duration: REVENGE_MS - 1900, delay: 250 });
+  } else {
+    // the smoke rolls up from the bottom of your screen and fills it; it stays, swirling, until you clear it
+    victimCover('smoke', c => {
+      const hz = rvMk(c, 'rv-fill rv-haze');
+      hz.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1200, fill: 'forwards' });
+      const cols = 4, rows = 6;
+      for (let r = rows - 1; r >= 0; r--) for (let cI = 0; cI < cols; cI++) {
+        const x = (cI + 0.5) / cols * W + (rnd() - 0.5) * W * 0.18, y = (r + 0.5) / rows * H + (rnd() - 0.5) * H * 0.1;
+        const size = W * (0.62 + rnd() * 0.4);
+        const p = rvPuff(c, x, y, size, rnd() < 0.3 ? '1' : 0);
+        const delay = (rows - 1 - r) * 120 + rnd() * 120;
+        p.animate([{ transform: `translate(calc(-50% + ${(tipAt.x - x).toFixed(0)}px), calc(-50% + ${(tipAt.y - y).toFixed(0)}px)) scale(.12)`, opacity: 0 },
+          { transform: 'translate(-50%,-50%) scale(1)', opacity: 0.95 }], { duration: 700, delay, easing: 'cubic-bezier(.25,.7,.35,1)', fill: 'both' });
+        // then it keeps slowly swirling
+        p.animate([{ translate: '0 0', rotate: '0deg' }, { translate: `${((rnd() - 0.5) * 50).toFixed(0)}px ${((rnd() - 0.5) * 40).toFixed(0)}px`, rotate: `${((rnd() - 0.5) * 30).toFixed(0)}deg` }],
+          { duration: 2600 + rnd() * 2200, delay: delay + 700, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
+      }
+    }, 1500, t0);
+    rvWord(top, 'COUGH!', W * 0.66, H * 0.28, 'smoke', { size: 48, life: 900, delay: 1100, rot: 8 });
+    setTimeout(() => shakeScreen(6, 500), 1300);
+  }
+  // the spliff goes back down
+  await rvUntil(t0, 2700);
+  rvGo(joint, [{ opacity: 1 }, { opacity: 0, transform: jt(-Math.cos(a) * 40, -Math.sin(a) * 40 + 30, 0.8, -20) }], { duration: 500, easing: 'ease-in', fill: 'forwards' });
+  await rvUntil(t0, REVENGE_MS - 60);
+  layer.remove(); top.remove();
+}
+
 // ---------- bin ----------
 // rotten fruit
 function rvFruitSvg(kind, s) {
@@ -4927,15 +5161,15 @@ async function playBin(ev) {
 
 
 async function playRevenge(ev) {
-  const run = { poo: playPoo, gun: playGun, hose: playHose, knife: playKnife, bin: playBin, slap: playSlap }[ev.kind];
+  const run = { poo: playPoo, gun: playGun, hose: playHose, knife: playKnife, bin: playBin, slap: playSlap, smoke: playSmoke }[ev.kind];
   if (!run || !S) return;
   const name = id => (S.seats.find(p => p.id === id) || {}).name || '';
   // a one-line caption so everyone knows what's happening
   const cap = document.createElement('div');
   cap.className = 'rv-caption rv-caption-' + ev.kind;
   const youDo = ev.from === S.you.id;
-  const verb = (youDo ? { poo: 'throw poo at', gun: 'unload on', hose: 'hose down', knife: 'stab', bin: 'bin', slap: 'slap' }
-    : { poo: 'throws poo at', gun: 'unloads on', hose: 'hoses down', knife: 'stabs', bin: 'bins', slap: 'slaps' })[ev.kind];
+  const verb = (youDo ? { poo: 'throw poo at', gun: 'unload on', hose: 'hose down', knife: 'stab', bin: 'bin', slap: 'slap', smoke: 'blow smoke at' }
+    : { poo: 'throws poo at', gun: 'unloads on', hose: 'hoses down', knife: 'stabs', bin: 'bins', slap: 'slaps', smoke: 'blows smoke at' })[ev.kind];
   cap.innerHTML = `<b>${esc(youDo ? 'You' : name(ev.from))}</b> ${verb} <b>${esc(ev.to === S.you.id ? 'you' : name(ev.to))}</b>`;
   document.body.appendChild(cap);
   setTimeout(() => cap.remove(), REVENGE_MS);
@@ -4957,7 +5191,8 @@ const PLAY = {
     const stacks = { ...(P ? P.stacks : {}), ...ev.stacks };
     P = { no: ev.no, dealerId: ev.dealerId, inHand: {}, stacks, bets: {}, folded: {}, last: {}, allIn: {}, holes: {}, reveal: {},
       board: [], boardShown: 0, collected: 0, result: null, toAct: null, myCards, shown: {}, equity: null, rabbit: null,
-      streak: P && P.streak ? P.streak : Object.fromEntries(S.seats.map(s => [s.id, s.streak || 0])) };
+      streak: P && P.streak ? P.streak : Object.fromEntries(S.seats.map(s => [s.id, s.streak || 0])),
+      final3: P ? !!P.final3 : !!(S.table.tourney && S.table.tourney.final3) };
     endBarKey = '';
     ev.order.forEach(id => { P.inHand[id] = true; P.holes[id] = 0; });
     fx.querySelectorAll('.fly').forEach(e => e.remove());
@@ -5200,6 +5435,17 @@ const PLAY = {
     await sleep(1100);
   },
   async podium() { await sleep(250); },
+  // tournament: down to the final three (or heads-up): a gold banner, and the felt turns gold
+  async final3(ev) {
+    P.final3 = true;
+    render();
+    const heads = ev.n === 2;
+    tourneyBanner('f3-banner', `<div class="f3-top">${heads ? 'Heads-up' : 'Final'}</div><div class="f3-num">${heads ? '1 v 1' : '3'}</div><div class="f3-sub">${(ev.names || []).map(esc).join(' · ')}</div>`, 2600);
+    Sound.play('shine'); Sound.play('turn', 0.12); Sound.play('turn', 0.3);
+    const felt = qs('.felt');
+    if (felt) felt.animate([{ boxShadow: getComputedStyle(felt).boxShadow }, { boxShadow: '0 0 0 2px #1d110a, 0 0 44px 10px rgba(255,205,60,.6), inset 0 0 70px rgba(0,0,0,.5)', offset: 0.3 }, { boxShadow: getComputedStyle(felt).boxShadow }], { duration: 1800, easing: 'ease-out' });
+    await sleep(1600);
+  },
 
   // squid game: a 3+ win streak. A pink banner, and everyone's penalty slides over to the winner.
   async squid(ev) {
