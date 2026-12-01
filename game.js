@@ -174,7 +174,7 @@ function money(p) {
 // Rough length of each client animation (ms). The server adds these to turn
 // timers and the between-hands pause so nobody is rushed while animations play.
 const ANIM = { start: 650, blind: 580, dealBase: 800, dealCard: 170, fold: 550, check: 500, chips: 720,
-  collect: 850, flop: 1800, street: 1300, runoutPause: 800, reveal: 900, refund: 650, win: 1300, showdown: 3600, show: 1100, rabbit: 2200, bounty: 2600, peel: 7500,
+  collect: 850, flop: 2050, street: 1300, runoutPause: 800, reveal: 900, refund: 650, win: 1300, showdown: 3600, show: 1100, rabbit: 2200, bounty: 2600, peel: 7500,
   squid: 2900, level: 1900, out: 1500, podium: 400, revenge: 4300, revengePick: 12000, revengeWait: 30000, revengeKeep: 120000 };
 
 // Tournament: everyone starts with 10,000 chips; the big blind goes up every 3 minutes through these levels

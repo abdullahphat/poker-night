@@ -598,6 +598,25 @@ test('fuzz: thousands of random hands keep chips conserved', () => {
   console.log(`   simulated ${hands} hands (${sidePots} with side pots)`);
 });
 
+test('rebuying always sits you back in (also after the turn timer sat you out)', () => {
+  const t = new Table({ id: 'RB', smallBlind: 1, bigBlind: 2, buyIn: 200 });
+  const a = t.addPlayer('A', 'ta'), b = t.addPlayer('B', 'tb'), c = t.addPlayer('C', 'tc');
+  // sat out by the timer, then busts: a fresh 100 BB puts them straight back in
+  a.sittingOut = true; a.stack = 0;
+  t.rebuy(a.id, '100');
+  assert.strictEqual(a.sittingOut, false);
+  assert.ok(t.eligible().includes(a));
+  // matching the chip leader too
+  b.sittingOut = true; b.stack = 0;
+  t.rebuy(b.id, 'leader');
+  assert.strictEqual(b.sittingOut, false);
+  // and a top-up
+  c.sittingOut = true; c.stack = 50;
+  t.rebuy(c.id);
+  assert.strictEqual(c.sittingOut, false);
+  assert.strictEqual(t.eligible().length, 3);
+});
+
 // ---------- tournament ----------
 function tourneyTable(n) {
   const t = new Table({ id: 'TT', tournament: true });
