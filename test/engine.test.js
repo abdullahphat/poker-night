@@ -617,6 +617,29 @@ test('rebuying always sits you back in (also after the turn timer sat you out)',
   assert.strictEqual(t.eligible().length, 3);
 });
 
+test('show one card: only that card is face up for everyone else; the other can be shown later; never mid-hand', () => {
+  const t = new Table({ id: 'SH', smallBlind: 1, bigBlind: 2, buyIn: 200 });
+  const a = t.addPlayer('A', 'ta'), b = t.addPlayer('B', 'tb');
+  t.startHand();
+  const [c1, c2] = t.hand.ps[a.id].cards;
+  assert.throws(() => t.showCards(a.id, c1), /when a hand ends/);          // not during the hand
+  t.act(t.hand.toAct, 'fold');                                             // hand over
+  assert.throws(() => t.showCards(a.id, 'Zz'), /isn't one of your cards/);
+  t.showCards(a.id, c1);
+  const seen = t.view(b.id).seats.find(p => p.id === a.id).cards;
+  assert.deepStrictEqual(seen, [c1, '??']);
+  assert.deepStrictEqual(t.view(a.id).seats.find(p => p.id === a.id).cards, [c1, c2]);   // you still see both of yours
+  assert.deepStrictEqual(t.view(a.id).you.shown, [c1, '??']);
+  assert.throws(() => t.showCards(a.id, c1), /already face up/);
+  t.showCards(a.id, c2);
+  assert.deepStrictEqual(t.view(b.id).seats.find(p => p.id === a.id).cards, [c1, c2]);
+  assert.throws(() => t.showCards(a.id), /already face up/);
+  // showing both at once still works
+  t.startHand(); t.act(t.hand.toAct, 'fold');
+  t.showCards(b.id);
+  assert.deepStrictEqual(t.view(a.id).seats.find(p => p.id === b.id).cards, t.hand.ps[b.id].cards);
+});
+
 // ---------- tournament ----------
 function tourneyTable(n) {
   const t = new Table({ id: 'TT', tournament: true });
@@ -631,6 +654,44 @@ test('tournament: 10,000 chips each, 50/100 blinds, no rebuys', () => {
   assert.strictEqual(t.sb, 50); assert.strictEqual(t.bb, 100);
   assert.strictEqual(t.rebuyMax(t.players[0].id), 0);
   assert.throws(() => t.rebuy(t.players[0].id, '100'), /no rebuys/);
+});
+
+test('tournament: everyone antes 0.1 BB into the pot before the blinds (not a bet); cash games have no ante', () => {
+  const t = tourneyTable(4);
+  t.startHand();
+  const h = t.hand;
+  assert.strictEqual(h.ante, 10);
+  for (const id of h.order) assert.strictEqual(h.ps[id].total - h.ps[id].bet, 10);
+  assert.strictEqual(t.potTotal(), 4 * 10 + 50 + 100);
+  const L = t.legalActions(h.toAct);
+  assert.strictEqual(L.toCall, 100);                                    // the ante doesn't count towards calling
+  assert.ok(t.events.some(e => e.t === 'ante' && e.collected === 40));
+  playOut(t);
+  assert.strictEqual(t.players.reduce((a, p) => a + p.stack, 0), 40000);   // no chips made or lost
+  // the ante follows the big blind
+  t.tourney.startedAt -= 99 * 3 * 60e3; t.startHand();
+  assert.strictEqual(t.bb, 16000); assert.strictEqual(t.hand.ante, 1600);
+  // cash game: nothing
+  const c = new Table({ id: 'C', smallBlind: 1, bigBlind: 2, buyIn: 200 });
+  c.addPlayer('a', '1'); c.addPlayer('b', '2'); c.startHand();
+  assert.ok(!c.hand.ante); assert.strictEqual(c.potTotal(), 3);
+});
+
+test('tournament: a player who can only cover part of the ante is all in, and the hand still plays out', () => {
+  const t = tourneyTable(3);
+  const [a, b, c] = t.players;
+  a.stack = 4; b.stack = 6;                      // less than the 10-chip ante
+  t.startHand();
+  assert.ok(t.hand.ps[a.id].allIn && t.hand.ps[b.id].allIn);
+  let g = 0;
+  while (t.handActive()) { assert.ok(g++ < 20); const id = t.hand.toAct; const L = t.legalActions(id); t.act(id, L.canCheck ? 'check' : 'call'); }
+  assert.strictEqual(t.players.reduce((s, p) => s + p.stack, 0), 4 + 6 + 10000);
+  // heads-up, both all in from the antes: runs straight out
+  const u = tourneyTable(2);
+  u.players[0].stack = 5; u.players[1].stack = 7;
+  u.startHand();
+  assert.ok(!u.handActive());
+  assert.strictEqual(u.players.reduce((s, p) => s + p.stack, 0), 12);
 });
 
 test('tournament: blinds go up every 3 minutes through the levels, then stay at 16,000', () => {

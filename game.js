@@ -175,7 +175,7 @@ function money(p) {
 // timers and the between-hands pause so nobody is rushed while animations play.
 const ANIM = { start: 650, blind: 580, dealBase: 800, dealCard: 170, fold: 550, check: 500, chips: 720,
   collect: 850, flop: 2050, street: 1300, runoutPause: 800, reveal: 900, refund: 650, win: 1300, showdown: 3600, show: 1100, rabbit: 2200, bounty: 2600, peel: 7500,
-  squid: 2900, level: 1900, out: 1500, podium: 400, revenge: 4300, revengePick: 12000, revengeWait: 30000, revengeKeep: 120000 };
+  squid: 2900, level: 1900, out: 1500, ante: 750, podium: 400, revenge: 4300, revengePick: 12000, revengeWait: 30000, revengeKeep: 120000 };
 
 // Tournament: everyone starts with 10,000 chips; the big blind goes up every 3 minutes through these levels
 // (small blind = half), then stays at the last one. Last player with chips wins.
@@ -190,7 +190,7 @@ const REVENGES = { poo: 'throws poo at', gun: 'empties a revolver at', hose: 'ho
 // End-of-hand emotes (key -> emoji). One per player per hand.
 const EMOTES = { confused: '😕', angry: '😡', laughing: '😂', freezing: '🥶', fire: '🔥', exploding: '🤯', fighting: '🥊',
   middlefinger: '🖕', vomit: '🤮', shock: '😲', thinking: '🤔',
-  nicehand: '👏', gg: '🤝', thanks: '🙏', sorry: '😬' };
+  nicehand: '👏', gg: '🤝', thanks: '🙏', sorry: '😬', ggs: 'GG', heart: '❤️', kiss: '😘' };
 
 class Table {
   constructor({ id, smallBlind, bigBlind, buyIn, turnSeconds = 30, showEquity = true, sevenTwo = false, squid = false, tournament = false }) {
@@ -359,15 +359,21 @@ class Table {
   }
 
   // After a hand ends, a player may turn their cards face up for everyone (until the next hand starts).
-  showCards(id) {
+  // `card`: show just that one (the other stays face down, '??'); leave it out to show both.
+  // Only once the hand is over; a second call can turn the other card up too.
+  showCards(id, card) {
     const h = this.hand, p = this.player(id);
     if (!p || !h || h.street !== 'done' || !h.ps[id]) throw new Error('You can show your cards when a hand ends');
     h.shownAfter = h.shownAfter || {};
-    if ((h.results && h.results.shown[id]) || h.shownAfter[id]) throw new Error('Your cards are already face up');
-    h.shownAfter[id] = h.ps[id].cards;
-    this.addLog(`${p.name} shows ${h.ps[id].cards.join(' ')}`);
+    if (h.results && h.results.shown[id]) throw new Error('Your cards are already face up');
+    const all = h.ps[id].cards, prev = h.shownAfter[id] || all.map(() => '??');
+    if (card && !all.includes(card)) throw new Error("That isn't one of your cards");
+    const next = all.map((c, i) => (!card || c === card || prev[i] === c ? c : '??'));
+    if (next.every((c, i) => c === prev[i])) throw new Error(card ? 'That card is already face up' : 'Your cards are already face up');
+    h.shownAfter[id] = next;
+    this.addLog(`${p.name} shows ${next.filter(c => c !== '??').join(' ')}`);
     this.animMs = 0;
-    this.emit('show', { id, cards: h.ps[id].cards }, ANIM.show);
+    this.emit('show', { id, cards: next }, ANIM.show);
   }
 
   // Rabbit hunt: after a hand that ended before the river, show what the rest of the board would have been
@@ -460,6 +466,7 @@ class Table {
     h.startStacks = stacks;
     this.emit('start', { no: this.handNo, dealerId: dealer.id, order, stacks }, ANIM.start);
     if (this.levelUp) { this.emit('level', this.levelUp, ANIM.level); this.levelUp = null; }
+    if (this.tourney) this.postAntes();
     this.postBlind(sbId, this.sb, 'SB');
     this.postBlind(bbId, this.bb, 'BB');
     h.currentBet = this.bb;
@@ -483,6 +490,25 @@ class Table {
     // Preflop: heads-up the dealer (SB) acts first; otherwise the player after the BB (or after the straddle).
     const firstIdx = n === 2 ? order.indexOf(dealer.id) : straddleIdx >= 0 ? 3 % n : 2 % n;
     this.advanceFrom(firstIdx);
+  }
+
+  // Tournament ante: everyone dealt in puts 0.1 BB straight into the pot before the blinds. It counts towards the
+  // pot (and side pots) but isn't a bet, so it doesn't change what anyone has to call.
+  anteAmount() { return this.tourney ? Math.max(1, Math.round(this.bb / 10)) : 0; }
+  postAntes() {
+    const h = this.hand, ante = this.anteAmount();
+    if (!ante) return;
+    const paid = {}, stacks = {};
+    for (const id of h.order) {
+      const p = this.player(id), hp = h.ps[id];
+      const pay = Math.min(ante, p.stack);
+      p.stack -= pay; hp.total += pay;
+      if (p.stack === 0) hp.allIn = true;
+      paid[id] = pay; stacks[id] = p.stack;
+    }
+    h.ante = ante;
+    this.addLog(`Everyone antes ${this.fmt(ante)}`);
+    this.emit('ante', { ante, paid, stacks, collected: this.potTotal() }, ANIM.ante);
   }
 
   postBlind(id, amount, label) {
@@ -950,7 +976,7 @@ class Table {
       T.level = level;
       this.bb = TOURNEY_BBS[level]; this.sb = this.bb / 2;
       this.addLog(`Blinds up: ${this.sb}/${this.bb}`);
-      this.levelUp = { level: level + 1, sb: this.sb, bb: this.bb };   // announced right after the hand's 'start'
+      this.levelUp = { level: level + 1, sb: this.sb, bb: this.bb, ante: this.anteAmount() };   // announced right after the hand's 'start'
     }
   }
   tourneyLevel(now = Date.now()) {
@@ -1047,6 +1073,7 @@ class Table {
       paused: !!T.pausedAt && !T.over, started: !!T.startedAt, entrants: T.entrants || this.players.length,
       alive: this.alive().length, over: T.over, podium: T.podium, fast: T.fast,
       out: T.out.map(o => ({ ...o })), place: me && me.out ? me.out : 0, stack: TOURNEY_STACK,
+      difficulty: T.difficulty || null, ante: this.anteAmount(),
     };
   }
 
@@ -1057,7 +1084,8 @@ class Table {
     const seats = this.players.map(p => {
       const hp = h && h.ps[p.id];
       let cards = null;
-      if (hp && h.shownAfter && h.shownAfter[p.id]) cards = hp.cards;
+      if (hp && p.id === forId) cards = hp.cards;   // your own two cards, always (folded too)
+      else if (hp && h.shownAfter && h.shownAfter[p.id]) cards = h.shownAfter[p.id].slice();   // may be one card ('??' for the other)
       else if (hp && !hp.folded) {
         if (p.id === forId) cards = hp.cards;
         else if ((h.results && h.results.shown[p.id]) || h.revealed) cards = hp.cards;
@@ -1079,7 +1107,7 @@ class Table {
       table: { id: this.id, sb: this.sb, bb: this.bb, buyIn: this.buyIn, started: this.started,
         handNo: this.handNo, turnSeconds: this.turnSeconds, maxSeats: MAX_SEATS, sevenTwo: this.sevenTwo, squid: this.squid,
         tourney: this.tourneyView(forId) },
-      you: me ? { id: me.id, seat: me.seat, isHost: me.isHost, stack: me.stack, sittingOut: me.sittingOut, straddle: !!me.straddle, rebuyMax: this.rebuyMax(me.id),
+      you: me ? { shown: h && h.shownAfter && h.shownAfter[me.id] ? h.shownAfter[me.id].slice() : null, id: me.id, seat: me.seat, isHost: me.isHost, stack: me.stack, sittingOut: me.sittingOut, straddle: !!me.straddle, rebuyMax: this.rebuyMax(me.id),
         matchLeader: me.stack === 0 ? this.leaderStack(me.id) : 0,
         revenge: (r => r ? { by: r.by, hand: r.hand, why: r.why, pot: r.pot, seen: r.seen, left: Math.max(0, r.until - Date.now()) } : null)(this.revengeFor(me.id)),
         inHand: !!(h && h.ps[forId] && this.handActive()) } : null,

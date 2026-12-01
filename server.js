@@ -130,9 +130,11 @@ function driveBots(entry) {
       const id = p.id;
       const rv = t.revengeFor(id);
       if (rv) {
-        // an AI always hits back at a person who stacked it; at another AI only sometimes, so all-AI tables keep moving
+        // an AI always hits back at a person who stacked it; at another AI only sometimes, so all-AI tables keep moving.
+        // In a tournament it's a coin flip either way, and when it does, it's straight away (no thinking pause).
         const at = t.player(rv.by);
-        if (at && at.bot && Math.random() < 0.6) { try { takeRevenge(entry, id, 'skip'); } catch (e) {} }
+        const skip = t.tourney ? Math.random() < 0.5 : !!(at && at.bot && Math.random() < 0.6);
+        if (skip) { try { takeRevenge(entry, id, 'skip'); } catch (e) {} }
         else setTimeout(() => {
           try {
             if (!t.revengeFor(id)) return;
@@ -140,7 +142,7 @@ function driveBots(entry) {
             takeRevenge(entry, id, kinds[Math.floor(Math.random() * kinds.length)]);
             broadcast(entry);
           } catch (e) { console.error('bot revenge', e); }
-        }, after + 1800 + Math.random() * 1500);
+        }, t.tourney ? after : after + 1800 + Math.random() * 1500);
       }
       const won = res.winners.some(w => w.id === id);
       const showed = res.shown && res.shown[id];
@@ -163,6 +165,18 @@ function addBotTo(t, prof) {
   const pool = Bot.PROFILES[prof].names.concat(Bot.NAMES);
   const name = pool.find(n => !used.has(n.toLowerCase())) || `Bot ${t.players.length + 1}`;
   return t.addBot(name, Bot.persona(prof));
+}
+// Tournament field (8 AIs) by difficulty: easy has 1-2 REGs (the GTO-style AI), medium 3-5, hard 6-8.
+// The other seats are a fresh random mix of the other types, and the seating is shuffled every time.
+const TOURNEY_REGS = { easy: [1, 2], medium: [3, 5], hard: [6, 8] };
+function tourneyField(difficulty) {
+  const [lo, hi] = TOURNEY_REGS[difficulty] || TOURNEY_REGS.medium;
+  const regs = lo + Math.floor(Math.random() * (hi - lo + 1));
+  const others = Bot.PROFILE_KEYS.filter(k => k !== 'reg');
+  const field = Array(regs).fill('reg');
+  let bag = [];
+  while (field.length < 8) { if (!bag.length) bag = shuffle(others.slice()); field.push(bag.pop()); }   // every type before any repeats
+  return shuffle(field);
 }
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
@@ -251,7 +265,7 @@ const api = {
     const id = code();
     const table = new Table({ id, smallBlind: sb, bigBlind: bb, buyIn, turnSeconds, sevenTwo: !!body.sevenTwo, squid: !!body.squid, tournament });
     const entry = { table, clients: new Set(), lastActive: Date.now(), nextHandTimer: null,
-      settings: { tournament, turnSeconds, sevenTwo: !!body.sevenTwo, squid: !!body.squid, botProfile: body.botProfile, botLevel: body.botLevel } };
+      settings: { tournament, difficulty: TOURNEY_REGS[body.difficulty] ? body.difficulty : 'medium', turnSeconds, sevenTwo: !!body.sevenTwo, squid: !!body.squid, botProfile: body.botProfile, botLevel: body.botLevel } };
     tables.set(id, entry);
     const token = crypto.randomBytes(16).toString('hex');
     table.addPlayer(cleanName(body.name), token);
@@ -259,8 +273,10 @@ const api = {
     const bots = tournament ? 8 : int(body.bots || 0, 'AI opponents', 0, 8);
     // one profile for every AI, or 'mixed': a different profile in each seat
     const mix = shuffle(Bot.PROFILE_KEYS.slice());
+    const field = tournament ? tourneyField(entry.settings.difficulty) : null;
+    if (tournament) table.tourney.difficulty = entry.settings.difficulty;
     for (let i = 0; i < bots; i++) {
-      const prof = Bot.PROFILES[body.botProfile] ? body.botProfile : body.botLevel === 'pro' ? 'reg' : mix[i % mix.length];
+      const prof = field ? field[i] : Bot.PROFILES[body.botProfile] ? body.botProfile : body.botLevel === 'pro' ? 'reg' : mix[i % mix.length];
       addBotTo(table, prof);
     }
     return { tableId: id, token };
@@ -320,7 +336,7 @@ const api = {
         if (!t.players.some(x => !x.bot)) for (const b of t.players.slice()) t.removePlayer(b.id);
         break;
       case 'show':
-        t.showCards(p.id);
+        t.showCards(p.id, typeof body.card === 'string' ? body.card : undefined);
         // give everyone a moment to see the cards before the next hand is dealt
         if (entry.nextHandTimer) startNextHandIn(entry, Math.max(entry.nextHandAt - Date.now(), t.animMs + 1200));
         break;
@@ -422,6 +438,8 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, await fn(body));
     }
     if (req.method === 'GET' && url.pathname === '/healthz') return send(res, 200, 'ok');
+    // the version this server is running: the start screen checks it so it can update before you sit down
+    if (req.method === 'GET' && url.pathname === '/api/build') return send(res, 200, { build: BUILD });
     if (req.method === 'GET') return serveStatic(req, res, url.pathname);
     send(res, 405, 'Method not allowed');
   } catch (e) {

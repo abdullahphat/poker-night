@@ -10,7 +10,7 @@ No-limit Texas Hold'em for you and your friends, played online in the browser an
 - **Chips:** 10 colour-coded denominations (1p, 5p, 25p, £1, £5, £25, £100, £500, £1k, £5k). Every bet and the pot are drawn as real chip stacks, with the amount shown. The menu has a colour key.
 - **Animations:**
   - Hole cards are dealt one at a time around the table.
-  - The flop is three separate animations played back to back: three cards are dealt quickly face down onto the same spot, the whole pack flips over side to side to show the first card for half a second, then the other two slide out exactly onto their spots. The turn and river come one at a time.
+  - The flop is three separate animations played back to back: three cards are dealt quickly face down onto the same spot, the whole pack flips over side to side (the first card swinging out to the right and the third to the left as it turns, like a real pack with depth) to show the first card for half a second, then the other two slide out exactly onto their spots. The turn and river come one at a time.
   - Bets fly in front of each player, then slide together into the pot before the next street is dealt.
   - Folded cards go to the muck, and the pot slides to the winner(s).
   - Between hands the table is swept and the dealer button moves on.
@@ -24,7 +24,7 @@ No-limit Texas Hold'em for you and your friends, played online in the browser an
   - Every sound is mixed soft and at the same loudness as the chips, never louder.
   - The recordings are in `public/sounds/`.
   - There's a mute button in the top bar. On iPhone, the silent switch also mutes them.
-  - **Tap for sound:** iPhones only start sound after a tap. If you reopen the game or come back to it, a small "Tap for sound" reminder appears until you touch the screen.
+  - **Tap for sound:** iPhones only start sound after a tap. The start screen updates itself to the latest version before you sit down (when the app opens, comes back to the front, and every minute), so your tap on Create or Join switches sound on and a new table never starts silent. If a page does have to reload at a table, a "Tap anywhere for sound" reminder shows until you touch the screen.
 - **Betting:** after the flop, there are presets for 33%, 50%, 75% and Pot. Before the flop, the presets are 2x, 2.5x, 3x and Pot. Each preset shows its amount, and there's a slider and an All-in button.
 - **Winner animation:** the winning five cards lift one by one with a gold glow, the rest dim, and a WINNER banner shows the hand and amount.
 - **Results table:** tap the small chart button for live buy-ins, stacks and win/loss for every player, including anyone who has left.
@@ -53,9 +53,11 @@ No-limit Texas Hold'em for you and your friends, played online in the browser an
   - **Shine:** at a 7-2 table, being dealt 7-2 gets the premium-hand shine.
 - **All-in equity:** when players are all-in and the hands are turned face up, each player's chance of winning shows by their cards. It updates as the flop, turn and river land; the leader is in green.
 - **See the rest of the board:** if a hand ends before the river, anyone can tap the board to quickly see what the remaining cards would have been. These are the real next cards from the deck, shown dashed.
-- **Chat:** tap the speech-bubble button to type messages. Each message pops up above the sender's seat, and unread messages show a red badge. Emoji suggestions sit under the text box, ranked by what you type (e.g. "lol" → 😂, "wtf" → 😲, "hmm" → 🤔).
+- **Chat:** tap the speech-bubble button to type messages. Each message pops up above the sender's seat, and unread messages show a red badge. Emoji suggestions sit under the text box, ranked by what you type (e.g. "lol" → 😂, "wtf" → 😲, "hmm" → 🤔, "gg" → GG, "love" → ❤️, "mwah" → 😘).
 - **Show cards:** when a hand ends, anyone whose cards weren't shown can tap Show cards. Their cards flip face up for everyone and the table flashes.
-- **Emotes:** at the end of each hand you get 3 emotes that fit how it went. There are 15 in total: 😕 confused, 😡 angry, 😂 laughing, 🥶 freezing, 🔥 on fire, 🤯 head exploding, 🥊 fighting, 🖕 middle finger, 🤮 vomit, 😲 shock, 🤔 thinking, plus four with a caption: 👏 Nice hand, 🤝 Good game, 🙏 Thank you and 😬 Sorry. Each pops up animated above your seat. Send as many as you like.
+  - **Show just one:** tap one of your cards at any time to select it (it lifts slightly and brightens; tap again to deselect). When the hand ends the button says "Show K♦" (or whichever card) and only that card turns face up for everyone; the other stays face down. A small 👁 badge marks the card you've shown, and you can still "Show the other card too" afterwards.
+  - **Never mid-hand:** cards can only be shown once the hand is over.
+- **Emotes:** at the end of each hand you get 3 emotes that fit how it went. There are 18 in total: 😕 confused, 😡 angry, 😂 laughing, 🥶 freezing, 🔥 on fire, 🤯 head exploding, 🥊 fighting, 🖕 middle finger, 🤮 vomit, 😲 shock, 🤔 thinking, plus four with a caption: 👏 Nice hand, 🤝 Good game, 🙏 Thank you and 😬 Sorry, a gold **GG**, ❤️ and 😘. Each pops up animated above your seat. Send as many as you like.
 - **Revenge when you get stacked or lose a big pot:** if you lose all your chips in a hand, or lose a pot of 100 BB or more that you put at least 10 BB into, you get a few seconds to pick a revenge on whoever won it:
   - **💩 Poo:** a hand scoops up a handful and throws it. It splats over their name and cards, and on their phone a brown mush slams into the screen.
   - **Revolver:** six shots their way. On their phone, bullet holes (black voids with black pixel debris) punch through the screen while the table shakes.
@@ -72,10 +74,13 @@ No-limit Texas Hold'em for you and your friends, played online in the browser an
   - **Penalties:** at 3 in a row, every other player dealt in pays you 1 BB. It's 2 BB at 4, 4 BB at 5, 8 BB at 6, and it keeps doubling. A pink "3 in a row!" banner shows, and the chips slide over to you.
 - **Solo mode:** on the start page, choose "🤖 Solo vs AI" under "Who's playing". Pick 1 (heads-up), 2, 3 or 5 AI opponents and an opponent type, then tap "Deal me in". You're dealt in within a few seconds using the stakes, buy-in and game options you chose. Friends can still join with the table link later.
 - **Tournament:** in solo mode, choose "🏆 Tournament" under Format, then "Start the tournament".
-  - **The table:** a full table of 9, you and 8 AIs (with the opponent type you picked). Everyone starts with 10,000 chips, and amounts show as chips rather than pounds.
+  - **The table:** a full table of 9, you and 8 AIs.
+  - **Difficulty:** pick Easy, Medium or Hard (instead of an opponent type). Easy puts 1–2 REGs (the GTO-style AI) in the field, Medium 3–5 and Hard 6–8. Any other seats are a random mix of TAG, NIT, LAG, FISH and MANIAC (each type before any repeats), and the field and seating are shuffled fresh for every tournament, including "New tournament", which keeps your difficulty. Everyone starts with 10,000 chips, and amounts show as chips rather than pounds.
   - **Blinds:** start at 50/100 and go up every 3 minutes. The big blind goes 100 → 150 → 200 → 300 → 400 → 600 → 800 → 1,000 → 1,200 → 1,600 → 2,000 → 3,000 → 4,000 → 6,000 → 8,000 → 10,000 → 12,000 → 16,000, then stays there (the small blind is always half). New blinds start with the next hand, with a gold "Blinds up" banner.
+  - **Ante:** every hand, everyone dealt in antes 0.1 big blind (10 chips at 50/100, rising with the blinds) before the blinds. The antes fly straight into the pot, so it starts with something in it. An ante isn't a bet, so it doesn't change what anyone has to call. A player who can't cover it is all-in for what they have.
   - **Top bar:** shows the level, a countdown to the next one, the blinds and how many players are left. The clock pauses while you're away from the app.
   - **No rebuys:** when someone runs out of chips they're knocked out, with a banner showing their finishing place. If two go out in the same hand, whoever started the hand with more chips finishes higher. Sitting out doesn't stop the blinds: you're dealt in and folded. Quitting counts as being knocked out.
+  - **AI revenge:** when an AI is knocked out or loses a big pot, it's a 50/50 whether it takes revenge, and if it does, it happens straight away.
   - **When you're knocked out:** you can only start a new tournament or exit. The AIs play the rest out instantly, so you go straight to the final podium.
   - **The end:** the last player with chips wins. A podium shows 1st, 2nd and 3rd (with confetti if you won) and where you finished, with "New tournament" and "Exit".
   - **Standings:** the chart button shows everyone still in by chips, then everyone knocked out by finishing place.

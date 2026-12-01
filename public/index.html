@@ -331,8 +331,8 @@
     82% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -60%) scale(.96); } }
   /* tap-for-sound reminder */
   .sound-tap { position: fixed; left: 50%; top: calc(52px + var(--safe-t)); transform: translateX(-50%); z-index: 26;
-    padding: 7px 14px; border-radius: 999px; background: rgba(20,32,26,.92); border: 1px solid rgba(240,199,94,.6); color: #f6d77c;
-    font-size: 13px; font-weight: 800; box-shadow: 0 6px 18px rgba(0,0,0,.45); animation: hintpulse 1.8s ease-in-out infinite; }
+    padding: 10px 18px; border-radius: 999px; background: rgba(20,32,26,.95); border: 1.5px solid rgba(240,199,94,.8); color: #f6d77c;
+    font-size: 15px; font-weight: 800; white-space: nowrap; box-shadow: 0 6px 18px rgba(0,0,0,.45); animation: hintpulse 1.8s ease-in-out infinite; }
   /* waiting-bar toggles */
   .toggles { display: flex; gap: 8px; flex: none; }
   .tgl { display: flex; align-items: center; gap: 7px; padding: 10px 12px; border-radius: 12px; background: #183327; font-weight: 700; font-size: 14px;
@@ -451,6 +451,16 @@
   .em-thinking { animation: em-ponder 1.2s ease-in-out .3s 2; }
   .em-nicehand { animation: em-clap .2s ease-in-out .3s 8; }
   .em-gg { animation: em-shakehand .26s ease-in-out .3s 6; }
+  /* "GG" in bold gold lettering (buttons, chat and floating over a seat) */
+  .gg-txt { display: inline-block; font: 900 .74em/1 -apple-system, system-ui, sans-serif; letter-spacing: -.02em;
+    background: linear-gradient(#fff3b8, #f2c23a 55%, #b9810c); -webkit-background-clip: text; background-clip: text; color: transparent;
+    -webkit-text-stroke: .6px rgba(90,55,0,.55); filter: drop-shadow(0 2px 3px rgba(0,0,0,.55)); }
+  .em-ggs { animation: em-gg-pop .5s cubic-bezier(.2,1.4,.4,1) .25s 3 alternate; }
+  @keyframes em-gg-pop { from { transform: scale(1) rotate(0); } to { transform: scale(1.22) rotate(-6deg); } }
+  .em-heart { animation: em-beat .45s ease-in-out .2s 4; }
+  @keyframes em-beat { 0%, 100% { transform: scale(1); } 30% { transform: scale(1.25); } 60% { transform: scale(.95); } }
+  .em-kiss { animation: em-kiss .5s ease-in-out .25s 3 alternate; }
+  @keyframes em-kiss { from { transform: rotate(0) scale(1); } to { transform: rotate(-12deg) scale(1.15); } }
   .em-thanks { animation: em-bow .7s ease-in-out .3s 2; transform-origin: 50% 90%; }
   .em-sorry { animation: em-cringe .5s ease-in-out .3s 3; }
   @keyframes em-clap { 0%,100% { transform: scale(1); } 50% { transform: scale(.82) rotate(-6deg); } }
@@ -550,6 +560,12 @@
   .bust-card.tq-card { background: linear-gradient(rgba(58,10,14,.96), rgba(24,4,6,.97)); border: 1.5px solid rgba(255,90,90,.45); border-radius: 20px;
     padding: 18px 16px 16px; box-shadow: 0 16px 50px rgba(0,0,0,.7), 0 0 40px rgba(255,40,40,.2); width: min(290px, 82%); }
   .bust-card.tq-card .bust-exit { background: rgba(255,255,255,.1); }
+  /* your hole cards: tap one to select it (to show just that card when the hand ends) */
+  #me-area .slot { position: relative; cursor: pointer; transition: transform .18s cubic-bezier(.2,.9,.3,1.2), filter .18s ease; }
+  #me-area .slot.sel { transform: translateY(-9px); filter: brightness(1.13); }
+  #me-area .slot.sel .c { box-shadow: 0 12px 20px rgba(0,0,0,.45), 0 0 0 1.5px rgba(255,255,255,.55); }
+  #me-area .slot.shown::after { content: '👁'; position: absolute; top: -9px; right: -7px; width: 24px; height: 24px; border-radius: 50%;
+    display: grid; place-items: center; font-size: 13px; background: #0b1f17; border: 1.5px solid rgba(255,255,255,.7); box-shadow: 0 2px 6px rgba(0,0,0,.5); z-index: 2; }
   .bust-wait { font-size: 13px; color: #ffd9d4; display: flex; align-items: center; justify-content: center; gap: 8px; margin: -2px 0 2px; }
   .bust-wait i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid rgba(255,255,255,.3); border-top-color: #fff; animation: spin .8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
@@ -923,7 +939,7 @@
         <button class="pill on" data-f="cash">💷 Cash game</button>
         <button class="pill" data-f="tourney">🏆 Tournament</button>
       </div>
-      <p class="hint hidden" id="format-hint" style="margin-top:6px"><b>🏆 Tournament:</b> a full table of 9 (you and 8 AIs). Everyone starts with 10,000 chips, blinds start at 50/100 and go up every 3 minutes. No rebuys: last one standing wins, with a podium for the top 3.</p>
+      <p class="hint hidden" id="format-hint" style="margin-top:6px"><b>🏆 Tournament:</b> a full table of 9 (you and 8 AIs, a fresh mix of player types every time). Everyone starts with 10,000 chips, blinds start at 50/100 and go up every 3 minutes. No rebuys: last one standing wins, with a podium for the top 3.</p>
       <div id="nbots-wrap">
       <label class="f">AI opponents</label>
       <div class="pills" id="nbots">
@@ -933,6 +949,16 @@
         <button class="pill" data-n="5">5 · full ring</button>
       </div>
       </div>
+      <div id="diff-wrap" class="hidden">
+      <label class="f">Difficulty</label>
+      <div class="pills" id="difficulty">
+        <button class="pill" data-d="easy">🙂 Easy</button>
+        <button class="pill on" data-d="medium">😐 Medium</button>
+        <button class="pill" data-d="hard">😈 Hard</button>
+      </div>
+      <p class="hint" id="diff-hint" style="margin-top:6px"></p>
+      </div>
+      <div id="bprof-wrap">
       <label class="f">Opponent type</label>
       <div class="pills" id="bprofiles">
         <button class="pill on" data-p="mixed">🎲 Mixed</button>
@@ -944,6 +970,7 @@
         <button class="pill" data-p="maniac">🤪 MANIAC</button>
       </div>
       <p class="hint" id="bprofile-hint" style="margin-top:6px"></p>
+      </div>
     </div>
     <div id="cash-opts">
     <label class="f">Stakes (small / big blind)</label>
@@ -1028,7 +1055,7 @@
 <div id="fx"></div>
 <div id="sheet-root"></div>
 <div id="toast" class="toast hidden"></div>
-<button id="sound-tap" class="sound-tap hidden" aria-label="Turn on sound">🔈 Tap for sound</button>
+<button id="sound-tap" class="sound-tap hidden" aria-label="Turn on sound">🔈 Tap anywhere for sound</button>
 
 <script>
 'use strict';
@@ -1382,7 +1409,7 @@ function cardHtml(c, cls = '', style = '') {
 // =====================================================================
 // home screen
 // =====================================================================
-let choice = { sb: 1, bb: 2, x: 100, s: 30, custom: false, solo: false, bots: 1, botProfile: 'mixed' };
+let choice = { sb: 1, bb: 2, x: 100, s: 30, custom: false, solo: false, bots: 1, botProfile: 'mixed', difficulty: 'medium' };
 // AI player types, for practising exploits (the server has the matching strategies in profiles.js)
 const BOT_PROFILES = {
   reg: { icon: '🧠', label: 'REG', blurb: 'a GTO-style regular', tip: 'Balanced and hard to exploit. Play solid and look for small edges.' },
@@ -1429,11 +1456,23 @@ function syncFormat() {
   $('nbots-wrap').classList.toggle('hidden', tour);
   $('cash-opts').classList.toggle('hidden', tour);
   $('format-hint').classList.toggle('hidden', !tour);
+  // a tournament's field comes from the difficulty, not a chosen opponent type
+  $('diff-wrap').classList.toggle('hidden', !tour);
+  $('bprof-wrap').classList.toggle('hidden', tour);
+  diffHint();
   $('create-btn').textContent = tour ? '🏆 Start the tournament' : choice.solo ? 'Deal me in' : 'Create table';
   $('create-hint').textContent = tour ? 'You against 8 AI opponents. Play chips only.'
     : choice.solo ? 'A private table with AI opponents. You can still invite friends with the link later. Play chips only.'
     : "You'll get a link to send to friends. Up to 9 players. Play chips only.";
 }
+// how many REGs (the GTO-style AI) sit among the 8 AIs; the rest are a random mix of the other types
+const DIFF_HINT = {
+  easy: '1–2 REGs (the GTO-style AI) among the 8 AIs; the rest a random mix of TAG, NIT, LAG, FISH and MANIAC.',
+  medium: '3–5 REGs (the GTO-style AI) among the 8 AIs; the rest a random mix of the other types.',
+  hard: '6–8 REGs (the GTO-style AI) among the 8 AIs; any other seats a random mix of the other types.',
+};
+function diffHint() { $('diff-hint').textContent = DIFF_HINT[choice.difficulty] || ''; }
+setupPills('difficulty', d => { choice.difficulty = d.d; diffHint(); });
 setupPills('formats', d => { choice.tourney = d.f === 'tourney'; syncFormat(); });
 setupPills('nbots', d => { choice.bots = +d.n; });
 function profileHint() {
@@ -1474,7 +1513,7 @@ $('create-btn').onclick = async () => {
     }
     const name = $('c-name').value.trim();
     store.set('poker:name', name);
-    const r = await post('create', { name, tournament: !!(choice.solo && choice.tourney), smallBlind: sb, bigBlind: bb, buyIn: bb * choice.x, turnSeconds: choice.s, sevenTwo: !!choice.sevenTwo, squid: !!choice.squid, bots: choice.solo ? choice.bots : 0, botProfile: choice.botProfile });
+    const r = await post('create', { name, tournament: !!(choice.solo && choice.tourney), smallBlind: sb, bigBlind: bb, buyIn: bb * choice.x, turnSeconds: choice.s, sevenTwo: !!choice.sevenTwo, squid: !!choice.squid, bots: choice.solo ? choice.bots : 0, botProfile: choice.botProfile, difficulty: choice.difficulty });
     enterTable(r.tableId, r.token);
   } catch (e) { $('create-err').textContent = e.message; }
 };
@@ -1549,6 +1588,24 @@ function connect() {
 // The version of the app this page is (the server stamps it in when it sends the page). If the server has
 // been updated since this page was opened, reload to the new version as soon as you're not playing a hand.
 const BUILD = '__BUILD__';
+// Phones only allow sound after a tap, and a reload needs a fresh tap. So the start screen updates itself to the
+// latest version straight away (when the app opens, comes back to the front, and every minute while it's showing),
+// before you tap Create or Join: that tap then switches sound on for the table, instead of the table starting silent.
+function checkVersionOnHome() {
+  if (BUILD.startsWith('__') || reloadIfOutdated.going || document.hidden) return;
+  if (!$('game').classList.contains('hidden')) return;      // at a table: handled between hands
+  fetch('/api/build', { cache: 'no-store' }).then(r => r.json()).then(d => {
+    if (d && d.build && d.build !== BUILD && $('game').classList.contains('hidden') && !reloadIfOutdated.going) {
+      reloadIfOutdated.going = true;
+      location.reload();
+    }
+  }).catch(() => {});
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersionOnHome(); });
+window.addEventListener('pageshow', checkVersionOnHome);
+setInterval(checkVersionOnHome, 60e3);
+setTimeout(checkVersionOnHome, 400);
+
 function reloadIfOutdated(st) {
   if (!st || !st.build || BUILD.startsWith('__') || st.build === BUILD || reloadIfOutdated.going) return;
   const playing = st.hand && st.hand.street !== 'done' && st.you && st.you.inHand && !(st.seats.find(p => p.id === st.you.id) || {}).folded;
@@ -1624,8 +1681,8 @@ function presFromState(st) {
     if (!s.inHand) continue;
     M.inHand[s.id] = true; M.bets[s.id] = s.bet; M.folded[s.id] = s.folded; M.last[s.id] = s.last; M.allIn[s.id] = s.allIn;
     M.holes[s.id] = s.cards ? s.cards.length : 0;
-    if (s.id === st.you.id) M.myCards = s.cards;
-    else if (s.cards && s.cards[0] !== '??') M.reveal[s.id] = s.cards;
+    if (s.id === st.you.id) { M.myCards = s.cards; M.myShown = st.you.shown || null; }
+    else if (s.cards && s.cards.some(c => c !== '??')) M.reveal[s.id] = s.cards;   // one card shown counts too
   }
   return M;
 }
@@ -1922,7 +1979,9 @@ function render() {
     for (let j = 0; j < 2; j++) {
       const c = j < holes ? (M.myFaceDown ? '??' : mine[j]) : null;
       const look = (M.folded[you.id] ? ' dim' : '') + (showWin && !M.folded[you.id] ? winCls(c) : '');
-      cards += `<div class="slot" data-j="${j}">${c ? cardHtml(c, 'lg' + look, winStyle(c)) : '<div class="c lg ghost"></div>'}</div>`;
+      const sel = c && c !== '??' && cardSel && cardSel.no === M.no && cardSel.j === j;
+      const shownMe = c && M.myShown && M.myShown[j] && M.myShown[j] !== '??';
+      cards += `<div class="slot${sel ? ' sel' : ''}${shownMe ? ' shown' : ''}" data-j="${j}">${c ? cardHtml(c, 'lg' + look, winStyle(c)) : '<div class="c lg ghost"></div>'}</div>`;
     }
     let desc = 'Your stack';
     if (M.folded[you.id]) desc = 'Folded';
@@ -2204,11 +2263,16 @@ const activePlayers = () => S.seats.filter(p => !p.sittingOut && p.stack > 0).le
 // ---------- end of hand: show your cards, send an emote ----------
 const EMOTES = { confused: '😕', angry: '😡', laughing: '😂', freezing: '🥶', fire: '🔥', exploding: '🤯', fighting: '🥊',
   middlefinger: '🖕', vomit: '🤮', shock: '😲', thinking: '🤔',
-  nicehand: '👏', gg: '🤝', thanks: '🙏', sorry: '😬' };
+  nicehand: '👏', gg: '🤝', thanks: '🙏', sorry: '😬', ggs: 'GG', heart: '❤️', kiss: '😘' };
+// how an emote looks on a button or floating over a seat: "GG" is lettering, the rest are emoji
+const emoteFace = k => (k === 'ggs' ? '<span class="gg-txt">GG</span>' : EMOTES[k]);
 // phrase emotes float up with a little caption so nobody misreads them
 const EMOTE_CAPTION = { nicehand: 'Nice hand', gg: 'Good game', thanks: 'Thank you', sorry: 'Sorry' };
 // words that suggest each emote while you type a chat message
 const EMOTE_WORDS = {
+  ggs: ['gg', 'ggs', 'good game', 'wp', 'well played', 'gg wp'],
+  heart: ['love', 'heart', '<3', 'ily', 'luv', 'cute', 'aww', 'bae'],
+  kiss: ['kiss', 'mwah', 'muah', 'xx', 'xoxo', 'smooch', 'kisses'],
   laughing: ['lol', 'haha', 'lmao', 'funny', 'ha', 'lul', 'rofl'], angry: ['angry', 'mad', 'rage', 'ffs', 'annoyed', 'rigged'],
   confused: ['what', 'huh', 'confused', 'why', 'how', '?'], freezing: ['cold', 'freeze', 'frozen', 'ice', 'card dead', 'brr'],
   fire: ['fire', 'hot', 'heater', 'lit', 'running', 'win'], exploding: ['omg', 'mind', 'boom', 'crazy', 'insane', 'unreal'],
@@ -2222,36 +2286,49 @@ const EMOTE_WORDS = {
   thanks: ['thanks', 'thank you', 'thank', 'thx', 'ty', 'cheers', 'tysm'],
   sorry: ['sorry', 'soz', 'sry', 'my bad', 'oops', 'apologies', 'mb'],
 };
-let endBarKey = '', emotedHand = -1, showSentHand = -1;
+let endBarKey = '', emotedHand = -1, showSentHand = -1, showSentAll = false;
+let cardSel = null;   // { no, j }: the hole card you've tapped (to show just that one when the hand ends)
+const SUIT_SYM = { s: '♠', h: '♥', d: '♦', c: '♣' };
+const cardName = c => (c[0] === 'T' ? '10' : c[0]) + SUIT_SYM[c[1]];
 // Three emotes that fit how your hand went (they rotate from hand to hand).
 function emoteChoices(M) {
   const me = S.you.id, alt = (a, b) => (M.no % 2 ? a : b);
   const won = M.result.winners.some(w => w.id === me);
   const alt3 = (a, b, c) => [a, b, c][M.no % 3];
-  if (won) return [alt('laughing', 'sorry'), alt3('fire', 'thanks', 'gg'), alt3('exploding', 'fighting', 'middlefinger')];
-  if (M.result.shown && M.result.shown[me]) return [alt3('nicehand', 'angry', 'vomit'), alt3('exploding', 'shock', 'middlefinger'), alt3('confused', 'gg', 'freezing')];
+  if (won) return [alt('laughing', 'sorry'), alt3('fire', 'thanks', alt('gg', 'ggs')), alt3('exploding', 'fighting', 'middlefinger')];
+  if (M.result.shown && M.result.shown[me]) return [alt3('nicehand', 'angry', 'vomit'), alt3('exploding', 'shock', 'middlefinger'), alt3('confused', alt('ggs', 'gg'), 'freezing')];
   return [alt('thinking', 'confused'), alt3('freezing', 'nicehand', 'shock'), alt3('fighting', 'laughing', 'vomit')];
 }
 function endOfHandBar(box) {
   const M = model();
   if (!M.result || !M.inHand[S.you.id]) { endBarKey = ''; return false; }
-  const faceUp = (M.result.shown && M.result.shown[S.you.id]) || M.shown[S.you.id] || showSentHand === M.no;
+  // how many of my cards are face up: both at a showdown, or the ones I chose to show
+  const mineC = M.myCards || [];
+  const shownN = M.result.shown && M.result.shown[S.you.id] ? 2 : M.myShown ? M.myShown.filter(c => c !== '??').length : 0;
+  const faceUp = shownN >= 2 || mineC.length < 2 || (showSentHand === M.no && showSentAll);
+  const pick = cardSel && cardSel.no === M.no ? mineC[cardSel.j] : null;
+  const other = shownN === 1 ? mineC.find((c, j) => M.myShown[j] === '??') : null;
+  const showCard = other || (showSentHand === M.no ? null : pick) || null;
+  const showLabel = other ? `Show the ${cardName(other)} too` : pick ? `Show ${cardName(pick)}` : 'Show cards';
+  const waiting = showSentHand === M.no && !showSentAll && shownN === 0;   // a single card is on its way
   const canEmote = true;   // no limit on emotes
   const choices = emoteChoices(M);
   const mineS = S.seats.find(p => p.id === S.you.id);
   const busted = !!(mineS && mineS.stack === 0 && !P);      // out of chips once the hand has finished playing out
-  const key = [M.no, faceUp, canEmote, choices.join(), busted, rebuyAmount()].join('|');
+  const key = [M.no, faceUp, canEmote, choices.join(), busted, rebuyAmount(), showLabel, waiting].join('|');
   if (key === endBarKey && box.querySelector('.endbar')) return true;   // don't rebuild under a finger
   endBarKey = key;
   box.innerHTML = `<div class="endbar">
-    ${faceUp ? '<div class="eb-note">Next hand coming up…</div>' : `<button class="show-btn" id="b-show"><span>👁</span>Show cards</button>`}
-    <div class="emotes">${choices.map(k => `<button data-k="${k}" ${canEmote ? '' : 'disabled'} aria-label="${EMOTE_CAPTION[k] || k}">${EMOTES[k]}${EMOTE_CAPTION[k] ? `<small class="em-cap">${EMOTE_CAPTION[k]}</small>` : ''}</button>`).join('')}</div>
+    ${faceUp || waiting ? '<div class="eb-note">Next hand coming up…</div>' : `<button class="show-btn" id="b-show"><span>👁</span>${showLabel}</button>`}
+    <div class="emotes">${choices.map(k => `<button data-k="${k}" ${canEmote ? '' : 'disabled'} aria-label="${EMOTE_CAPTION[k] || k}">${emoteFace(k)}${EMOTE_CAPTION[k] ? `<small class="em-cap">${EMOTE_CAPTION[k]}</small>` : ''}</button>`).join('')}</div>
   </div>`;
   if ($('b-rebuy')) $('b-rebuy').onclick = () => { send('rebuy'); endBarKey = ''; };
   if ($('b-show')) $('b-show').onclick = () => {
-    showSentHand = M.no; endBarKey = '';
-    post('action', { tableId: me.table, token: me.token, type: 'show' }).catch(e => { showSentHand = -1; toast(e.message); });
-    renderActions();
+    showSentHand = M.no; showSentAll = !showCard || !!other; endBarKey = '';
+    cardSel = null;
+    post('action', { tableId: me.table, token: me.token, type: 'show', ...(showCard ? { card: showCard } : {}) })
+      .catch(e => { showSentHand = -1; toast(e.message); });
+    render();
   };
   box.querySelectorAll('.emotes button').forEach(b => b.onclick = () => {
     b.animate([{ transform: 'scale(.85)' }, { transform: 'scale(1.12)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
@@ -2267,7 +2344,7 @@ function showEmote(e) {
   const at = center(plate);
   const el = document.createElement('div');
   el.className = 'emote';
-  el.innerHTML = `<span class="em-${e.key}">${EMOTES[e.key]}</span>${EMOTE_CAPTION[e.key] ? `<b class="emote-cap">${EMOTE_CAPTION[e.key]}</b>` : ''}`;
+  el.innerHTML = `<span class="em-${e.key}">${emoteFace(e.key)}</span>${EMOTE_CAPTION[e.key] ? `<b class="emote-cap">${EMOTE_CAPTION[e.key]}</b>` : ''}`;
   fx.appendChild(el);
   const busy = fx.querySelectorAll(`.emote[data-id="${e.id}"]`).length;
   el.dataset.id = e.id;
@@ -2564,13 +2641,19 @@ async function flopDraw(from, at, size) {
 async function flopFlip(els, cards, size, dur = 240) {
   const half = dur / 2, P3 = 'perspective(700px)';
   const inners = els.map(e => e.querySelector('.inner'));
-  const up = inners.map(n => n.animate([{ transform: `${P3} rotateY(0deg) scale(1)` }, { transform: `${P3} rotateY(90deg) scale(1.1)` }],
+  // a pack has depth: as it turns over, the first card (on top) swings out to the right and the third (at the
+  // back) to the left, furthest apart halfway through the turn, then they close up again as it lands
+  const spread = Math.round((els[0].offsetWidth || 50) * 0.22);
+  const dx = [-spread, 0, spread];   // els[0] = the third card (back), els[2] = the first card (top)
+  const up = inners.map((n, i) => n.animate([{ transform: `${P3} translateX(0px) rotateY(0deg) scale(1)` },
+    { transform: `${P3} translateX(${dx[i]}px) rotateY(90deg) scale(1.1)` }],
     { duration: half, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'forwards' }));
   await Promise.race([up[up.length - 1].finished.catch(() => {}), sleep(half + 150)]);
   inners[2].innerHTML = cardHtml(cards[0], size);
   inners[1].innerHTML = cardHtml(cards[1], size);
   inners[0].innerHTML = cardHtml(cards[2], size);
-  const down = inners.map(n => n.animate([{ transform: `${P3} rotateY(-90deg) scale(1.1)` }, { transform: `${P3} rotateY(0deg) scale(1)` }],
+  const down = inners.map((n, i) => n.animate([{ transform: `${P3} translateX(${dx[i]}px) rotateY(-90deg) scale(1.1)` },
+    { transform: `${P3} translateX(0px) rotateY(0deg) scale(1)` }],
     { duration: half, easing: 'cubic-bezier(.1,.4,.5,1)', fill: 'forwards' }));
   up.forEach(a => a.cancel());
   await Promise.race([down[down.length - 1].finished.catch(() => {}), sleep(half + 150)]);
@@ -4691,6 +4774,28 @@ const PLAY = {
 
   async blind(ev) { await chipsIn(ev, 'blind'); },
 
+  // tournament ante: a small stack flies from every seat straight into the pot
+  async ante(ev) {
+    const rest = potRest();
+    const ids = Object.keys(ev.paid).filter(id => ev.paid[id] > 0);
+    const flyers = ids.map(id => {
+      const pl = plateOf(id);
+      return pl ? makeFly(stackHtml(ev.paid[id], betSize()), center(pl)) : null;
+    }).filter(Boolean);
+    for (const id of ids) { P.stacks[id] = ev.stacks[id]; if (ev.stacks[id] === 0) P.allIn[id] = true; }
+    P.inFlight = ids.reduce((a, id) => a + ev.paid[id], 0);
+    render();
+    if (flyers.length) Sound.play('chips', 0, 0.45);
+    const step = Math.min(30, 200 / Math.max(1, flyers.length - 1));
+    await Promise.all(flyers.map((el, i) => land(el, rest ? restOn(rest, el) : deckPoint(),
+      { dur: 420, delay: Math.round(i * step), easing: 'cubic-bezier(.45,.05,.3,1)' }, () => {})));
+    P.collected = ev.collected; P.inFlight = 0;
+    render();
+    flyers.forEach(el => el.remove());
+    pulse(qs('#potstack'), 1.06);
+    await sleep(80);
+  },
+
   async deal(ev) {
     const from = deckPoint();
     const gap = ev.order.length >= 7 ? 95 : ev.order.length >= 5 ? 125 : 150, flight = 300;
@@ -4871,7 +4976,7 @@ const PLAY = {
 
   // tournament: the blinds go up (at the start of a hand)
   async level(ev) {
-    tourneyBanner('lvl-banner', `<div class="lv-top">Blinds up</div><div class="lv-amt">${chipsFmt(ev.sb)} / ${chipsFmt(ev.bb)}</div><div class="lv-sub">Level ${ev.level}</div>`, 2300);
+    tourneyBanner('lvl-banner', `<div class="lv-top">Blinds up</div><div class="lv-amt">${chipsFmt(ev.sb)} / ${chipsFmt(ev.bb)}</div><div class="lv-sub">Level ${ev.level}${ev.ante ? ` · ante ${chipsFmt(ev.ante)}` : ''}</div>`, 2300);
     Sound.play('turn'); Sound.play('turn', 0.18);
     await sleep(1500);
   },
@@ -4959,14 +5064,18 @@ const PLAY = {
 
   async show(ev) {
     P.shown[ev.id] = true;
+    const before = ev.id === S.you.id ? (P.myShown || []) : (P.reveal[ev.id] || []);
     if (ev.id !== S.you.id) { P.reveal[ev.id] = ev.cards; P.holes[ev.id] = 2; }
+    else P.myShown = ev.cards.slice();
+    if (ev.id === S.you.id && ev.cards.every(c => c !== '??')) showSentAll = true;
     render();
     Sound.play('dealOne');
     const felt = qs('.felt');
     if (felt) felt.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.55) saturate(1.2)', offset: 0.25 }, { filter: 'brightness(1)' }],
       { duration: 700, easing: 'ease-out' });
-    const cards = ev.id === S.you.id ? document.querySelectorAll('#me-area .slot .c:not(.ghost)')
-      : document.querySelectorAll(`.seat[data-id="${ev.id}"] .hole .c:not(.ghost)`);
+    const turned = j => ev.cards[j] && ev.cards[j] !== '??' && before[j] !== ev.cards[j];
+    const cards = [0, 1].filter(turned).map(j => ev.id === S.you.id ? qs(`#me-area .slot[data-j="${j}"] .c:not(.ghost)`)
+      : qs(`.seat[data-id="${ev.id}"] .hole .slot[data-j="${j}"] .c:not(.ghost)`)).filter(Boolean);
     cards.forEach((c, i) => c.animate([
       { transform: 'perspective(400px) rotateY(90deg) scale(1.3)', boxShadow: '0 0 0 2px #fff, 0 0 22px rgba(255,255,255,.9)' },
       { transform: 'perspective(400px) rotateY(0) scale(1.15)', boxShadow: '0 0 0 2px #fff, 0 0 22px rgba(255,255,255,.9)', offset: 0.45 },
@@ -5281,7 +5390,7 @@ function renderChat() {
   const input = $('chat-text');
   const drawEmoji = () => {
     $('emoji-row').innerHTML = suggestEmotes(input.value).map(([k, sc]) =>
-      `<button type="button" class="${sc ? 'hit' : ''}" data-k="${k}" aria-label="${k}">${EMOTES[k]}</button>`).join('');
+      `<button type="button" class="${sc ? 'hit' : ''}" data-k="${k}" aria-label="${k}">${emoteFace(k)}</button>`).join('');
   };
   drawEmoji();
   input.oninput = drawEmoji;
@@ -5363,7 +5472,7 @@ function renderSheet() {
       <div class="sheet"><div class="grab"></div>
         <div class="sheet-head"><h2>Standings</h2><button class="icon-btn" id="sh-x" aria-label="Close">✕</button></div>
         <table class="results standings"><thead><tr><th>#</th><th>Player</th><th>Chips</th></tr></thead><tbody>${rows}</tbody></table>
-        <p class="hint">Level ${T.level} · Blinds ${chipsFmt(t.sb)}/${chipsFmt(t.bb)}${T.nextBB ? ` · next ${chipsFmt(T.nextBB / 2)}/${chipsFmt(T.nextBB)}` : ''} · ${T.alive} of ${T.entrants} left · Hand #${t.handNo}</p>
+        <p class="hint">${T.difficulty ? T.difficulty[0].toUpperCase() + T.difficulty.slice(1) + ' · ' : ''}Level ${T.level} · Blinds ${chipsFmt(t.sb)}/${chipsFmt(t.bb)} · ante ${chipsFmt(T.ante)}${T.nextBB ? ` · next ${chipsFmt(T.nextBB / 2)}/${chipsFmt(T.nextBB)}` : ''} · ${T.alive} of ${T.entrants} left · Hand #${t.handNo}</p>
       </div>`;
     $('sh-bg').onclick = $('sh-x').onclick = closeSheet;
     return;
@@ -5400,7 +5509,7 @@ function renderSheet() {
           <button data-addbot="mixed"><b>🎲</b>Random</button></div>` : ''}
       ${S.you.isHost && !t.tourney ? S.seats.filter(p => p.bot).map(p => `<button class="menu-btn" data-rmbot="${p.id}">Remove ${botIcon(p.bot)} ${esc(p.name)}${BOT_PROFILES[p.bot] ? ` (${BOT_PROFILES[p.bot].label})` : ''}</button>`).join('') : ''}
       <button class="menu-btn danger" id="m-leave">${t.tourney && mine && !mine.out ? 'Quit (counts as knocked out)' : 'Leave table'}</button>
-      <p class="hint">${t.tourney ? `🏆 Tournament · Level ${t.tourney.level} · Blinds ${chipsFmt(t.sb)}/${chipsFmt(t.bb)} · up every 3 min · ${t.turnSeconds}s per move · Hand #${t.handNo}`
+      <p class="hint">${t.tourney ? `🏆 Tournament${t.tourney.difficulty ? ` (${t.tourney.difficulty[0].toUpperCase() + t.tourney.difficulty.slice(1)})` : ''} · Level ${t.tourney.level} · Blinds ${chipsFmt(t.sb)}/${chipsFmt(t.bb)} · ante ${chipsFmt(t.tourney.ante)} · up every 3 min · ${t.turnSeconds}s per move · Hand #${t.handNo}`
         : `Blinds ${stakeLabel(t.sb)}/${stakeLabel(t.bb)} · Buy-in ${money(t.buyIn)} · ${t.turnSeconds}s per move · Hand #${t.handNo}`}</p>
       <h3>Chip colours</h3>
       <div class="legend">${legend}</div>
@@ -5435,6 +5544,14 @@ function renderSheet() {
 document.addEventListener('click', e => {
   if (!S || !e.target.closest('#game')) return;
   if (e.target.closest('.seat .plate') || e.target.closest('#me-area .meta')) toggleUnits();
+  const slot = e.target.closest('#me-area .cards .slot');
+  if (slot) {
+    const M = model(), j = +slot.dataset.j, c = (M.myCards || [])[j];
+    if (!c || c === '??' || !slot.querySelector('.c:not(.ghost):not(.back)')) return;
+    if (M.myShown && M.myShown[j] && M.myShown[j] !== '??') return;   // already face up for everyone
+    cardSel = cardSel && cardSel.no === M.no && cardSel.j === j ? null : { no: M.no, j };
+    render();
+  }
 });
 
 // =====================================================================
