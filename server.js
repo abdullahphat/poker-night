@@ -80,6 +80,10 @@ const BUILD = crypto.createHash('sha1')
 
 function broadcast(entry) {
   entry.lastActive = Date.now();
+  const t0 = entry.table;
+  if (t0.tourney) {
+    if (t0.players.some(p => !p.bot && p.connected > 0)) t0.tourneyResume(); else t0.tourneyPause();
+  }
   for (const c of entry.clients) {
     const p = entry.table.players.find(x => x.token === c.token);
     const payload = p ? entry.table.view(p.id) : { gone: true };
@@ -96,11 +100,12 @@ function broadcast(entry) {
 // take its revenge if it was stacked, and rebuy if it's bust.
 function driveBots(entry) {
   const t = entry.table, h = t.hand;
-  if (!t.players.some(p => p.bot)) return;
+  if (!t.players.some(p => p.bot) && !t.tourney) return;
   if (h && t.handActive() && h.toAct) {
     const p = t.player(h.toAct);
     const key = `${h.no}:${h.toAct}:${t.seq}`;
-    if (p && p.bot && entry.botKey !== key) {
+    const away = p && !p.bot && t.tourney && p.sittingOut;   // sat out of a tournament: checked or folded for them
+    if (p && (p.bot || away) && entry.botKey !== key) {
       entry.botKey = key;
       clearTimeout(entry.botTimer);
       const animLeft = Math.max(0, h.deadline - t.turnSeconds * 1000 - Date.now());
@@ -108,12 +113,13 @@ function driveBots(entry) {
         try {
           if (!t.handActive() || t.hand.toAct !== p.id) return;
           let a = null;
-          try { a = Bot.decide(t, p.id); } catch (e) { console.error('bot decide', e); }
+          if (away) { const L = t.legalActions(p.id); a = { type: L.canCheck ? 'check' : 'fold' }; }
+          else try { a = Bot.decide(t, p.id); } catch (e) { console.error('bot decide', e); }
           try { if (!a) throw new Error('no move'); t.act(p.id, a.type, a.amount); }
           catch (e) { const L = t.legalActions(p.id); t.act(p.id, L.canCheck ? 'check' : 'fold'); }
           broadcast(entry);
         } catch (e) { console.error('bot act', e); }
-      }, animLeft + Bot.thinkMs(t, p.id));
+      }, animLeft + (away ? 700 : Bot.thinkMs(t, p.id)));
     }
   }
   if (h && h.street === 'done' && entry.botDoneFor !== h.no) {
@@ -142,7 +148,7 @@ function driveBots(entry) {
         const pick = won ? ['laughing', 'fire', 'thanks', 'gg', 'sorry'] : ['nicehand', 'angry', 'thinking', 'gg', 'vomit'];
         setTimeout(() => { try { t.emote(id, pick[Math.floor(Math.random() * pick.length)]); broadcast(entry); } catch (e) {} }, after + 600 + Math.random() * 900);
       }
-      if (p.stack === 0) {
+      if (p.stack === 0 && !t.tourney) {
         setTimeout(() => {
           try { const q = t.player(id); if (q && q.stack === 0) { t.rebuy(id, '100'); broadcast(entry); } } catch (e) {}
         }, after + 2500);
@@ -177,6 +183,7 @@ function scheduleNextHand(entry) {
   const t = entry.table;
   // Hands deal automatically whenever at least two players are sat in with chips.
   if (t.handActive() || entry.nextHandTimer) return;
+  if (t.tourney && t.tourney.over) return;
   if (t.eligible().length < 2) return;
   if (!t.players.some(p => !p.bot && p.connected > 0)) return;   // nobody watching: don't let the bots play on alone
   // Normally every phone reports when it has finished animating the hand ('idle') and the next hand is dealt
@@ -207,6 +214,12 @@ function startNextHandIn(entry, delay) {
   entry.nextHandAt = Date.now() + delay;
   entry.nextHandTimer = setTimeout(() => {
     entry.nextHandTimer = null;
+    if (t.tourney && !t.tourney.over && !t.handActive() && !t.players.some(p => !p.bot && !p.out)) {
+      // every person at the table has been knocked out: the AIs finish it off instantly, straight to the podium
+      try { t.simulateRest(Bot.decide); } catch (e) { console.error('simulate', e); }
+      broadcast(entry);
+      return;
+    }
     if (t.canStartHand()) { t.startHand(); broadcast(entry); }
   }, delay);
 }
@@ -228,19 +241,22 @@ setInterval(() => {
 // ---------- API ----------
 const api = {
   async create(body) {
+    // tournament: a full table of 9 (you and 8 AIs), 10,000 chips each, blinds from 50/100 rising every 3 minutes
+    const tournament = !!body.tournament;
     // Amounts arrive in pence: 1 = £0.01.
-    const sb = int(body.smallBlind, 'Small blind', 1, 1e6, money);
-    const bb = int(body.bigBlind, 'Big blind', sb, 2e6, money);
-    const buyIn = int(body.buyIn, 'Buy-in', bb * 10, bb * 1000, money);
+    const sb = tournament ? 50 : int(body.smallBlind, 'Small blind', 1, 1e6, money);
+    const bb = tournament ? 100 : int(body.bigBlind, 'Big blind', sb, 2e6, money);
+    const buyIn = tournament ? 10000 : int(body.buyIn, 'Buy-in', bb * 10, bb * 1000, money);
     const turnSeconds = int(body.turnSeconds || 30, 'Turn timer', 10, 120);
     const id = code();
-    const table = new Table({ id, smallBlind: sb, bigBlind: bb, buyIn, turnSeconds, sevenTwo: !!body.sevenTwo, squid: !!body.squid });
-    const entry = { table, clients: new Set(), lastActive: Date.now(), nextHandTimer: null };
+    const table = new Table({ id, smallBlind: sb, bigBlind: bb, buyIn, turnSeconds, sevenTwo: !!body.sevenTwo, squid: !!body.squid, tournament });
+    const entry = { table, clients: new Set(), lastActive: Date.now(), nextHandTimer: null,
+      settings: { tournament, turnSeconds, sevenTwo: !!body.sevenTwo, squid: !!body.squid, botProfile: body.botProfile, botLevel: body.botLevel } };
     tables.set(id, entry);
     const token = crypto.randomBytes(16).toString('hex');
     table.addPlayer(cleanName(body.name), token);
     // solo mode: sit some AI opponents down straight away
-    const bots = int(body.bots || 0, 'AI opponents', 0, 8);
+    const bots = tournament ? 8 : int(body.bots || 0, 'AI opponents', 0, 8);
     // one profile for every AI, or 'mixed': a different profile in each seat
     const mix = shuffle(Bot.PROFILE_KEYS.slice());
     for (let i = 0; i < bots; i++) {
@@ -252,6 +268,7 @@ const api = {
 
   async join(body) {
     const entry = getEntry(body.tableId);
+    if (entry.table.tourney && entry.table.tourney.startedAt) throw new Error('This tournament has already started');
     const name = cleanName(body.name);
     if (entry.table.players.some(p => p.name.toLowerCase() === name.toLowerCase())) {
       throw new Error('Someone at the table already has that name');
@@ -265,7 +282,8 @@ const api = {
   async info(body) {
     const entry = getEntry(body.tableId);
     const t = entry.table;
-    return { tableId: t.id, sb: t.sb, bb: t.bb, buyIn: t.buyIn, players: t.players.length, full: t.players.length >= 9, sevenTwo: t.sevenTwo, squid: t.squid };
+    return { tableId: t.id, sb: t.sb, bb: t.bb, buyIn: t.buyIn, players: t.players.length, full: t.players.length >= 9, sevenTwo: t.sevenTwo, squid: t.squid,
+      tournament: !!t.tourney, started: !!(t.tourney && t.tourney.startedAt) };
   },
 
   async whoami(body) {
@@ -285,6 +303,16 @@ const api = {
       case 'sitout': t.setSittingOut(p.id, true); break;
       case 'straddle': t.setStraddle(p.id, !!body.on); break;
       case 'sitin': t.setSittingOut(p.id, false); break;
+      case 'newtourney': {
+        // knocked out (or it's over): a fresh tournament with the same settings, and leave this one
+        if (!t.tourney) throw new Error('This is not a tournament');
+        if (!p.out && !t.tourney.over) throw new Error("You're still in this tournament");
+        const r = await api.create({ ...entry.settings, name: p.name, tournament: true });
+        t.removePlayer(p.id);
+        if (!t.players.some(x => !x.bot)) for (const b of t.players.slice()) t.removePlayer(b.id);
+        broadcast(entry);
+        return r;
+      }
       case 'rebuy': t.rebuy(p.id, ['100', 'leader'].includes(body.mode) ? body.mode : 'top'); break;
       case 'leave':
         t.removePlayer(p.id);
@@ -308,6 +336,7 @@ const api = {
       }
       case 'addbot': {
         if (!p.isHost) throw new Error('Only the host can add AI players');
+        if (t.tourney) throw new Error("You can't add players to a tournament");
         const prof = Bot.PROFILES[body.profile] ? body.profile : body.level === 'pro' ? 'reg'
           : Bot.PROFILE_KEYS[Math.floor(Math.random() * Bot.PROFILE_KEYS.length)];
         addBotTo(t, prof);

@@ -2,7 +2,8 @@ Recorded sound effects for Abdis Poker Night (short clips cut from the recording
 
   chips.wav  - played when a player bets, calls, raises or goes all-in, for as long as the chips fly (~0.4-0.5 s).
   check.wav  - a quiet double knock, played when a player checks.
-  draw1.wav, draw2.wav, draw3.wav - card draws, played when the flop, turn and river are dealt.
+  draw1.wav, draw2.wav, draw3.wav - card draws, played when the flop is dealt.
+  slide.wav - a paper slide (your recording, trimmed to the slide itself and levelled to match the draws), played for every hole card dealt to the players, as the turn and river are dealt, as the peel-the-river card arrives, and for each rabbit-hunt card.
   allin.mp3  - a few seconds of music (fade baked in) that starts when a player goes all-in. It fades out quickly
                as soon as an opponent acts, and also stops on a new hand, the win, mute or leaving the page.
 

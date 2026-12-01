@@ -17,8 +17,7 @@ No-limit Texas Hold'em for you and your friends, played online in the browser an
 - **Sound effects:**
   - A recorded chip sound plays only when someone bets, calls, raises or goes all-in, cut to the length of the chip animation.
   - A quiet recorded double knock plays for a check.
-  - The flop, turn and river use a recorded card-draw sound (three takes, so it varies).
-  - Each hole card dealt uses a short version of the fold swish.
+  - The flop uses a recorded card-draw sound (three takes, so it varies). Every hole card dealt to the players, the turn, the river (including the peel-the-river card) and each rabbit-hunt card use a recorded paper slide, timed so its loudest moment is the card landing.
   - When someone goes all-in, a few seconds of music ease in softly (at half volume) and slowly fade. The music fades out quickly as soon as an opponent acts. It also stops at the next hand, at the win, when you mute and when you leave the page.
   - Folding, the winner flourish and the your-turn chime are generated in the browser.
   - Every sound is mixed soft and at the same loudness as the chips, never louder.
@@ -71,6 +70,14 @@ No-limit Texas Hold'em for you and your friends, played online in the browser an
   - **Buttons:** every hand you win in a row earns a "button", shown as a small pink mark on your seat. When someone else wins a hand, everyone else's count goes back to 0, and a chopped pot resets everyone to 0.
   - **Penalties:** at 3 in a row, every other player dealt in pays you 1 BB. It's 2 BB at 4, 4 BB at 5, 8 BB at 6, and it keeps doubling. A pink "3 in a row!" banner shows, and the chips slide over to you.
 - **Solo mode:** on the start page, choose "🤖 Solo vs AI" under "Who's playing". Pick 1 (heads-up), 2, 3 or 5 AI opponents and an opponent type, then tap "Deal me in". You're dealt in within a few seconds using the stakes, buy-in and game options you chose. Friends can still join with the table link later.
+- **Tournament:** in solo mode, choose "🏆 Tournament" under Format, then "Start the tournament".
+  - **The table:** a full table of 9, you and 8 AIs (with the opponent type you picked). Everyone starts with 10,000 chips, and amounts show as chips rather than pounds.
+  - **Blinds:** start at 50/100 and go up every 3 minutes. The big blind goes 100 → 150 → 200 → 300 → 400 → 600 → 800 → 1,000 → 1,200 → 1,600 → 2,000 → 3,000 → 4,000 → 6,000 → 8,000 → 10,000 → 12,000 → 16,000, then stays there (the small blind is always half). New blinds start with the next hand, with a gold "Blinds up" banner.
+  - **Top bar:** shows the level, a countdown to the next one, the blinds and how many players are left. The clock pauses while you're away from the app.
+  - **No rebuys:** when someone runs out of chips they're knocked out, with a banner showing their finishing place. If two go out in the same hand, whoever started the hand with more chips finishes higher. Sitting out doesn't stop the blinds: you're dealt in and folded. Quitting counts as being knocked out.
+  - **When you're knocked out:** you can only start a new tournament or exit. The AIs play the rest out instantly, so you go straight to the final podium.
+  - **The end:** the last player with chips wins. A podium shows 1st, 2nd and 3rd (with confetti if you won) and where you finished, with "New tournament" and "Exit".
+  - **Standings:** the chart button shows everyone still in by chips, then everyone knocked out by finishing place.
 - **Player profiles (for practising exploits):** in solo mode, pick an opponent type, or "🎲 Mixed" for a different type in every seat. The host can also add any type from the menu. Each AI wears a badge showing its type.
   - **🧠 REG:** an estimated GTO style (see below). Balanced and hard to exploit.
   - **🦈 TAG (tight-aggressive):** tighter than GTO, bets value and strong draws hard, few pure bluffs. Steal its blinds, and fold marginal hands to its raises.
@@ -158,9 +165,9 @@ To try it with your phone on the same Wi-Fi, open `http://<your-computer's-IP>:3
 | `profiles.js` | The TAG, NIT, LAG, FISH and MANIAC player types: each plays its style, with its own leaks. |
 | `gto.js` | The Pro (GTO-style) AI: pre-flop ranges, range estimates, and balanced betting and defending after the flop. |
 | `bot.js` | The AI opponents: hand strength from a quick simulation against random hands, and the betting decisions. |
-| `game.js` | The poker engine: deck, betting rules, side pots, hand ranking, and the per-player view that hides other players' cards. It also records a public list of events (deal, bet, collect, flop, etc.) that every phone plays back as animations. All amounts are whole pence. |
+| `game.js` | The poker engine: deck, betting rules, side pots, hand ranking, tournaments (blind levels, knockouts, podium), and the per-player view that hides other players' cards. It also records a public list of events (deal, bet, collect, flop, etc.) that every phone plays back as animations. All amounts are whole pence. |
 | `server.js` | Web server with no dependencies. Serves the page, handles join/create/actions (`POST /api/...`) and pushes live table updates to each phone over Server-Sent Events (`/api/stream`). |
-| `public/sounds/` | The recorded sound clips: `chips.wav`, `check.wav`, `draw1-3.wav` (card draws), `allin.mp3` (all-in music), `shine.mp3` and the `rv_*.mp3` revenge sounds. See `README.txt` there. |
+| `public/sounds/` | The recorded sound clips: `chips.wav`, `check.wav`, `draw1-3.wav` (flop card draws), `slide.wav` (dealing, turn, river and rabbit hunt), `allin.mp3` (all-in music), `shine.mp3` and the `rv_*.mp3` revenge sounds. See `README.txt` there. |
 | `public/index.html` | The whole iPhone-friendly front end: lobby, table, chips, animations, sound effects, action buttons, raise slider and menu. |
 | `test/engine.test.js` | Rule tests plus a fuzz test that plays thousands of random hands and checks no chips are created or lost. |
 | `render.yaml` | Optional Render config (Render can also be set up by hand as above). |

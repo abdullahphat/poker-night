@@ -598,4 +598,103 @@ test('fuzz: thousands of random hands keep chips conserved', () => {
   console.log(`   simulated ${hands} hands (${sidePots} with side pots)`);
 });
 
+// ---------- tournament ----------
+function tourneyTable(n) {
+  const t = new Table({ id: 'TT', tournament: true });
+  for (let i = 0; i < n; i++) t.addPlayer('P' + i, 'tok' + i);
+  return t;
+}
+const playOut = t => { let g = 0; while (t.handActive()) { assert.ok(g++ < 500); const L = t.legalActions(t.hand.toAct); t.act(t.hand.toAct, L.canCheck ? 'check' : 'call'); } };
+
+test('tournament: 10,000 chips each, 50/100 blinds, no rebuys', () => {
+  const t = tourneyTable(9);
+  assert.ok(t.players.every(p => p.stack === 10000));
+  assert.strictEqual(t.sb, 50); assert.strictEqual(t.bb, 100);
+  assert.strictEqual(t.rebuyMax(t.players[0].id), 0);
+  assert.throws(() => t.rebuy(t.players[0].id, '100'), /no rebuys/);
+});
+
+test('tournament: blinds go up every 3 minutes through the levels, then stay at 16,000', () => {
+  const { TOURNEY_BBS } = require('../game');
+  assert.deepStrictEqual(TOURNEY_BBS, [100, 150, 200, 300, 400, 600, 800, 1000, 1200, 1600, 2000, 3000, 4000, 6000, 8000, 10000, 12000, 16000]);
+  const t = tourneyTable(3);
+  t.startHand(); playOut(t);
+  const t0 = t.tourney.startedAt;
+  t.tourneyBeforeHand(t0 + 3 * 60e3 - 1); assert.strictEqual(t.bb, 100);
+  t.tourneyBeforeHand(t0 + 3 * 60e3);     assert.strictEqual(t.bb, 150); assert.strictEqual(t.sb, 75);
+  assert.strictEqual(t.levelUp.bb, 150);   // announced with the next hand's start
+  t.tourneyBeforeHand(t0 + 7 * 3 * 60e3); assert.strictEqual(t.bb, 1000);
+  t.tourneyBeforeHand(t0 + 99 * 3 * 60e3); assert.strictEqual(t.bb, 16000); assert.strictEqual(t.sb, 8000);
+  assert.strictEqual(t.tourneyNextIn(t0 + 99 * 3 * 60e3), null);
+});
+
+test('tournament: the clock stops while paused', () => {
+  const t = tourneyTable(2);
+  t.startHand(); playOut(t);
+  const t0 = t.tourney.startedAt;
+  t.tourneyPause(t0 + 60e3);
+  assert.strictEqual(t.tourneyLevel(t0 + 10 * 60e3), 0);
+  t.tourneyResume(t0 + 10 * 60e3);
+  assert.strictEqual(t.tourneyNextIn(t0 + 10 * 60e3), 2 * 60e3);
+});
+
+test('tournament: knocked-out players get their place, sit out of hands, and the last one standing wins', () => {
+  const t = tourneyTable(4);
+  const [a, b, c, d] = t.players;
+  b.stack = 300; c.stack = 200;          // two short stacks
+  t.startHand();
+  // everyone all in: someone busts, places are handed out from the bottom
+  let g = 0;
+  while (t.handActive()) { assert.ok(g++ < 50); const id = t.hand.toAct; const L = t.legalActions(id); t.act(id, L.canRaise ? 'allin' : 'call'); }
+  const out = t.tourney.out;
+  assert.ok(out.length >= 1);
+  for (const o of out) assert.ok(o.place >= 2 && o.place <= 4 || (o.place === 1 && t.tourney.over));   // one player can win it all in one hand
+  if (out.filter(o => o.place > 1).length > 1) {
+    // two out in the same hand: whoever started with more finishes higher
+    const [x, y] = out.filter(o => o.place > 1).sort((m, n) => m.place - n.place);
+    assert.ok(t.hand.startStacks[x.id] >= t.hand.startStacks[y.id]);
+  }
+  const busted = t.players.filter(p => p.out && p.out > 1);
+  assert.ok(busted.every(p => !t.eligible().includes(p)));
+  assert.ok(busted.every(p => t.view(p.id).table.tourney.place === p.out));
+  // play on until one is left
+  let k = 0;
+  while (!t.tourney.over && k++ < 2000) {
+    t.startHand();
+    while (t.handActive()) { const id = t.hand.toAct; const L = t.legalActions(id); t.act(id, L.canRaise && Math.random() < 0.5 ? 'allin' : L.canCheck ? 'check' : 'call'); }
+  }
+  assert.ok(t.tourney.over);
+  assert.deepStrictEqual(t.tourney.out.map(o => o.place).sort(), [1, 2, 3, 4]);
+  assert.deepStrictEqual(t.tourney.podium.map(o => o.place), [1, 2, 3]);
+  const w = t.players.find(p => p.out === 1);
+  assert.strictEqual(w.stack, 20500);   // every chip at the table (two stacks were cut to 300 and 200)
+  assert.ok(!t.canStartHand());
+  assert.ok(t.events.some(e => e.t === 'podium'));
+});
+
+test('tournament: leaving while still in knocks you out; sitting out still deals you in', () => {
+  const t = tourneyTable(3);
+  t.startHand(); playOut(t);
+  const [a, b, c] = t.players;
+  t.setSittingOut(a.id, true);
+  assert.ok(t.eligible().includes(a));
+  t.removePlayer(b.id);
+  assert.strictEqual(t.tourney.out.find(o => o.id === b.id).place, 3);
+  t.removePlayer(c.id);
+  assert.ok(t.tourney.over);
+  assert.strictEqual(t.tourney.podium[0].id, a.id);
+});
+
+test('tournament: with nobody left in, the AIs play the rest out instantly to a podium', () => {
+  const Bot = require('../bot');
+  const t = new Table({ id: 'TS', tournament: true });
+  for (let i = 0; i < 9; i++) t.addBot('B' + i, Bot.persona(Bot.PROFILE_KEYS[i % Bot.PROFILE_KEYS.length]));
+  t.startHand(); playOut(t);
+  t.simulateRest(Bot.decide);
+  assert.ok(t.tourney.over);
+  assert.deepStrictEqual(t.tourney.out.map(o => o.place).sort((x, y) => x - y), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.strictEqual(t.players.find(p => p.out === 1).stack, 90000);
+  assert.deepStrictEqual(t.events.map(e => e.t), ['podium']);   // phones skip straight to the result
+});
+
 console.log(`\n${passed} tests passed`);

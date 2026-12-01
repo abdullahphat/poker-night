@@ -85,6 +85,8 @@
   .topbar .info { font-size: 13px; color: var(--muted); line-height: 1.2; flex: 1 1 auto; min-width: 0; margin-right: 8px; }
   .topbar .info span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .topbar .info b { color: var(--text); font-size: 15px; letter-spacing: 1px; }
+  .topbar .info.tq b { display: block; font-size: 15px; letter-spacing: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .topbar .info.tq span { font-variant-numeric: tabular-nums; }
   .icon-btn { width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,.07);
     display: grid; place-items: center; font-size: 18px; }
   .top-actions { display: flex; gap: 8px; }
@@ -482,6 +484,10 @@
   table.results tr.left td { color: var(--muted); }
   table.results small { font-size: 11px; font-weight: 600; background: #2b3a33; padding: 1px 5px; border-radius: 5px; }
   table.results .inpot { font-size: 11px; font-weight: 600; color: var(--muted); }
+  table.results.standings th:nth-child(2), table.results.standings td:nth-child(2) { text-align: left; width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  table.results.standings td:first-child { width: 28px; }
+  table.results.standings tr.me td:nth-child(2) { color: var(--gold); }
+  table.results tr.gone td { color: var(--muted); }
   table.results tfoot td { font-weight: 800; border-top: 2px solid rgba(255,255,255,.2); }
   .btn[disabled] { opacity: .4; }
   .results-btn { width: 36px; }
@@ -540,7 +546,16 @@
   .bust-card .btn { margin: 0; width: 100%; padding: 13px 10px; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
   .bust-card .btn small { font-size: 13px; font-weight: 700; opacity: .8; }
   .bust-card .bust-lead { background: linear-gradient(#d7263d, #8e1020); color: #fff; }
+  /* knocked out of a tournament: the card sits on a solid panel, so it reads clearly over the last hand */
+  .bust-card.tq-card { background: linear-gradient(rgba(58,10,14,.96), rgba(24,4,6,.97)); border: 1.5px solid rgba(255,90,90,.45); border-radius: 20px;
+    padding: 18px 16px 16px; box-shadow: 0 16px 50px rgba(0,0,0,.7), 0 0 40px rgba(255,40,40,.2); width: min(290px, 82%); }
+  .bust-card.tq-card .bust-exit { background: rgba(255,255,255,.1); }
+  .bust-wait { font-size: 13px; color: #ffd9d4; display: flex; align-items: center; justify-content: center; gap: 8px; margin: -2px 0 2px; }
+  .bust-wait i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid rgba(255,255,255,.3); border-top-color: #fff; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
   .bust-card .bust-exit { background: rgba(255,255,255,.08); color: #e9d6d3; justify-content: center; border: 1px solid rgba(255,255,255,.14); }
+  .seat.bust.kout .plate::after { content: 'OUT'; }
+  .seat.kout { opacity: .7; }
   /* everyone else sees a busted player's seat in red */
   .seat.bust .plate { background: linear-gradient(#5a1216, #2b0709); border-color: rgba(255,80,80,.5); }
   .seat.bust .plate::after { content: 'BUST'; position: absolute; top: -9px; left: 50%; transform: translateX(-50%); font: 900 9px/1 -apple-system, system-ui, sans-serif;
@@ -573,6 +588,55 @@
   .sq-title { font-size: 24px; font-weight: 900; letter-spacing: .5px; }
   .sq-line { font-size: 13px; font-weight: 600; margin-top: 2px; }
   .sq-line b { color: #ffe3f0; }
+  /* ---------- tournament ---------- */
+  .lvl-banner, .out-banner { position: absolute; transform: translate(-50%, -50%); z-index: 20; pointer-events: none; text-align: center; white-space: nowrap;
+    animation: sq-ban 2.3s ease-in-out forwards; }
+  .lvl-banner { background: linear-gradient(#ffd75e, #c98a12); color: #2a1a00; padding: 8px 20px 10px; border-radius: 16px; border: 2px solid #fff3c4;
+    box-shadow: 0 8px 30px rgba(246,190,40,.55), 0 4px 12px rgba(0,0,0,.5); }
+  .lv-top { font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: 1.6px; }
+  .lv-amt { font-size: 26px; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .lv-sub { font-size: 12px; font-weight: 700; opacity: .75; }
+  .out-banner { background: rgba(20,4,6,.88); color: #fff; padding: 9px 18px 10px; border-radius: 14px; border: 1.5px solid rgba(255,90,90,.6);
+    box-shadow: 0 6px 24px rgba(0,0,0,.6); }
+  .ob-name { font-size: 18px; font-weight: 900; }
+  .ob-place { font-size: 12px; font-weight: 800; color: #ff9d94; text-transform: uppercase; letter-spacing: 1.4px; margin-top: 1px; }
+  #podium { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: var(--safe-t) 14px var(--safe-b); }
+  .pd-bg { position: absolute; inset: 0; background: radial-gradient(90% 60% at 50% 35%, rgba(70,52,8,.92), rgba(4,10,7,.97) 70%); animation: bust-in .6s ease-out both; }
+  .pd-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .pd-confetti i { position: absolute; top: -20px; width: 7px; height: 12px; border-radius: 2px; opacity: 0;
+    animation: pd-fall var(--t) cubic-bezier(.3,.6,.6,1) var(--d) 2 forwards; }
+  .pd-confetti:not(.big) i:nth-child(2n) { display: none; }
+  @keyframes pd-fall { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 100% { opacity: .9; transform: translate(var(--x), 110vh) rotate(var(--r)); } }
+  .pd-card { position: relative; width: min(340px, 100%); text-align: center; display: flex; flex-direction: column; gap: 10px; }
+  .pd-title { font-size: 28px; font-weight: 900; color: #ffe08a; text-shadow: 0 2px 16px rgba(255,200,60,.55), 0 2px 4px rgba(0,0,0,.6); animation: bust-card-in2 .5s cubic-bezier(.2,1.3,.4,1) both; }
+  .pd-sub { font-size: 13px; font-weight: 700; color: #f3e3b8; text-transform: uppercase; letter-spacing: 1.1px; animation: bust-card-in2 .5s ease-out .15s both; }
+  @keyframes bust-card-in2 { from { opacity: 0; transform: translateY(12px) scale(.94); } }
+  .pd-stage { display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: end; gap: 6px; margin: 10px 0 2px; height: 230px; }
+  .pd-col { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+  .pd-face { font-size: 34px; line-height: 1; margin-bottom: 4px; filter: drop-shadow(0 3px 6px rgba(0,0,0,.5)); }
+  .pd-name { font-size: 14px; font-weight: 800; color: #fff; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 6px; }
+  .pd-col.me .pd-name { color: #ffe08a; }
+  .pd-block { width: 100%; border-radius: 10px 10px 4px 4px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 8px;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,.35), 0 8px 20px rgba(0,0,0,.45); transform-origin: bottom; }
+  .pd-block b { font-size: 30px; font-weight: 900; color: rgba(0,0,0,.45); line-height: 1.1; }
+  .pd-medal { font-size: 22px; line-height: 1; }
+  .pd-col.p1 .pd-block { height: 130px; background: linear-gradient(#ffe27a, #c9921a); }
+  .pd-col.p2 .pd-block { height: 96px; background: linear-gradient(#eef1f5, #9aa3ad); }
+  .pd-col.p3 .pd-block { height: 70px; background: linear-gradient(#f1b07c, #a2602d); }
+  .pd-col.p1 .pd-face { font-size: 44px; }
+  .pd-col.me .pd-block { box-shadow: inset 0 2px 0 rgba(255,255,255,.35), 0 0 0 3px #fff, 0 0 26px rgba(255,224,138,.8); }
+  .pd-col .pd-block { animation: pd-rise .6s cubic-bezier(.2,1.2,.4,1) both; }
+  .pd-col .pd-face, .pd-col .pd-name { animation: bust-card-in2 .45s ease-out both; }
+  .pd-col.p3 .pd-block { animation-delay: .35s; } .pd-col.p3 .pd-face, .pd-col.p3 .pd-name { animation-delay: .75s; }
+  .pd-col.p2 .pd-block { animation-delay: .7s; }  .pd-col.p2 .pd-face, .pd-col.p2 .pd-name { animation-delay: 1.1s; }
+  .pd-col.p1 .pd-block { animation-delay: 1.05s; } .pd-col.p1 .pd-face, .pd-col.p1 .pd-name { animation-delay: 1.5s; }
+  @keyframes pd-rise { from { transform: scaleY(0); } }
+  .pd-you { font-size: 16px; font-weight: 800; color: #fff; animation: bust-card-in2 .5s ease-out 1.8s both; }
+  .pd-you.top { color: #ffe08a; }
+  .pd-note { font-size: 12px; color: #cdbf9b; margin-top: -4px; animation: bust-card-in2 .5s ease-out 1.9s both; }
+  #podium .btn { margin: 0; width: 100%; padding: 13px 10px; font-size: 16px; animation: bust-card-in2 .5s ease-out 2s both; }
+  #podium .pd-exit { background: rgba(255,255,255,.08); color: #eee3c8; border: 1px solid rgba(255,255,255,.16); }
+  @media (max-height: 700px) { .pd-stage { height: 196px; } .pd-col.p1 .pd-block { height: 108px; } .pd-col.p2 .pd-block { height: 80px; } .pd-col.p3 .pd-block { height: 58px; } }
   /* ---------- revenge ---------- */
   /* the picker: a dramatic red vignette over the table and a card that slams up from the bottom */
   .rv-pick { position: fixed; inset: 0; z-index: 25; pointer-events: none; display: flex; flex-direction: column; justify-content: flex-end;
@@ -854,12 +918,20 @@
       <button class="pill" data-m="solo">🤖 Solo vs AI</button>
     </div>
     <div id="solo-opts" class="hidden">
+      <label class="f">Format</label>
+      <div class="pills" id="formats">
+        <button class="pill on" data-f="cash">💷 Cash game</button>
+        <button class="pill" data-f="tourney">🏆 Tournament</button>
+      </div>
+      <p class="hint hidden" id="format-hint" style="margin-top:6px"><b>🏆 Tournament:</b> a full table of 9 (you and 8 AIs). Everyone starts with 10,000 chips, blinds start at 50/100 and go up every 3 minutes. No rebuys: last one standing wins, with a podium for the top 3.</p>
+      <div id="nbots-wrap">
       <label class="f">AI opponents</label>
       <div class="pills" id="nbots">
         <button class="pill on" data-n="1">1 · heads-up</button>
         <button class="pill" data-n="2">2</button>
         <button class="pill" data-n="3">3</button>
         <button class="pill" data-n="5">5 · full ring</button>
+      </div>
       </div>
       <label class="f">Opponent type</label>
       <div class="pills" id="bprofiles">
@@ -873,6 +945,7 @@
       </div>
       <p class="hint" id="bprofile-hint" style="margin-top:6px"></p>
     </div>
+    <div id="cash-opts">
     <label class="f">Stakes (small / big blind)</label>
     <div class="pills" id="stakes">
       <button class="pill" data-sb="1" data-bb="2">1p / 2p</button>
@@ -892,6 +965,7 @@
       <button class="pill" data-x="50">50 BB</button>
       <button class="pill" data-x="100">100 BB</button>
       <button class="pill" data-x="200">200 BB</button>
+    </div>
     </div>
     <label class="f">Time per move</label>
     <div class="pills" id="timers">
@@ -979,8 +1053,11 @@ function pounds(p) {
 }
 // Amounts at the table show in pounds, or in big blinds: tap any player's info (yours too) to switch.
 let unitBB = (() => { try { return localStorage.getItem('poker:units') === 'bb'; } catch (e) { return false; } })();
+// a tournament counts in chips (10,000 to start), not pounds
+const inTourney = () => { try { return !!(S && S.table && S.table.tourney); } catch (e) { return false; } };   // (S isn't set up yet while the page loads)
+const chipsFmt = p => Math.round(p || 0).toLocaleString('en-GB');
 function money(p) {
-  if (!unitBB || !S || !S.table || !S.table.bb) return pounds(p);
+  if (!unitBB || !S || !S.table || !S.table.bb) return inTourney() ? chipsFmt(p) : pounds(p);
   const x = (p || 0) / S.table.bb;
   const r = Math.abs(x) >= 100 ? Math.round(x) : Math.round(x * 10) / 10;
   return r.toLocaleString('en-GB') + ' BB';
@@ -991,9 +1068,10 @@ function toggleUnits() {
   endBarKey = ''; bustKey = '';
   render();
   if (sheet && sheet !== 'chat') renderSheet();
-  toast(unitBB ? 'Showing amounts in big blinds' : 'Showing amounts in pounds');
+  toast(unitBB ? 'Showing amounts in big blinds' : inTourney() ? 'Showing amounts in chips' : 'Showing amounts in pounds');
 }
-function stakeLabel(p) { return p < 100 ? p + 'p' : pounds(p); }
+function stakeLabel(p) { return inTourney() ? chipsFmt(p) : p < 100 ? p + 'p' : pounds(p); }
+const ordinal = n => n + (['th', 'st', 'nd', 'rd'][((n % 100) - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
 async function post(path, body) {
   const res = await fetch('/api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const data = await res.json().catch(() => ({ error: 'Network error' }));
@@ -1012,11 +1090,14 @@ function toast(msg) {
 // =====================================================================
 // sound: recorded clips (public/sounds) plus a few soft synthesised ones, all mixed to sit at the chips' level
 // =====================================================================
+// TRIAL: the paper-slide recording for dealing hole cards, the turn, the river (and peel) and the rabbit hunt.
+// Set to false to go back to the old sounds (the generated deal swish and the recorded card draws).
+const SLIDE_SOUND = true;
 const Sound = (() => {
   let ctx = null, master = null, noiseBuf = null;
   let on = store.get('poker:sound') !== 'off';
   // Mix: every sound is matched (phone-speaker band, gated loudness) to the chips, never above them.
-  const MIX = { chips: 0.54, check: 0.3, draw: 0.37, drawSoft: 0.33, fold: 0.75, dealOne: 1.217, win: 0.165, turn: 0.235, allin: 0.66, shine: 0.3,
+  const MIX = { chips: 0.54, check: 0.3, draw: 0.37, drawSoft: 0.33, slide: 0.45, fold: 0.75, dealOne: 1.217, win: 0.165, turn: 0.235, allin: 0.66, shine: 0.3,
     rv: 0.54 };   // revenge clips are loudness-matched to the chips file, so they play at the chips' level   // all-in music at half its old level
   // master gain -> gentle low-pass (takes the edge off every sound) -> soft peak limiter -> speakers.
   // The limiter only catches overlapping peaks; single sounds pass through it almost untouched.
@@ -1086,7 +1167,7 @@ const Sound = (() => {
   // ---- recorded sounds (public/sounds), decoded once and played as short segments ----
   // If a file is missing that sound stays silent (chips, draws, all-in music) or falls back to a soft synthesised knock (check).
   const SAMPLE_FILES = { chips: '/sounds/chips.wav', check: '/sounds/check.wav',
-    draw1: '/sounds/draw1.wav', draw2: '/sounds/draw2.wav', draw3: '/sounds/draw3.wav', allin: '/sounds/allin.mp3', shine: '/sounds/shine.mp3',
+    draw1: '/sounds/draw1.wav', draw2: '/sounds/draw2.wav', draw3: '/sounds/draw3.wav', slide: '/sounds/slide.wav', allin: '/sounds/allin.mp3', shine: '/sounds/shine.mp3',
     rv_fart: '/sounds/rv_fart.mp3', rv_throw: '/sounds/rv_throw.mp3', rv_splat: '/sounds/rv_splat.mp3', rv_shot: '/sounds/rv_shot.mp3',
     rv_flyby: '/sounds/rv_flyby.mp3', rv_hose: '/sounds/rv_hose.mp3', rv_drown: '/sounds/rv_drown.mp3' };
   const samples = {};
@@ -1164,6 +1245,9 @@ const Sound = (() => {
       const take = 'draw' + (1 + Math.floor(Math.random() * 3));
       sample(take, t, { gain: soft ? MIX.drawSoft : MIX.draw });
     },
+    // turn, river and rabbit-hunt cards: a paper slide whose loudest moment (0.34 s in) is the card landing.
+    // `from` skips into the clip, so a faster card (the rabbit hunt) still lands on that moment.
+    slide(t, level = 1, from = 0) { sample('slide', t, { gain: MIX.slide * level, offset: from }); },
     // winner: a short soft flourish (no chips)
     win(t) {
       const g = MIX.win;
@@ -1333,11 +1417,20 @@ setupPills('buyins', d => { choice.x = +d.x; });
 setupPills('modes', d => {
   choice.solo = d.m === 'solo';
   $('solo-opts').classList.toggle('hidden', !choice.solo);
-  $('create-btn').textContent = choice.solo ? 'Deal me in' : 'Create table';
-  $('create-hint').textContent = choice.solo
-    ? 'A private table with AI opponents. You can still invite friends with the link later. Play chips only.'
-    : "You'll get a link to send to friends. Up to 9 players. Play chips only.";
+  syncFormat();
 });
+// solo format: a cash game (pick opponents, stakes and buy-in) or a tournament (a full table, fixed structure)
+function syncFormat() {
+  const tour = choice.solo && choice.tourney;
+  $('nbots-wrap').classList.toggle('hidden', tour);
+  $('cash-opts').classList.toggle('hidden', tour);
+  $('format-hint').classList.toggle('hidden', !tour);
+  $('create-btn').textContent = tour ? '🏆 Start the tournament' : choice.solo ? 'Deal me in' : 'Create table';
+  $('create-hint').textContent = tour ? 'You against 8 AI opponents. Play chips only.'
+    : choice.solo ? 'A private table with AI opponents. You can still invite friends with the link later. Play chips only.'
+    : "You'll get a link to send to friends. Up to 9 players. Play chips only.";
+}
+setupPills('formats', d => { choice.tourney = d.f === 'tourney'; syncFormat(); });
 setupPills('nbots', d => { choice.bots = +d.n; });
 function profileHint() {
   const k = choice.botProfile, v = BOT_PROFILES[k];
@@ -1377,7 +1470,7 @@ $('create-btn').onclick = async () => {
     }
     const name = $('c-name').value.trim();
     store.set('poker:name', name);
-    const r = await post('create', { name, smallBlind: sb, bigBlind: bb, buyIn: bb * choice.x, turnSeconds: choice.s, sevenTwo: !!choice.sevenTwo, squid: !!choice.squid, bots: choice.solo ? choice.bots : 0, botProfile: choice.botProfile });
+    const r = await post('create', { name, tournament: !!(choice.solo && choice.tourney), smallBlind: sb, bigBlind: bb, buyIn: bb * choice.x, turnSeconds: choice.s, sevenTwo: !!choice.sevenTwo, squid: !!choice.squid, bots: choice.solo ? choice.bots : 0, botProfile: choice.botProfile });
     enterTable(r.tableId, r.token);
   } catch (e) { $('create-err').textContent = e.message; }
 };
@@ -1695,9 +1788,14 @@ let animatingRabbit = false;
 function render() {
   if (!S) return;
   const t = S.table, you = S.you, M = model();
-  $('t-code').textContent = t.id;
-  // "Blinds 1p/2p", or just "1p/2p · 7-2 · 🦑" when there are game options to fit in
-  $('t-stakes').textContent = `${t.sevenTwo || t.squid ? '' : 'Blinds '}${stakeLabel(t.sb)}/${stakeLabel(t.bb)}${t.sevenTwo ? ' · 7-2' : ''}${t.squid ? ' · 🦑' : ''}`;
+  if (t.tourney) tourneyBar();
+  else {
+    document.querySelector('.topbar .info').classList.remove('tq');
+    $('share-btn').classList.remove('hidden');
+    $('t-code').textContent = t.id;
+    // "Blinds 1p/2p", or just "1p/2p · 7-2 · 🦑" when there are game options to fit in
+    $('t-stakes').textContent = `${t.sevenTwo || t.squid ? '' : 'Blinds '}${stakeLabel(t.sb)}/${stakeLabel(t.bb)}${t.sevenTwo ? ' · 7-2' : ''}${t.squid ? ' · 🦑' : ''}`;
+  }
   const live = M.no > 0 && !M.result && (P || (S.hand && S.hand.street !== 'done'));
   const winners = new Set(M.result ? M.result.winners.map(w => w.id) : []);
 
@@ -1731,7 +1829,7 @@ function render() {
     const isTurn = !P && M.toAct === p.id;
     const up = inHand && !isMe && !folded && !!M.reveal[p.id];   // cards face up: the tag moves below the plate
     const cls = ['seat', isMe && 'me', isTurn && 'turn', folded && 'folded', winners.has(p.id) && 'win',
-      (p.sittingOut || !inHand) && 'out', up && 'up', stack === 0 && (!inHand || M.result) && 'bust'].filter(Boolean).join(' ');
+      (p.sittingOut || !inHand) && 'out', up && 'up', stack === 0 && (!inHand || M.result) && 'bust', p.out > 1 && 'kout'].filter(Boolean).join(' ');
     let hole = '';
     if (inHand && !isMe && (!folded || M.shown[p.id])) {
       const shown = M.result && M.result.shown[p.id];
@@ -1749,7 +1847,7 @@ function render() {
     else if (M.result && winners.has(p.id)) tag = '<span class="tag" style="background:#2f7a43">Winner</span>';
     let stackLine = money(stack);
     if (p.sittingOut && !inHand) stackLine = 'Sitting out';
-    else if (stack === 0 && !inHand) stackLine = 'Busted';
+    else if (stack === 0 && !inHand) stackLine = p.out && t.tourney ? `Out · ${ordinal(p.out)}` : 'Busted';
     let timer = '';
     if (isTurn && S.hand) {
       const left = Math.max(0, S.hand.deadline - (Date.now() + clockSkew));
@@ -1839,6 +1937,7 @@ function render() {
   if (sheet === 'chat') updateChat(); else if (sheet) renderSheet();
   updateRevengePicker();
   updateBustScreen();
+  updatePodium();
 }
 
 // With 6+ players on a narrow phone the upper side seats can cover the ends of the board. Shrink the board
@@ -2047,11 +2146,11 @@ function renderActions() {
     msg = live && mine.inHand && !mine.folded ? "You'll sit out after this hand" : "You're sitting out";
     btn = `<button class="btn btn-gold" id="b-sitin">I'm back, deal me in</button>`;
   } else if (mine && mine.stack === 0 && !(live && mine.inHand && !mine.folded)) {
-    msg = "You're out of chips: rebuy or leave from the table";
+    msg = S.table.tourney ? (S.table.tourney.over ? 'The tournament is over' : "You're out of the tournament") : "You're out of chips: rebuy or leave from the table";
   } else msg = waitingMsg();
   // one-tap toggles while you wait: straddle (3+ players) and sit out
   let toggles = '';
-  if (!btn && mine && S.seats.length >= 2) {
+  if (!btn && mine && S.seats.length >= 2 && !(S.table.tourney && (mine.out || S.table.tourney.over))) {
     const sitPending = !!S.you.sittingOut;
     toggles = `<div class="toggles">
       ${S.seats.length >= 3 ? `<button class="tgl${S.you.straddle ? ' on' : ''}" id="t-straddle" aria-pressed="${!!S.you.straddle}">
@@ -2262,6 +2361,108 @@ const restOn = (rest, el) => ({ x: rest.x, y: rest.bottom - el.offsetHeight / 2 
 const potRest = () => { const p = qs('#potstack'); if (!p) return null; const r = p.getBoundingClientRect(); return { x: r.left + r.width / 2, bottom: r.bottom }; };
 
 // Turn a card over (3D flip) and show its face.
+// ---------- tournament ----------
+// Top bar: the level and blinds, and a countdown to the next level (ticks every second).
+function tourneyBar() {
+  const T = S && S.table && S.table.tourney;
+  if (!T) return;
+  document.querySelector('.topbar .info').classList.add('tq');
+  $('share-btn').classList.add('hidden');
+  let next = '';
+  if (!T.over && T.nextIn != null) {
+    if (!T.started) next = ' · 3:00';
+    else if (T.paused) next = ' · ⏸';
+    else {
+      const ms = Math.max(0, T.nextIn - (Date.now() - (S._at || Date.now())));
+      const sec = Math.ceil(ms / 1000);
+      next = ` · ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+    }
+  }
+  $('t-code').textContent = T.over ? '🏆 Finished' : `🏆 Lvl ${T.level}${next}`;
+  $('t-stakes').textContent = `${chipsFmt(S.table.sb)}/${chipsFmt(S.table.bb)} · ${T.over ? T.entrants : T.alive}${T.over ? ' players' : ' left'}${S.table.sevenTwo ? ' · 7-2' : ''}${S.table.squid ? ' · 🦑' : ''}`;
+}
+setInterval(() => { if (inTourney() && !$('game').classList.contains('hidden')) tourneyBar(); }, 1000);
+
+function tourneyBanner(cls, html, ms) {
+  const board = qs('.board');
+  const at = board ? center(board) : { x: innerWidth / 2, y: innerHeight / 2 };
+  const ban = document.createElement('div');
+  ban.className = cls;
+  ban.innerHTML = html;
+  ban.style.left = at.x + 'px'; ban.style.top = at.y + 'px';
+  ban.style.animationDuration = ms + 'ms';
+  fx.appendChild(ban);
+  setTimeout(() => ban.remove(), ms);
+  return ban;
+}
+
+// Podium: once the tournament is over (after the last hand has played out and any revenge pick).
+let podiumKey = '';
+function updatePodium() {
+  let el = $('podium');
+  const T = S && S.table && S.table.tourney;
+  const rvOpen = !!$('rv-pick') || (revengeMine() && Date.now() < rvDeadline);
+  const ready = !!(T && T.over && T.podium && !animating && !P && !rvOpen);
+  if (!ready) {
+    if (el && !(T && T.over)) { el.remove(); podiumKey = ''; }
+    return;
+  }
+  const key = T.podium.map(o => o.id).join() + '|' + T.place;
+  if (el && key === podiumKey) return;
+  podiumKey = key;
+  if (el) el.remove();
+  el = document.createElement('div');
+  el.id = 'podium';
+  const you = S.you.id;
+  const who = o => o.id === you ? 'You' : o.name;
+  const face = o => o.id === you ? '🙂' : o.bot ? botIcon(o.bot) : '🙂';
+  const col = (o, n) => !o ? `<div class="pd-col p${n} empty"></div>` : `
+    <div class="pd-col p${n}${o.id === you ? ' me' : ''}">
+      <div class="pd-face">${face(o)}</div>
+      <div class="pd-name">${esc(who(o))}</div>
+      <div class="pd-block"><span class="pd-medal">${['🥇', '🥈', '🥉'][n - 1]}</span><b>${n}</b></div>
+    </div>`;
+  const [first, second, third] = [1, 2, 3].map(n => T.podium.find(o => o.place === n));
+  const mine = T.place || (T.out.find(o => o.id === you) || {}).place || 0;
+  const line = mine === 1 ? 'You won the tournament! 🎉'
+    : mine >= 2 && mine <= 3 ? `You came ${ordinal(mine)} — on the podium!`
+    : mine ? `You finished ${ordinal(mine)} of ${T.entrants}` : '';
+  let confetti = '';
+  const cols = ['#f6c945', '#ff5d73', '#4fc3f7', '#8be36b', '#ffffff', '#c58cff'];
+  for (let i = 0; i < 46; i++) {
+    confetti += `<i style="left:${(i * 37 % 100)}%;background:${cols[i % cols.length]};--d:${(i * 0.083 % 2.2).toFixed(2)}s;--x:${((i * 53 % 60) - 30)}px;--r:${(i * 97 % 720)}deg;--t:${(2.6 + (i * 0.31 % 1.6)).toFixed(2)}s"></i>`;
+  }
+  el.innerHTML = `<div class="pd-bg"></div><div class="pd-confetti${mine === 1 ? ' big' : ''}">${confetti}</div>
+    <div class="pd-card">
+      <div class="pd-title">🏆 Tournament over</div>
+      <div class="pd-sub">${first ? `${esc(who(first))} ${first.id === you ? 'win' : 'wins'} ${chipsFmt((S.seats.find(p => p.id === first.id) || {}).stack || T.stack * T.entrants)} chips` : ''}</div>
+      <div class="pd-stage">${col(second, 2)}${col(first, 1)}${col(third, 3)}</div>
+      ${line ? `<div class="pd-you${mine <= 3 ? ' top' : ''}">${line}</div>` : ''}
+      ${T.fast ? '<div class="pd-note">The AIs played out the rest after you were knocked out.</div>' : ''}
+      <button class="btn btn-gold" id="pd-new">🏆 New tournament</button>
+      <button class="btn pd-exit" id="pd-exit">Exit</button>
+    </div>`;
+  $('game').appendChild(el);
+  $('pd-new').onclick = e => { e.currentTarget.disabled = true; newTourney(); };
+  $('pd-exit').onclick = () => send('leave');
+  Sound.play('win');
+  if (mine === 1) Sound.play('shine', 0.5);
+}
+
+// Start a fresh tournament (same settings) and move straight to it, leaving this one.
+async function newTourney() {
+  if (es) { es.close(); es = null; }   // so this phone never sees itself leave the old table
+  try {
+    const r = await post('action', { tableId: me.table, token: me.token, type: 'newtourney' });
+    store.del('poker:t:' + me.table);
+    queue = []; P = null; $('fx').innerHTML = '';
+    Sound.stopMusic();
+    $('podium')?.remove(); $('bust')?.remove(); podiumKey = ''; bustKey = '';
+    closeSheet();
+    enterTable(r.tableId, r.token);
+  } catch (e) { toast(e.message); connect(); }
+}
+
 // ---------- bust: the table fades dark red until you rebuy or leave ----------
 // Shows once the hand you went bust in has finished playing out (and after any revenge pick), with three choices:
 // a fresh 100 BB, match the chip leader's stack, or leave.
@@ -2285,8 +2486,10 @@ function updateBustScreen() {
     return;
   }
   if (el && el.classList.contains('going')) { el.remove(); el = null; }
+  const T = S.table.tourney;
+  if (T && T.over) { if (el) el.remove(); bustKey = ''; return; }   // the podium takes over
   const bb = S.table.bb, lead = S.you.matchLeader || 0;
-  const key = [lead, bb].join('|');
+  const key = T ? ['T', T.place, T.alive, unitBB].join('|') : [lead, bb].join('|');
   if (!el) {
     el = document.createElement('div');
     el.id = 'bust';
@@ -2296,6 +2499,19 @@ function updateBustScreen() {
   }
   if (key === bustKey) return;
   bustKey = key;
+  if (T) {
+    const people = S.seats.some(p => !p.bot && !p.out && p.stack > 0);
+    el.querySelector('.bust-card').classList.add('tq-card');
+    el.querySelector('.bust-card').innerHTML = `
+      <div class="bust-title">💀 You're out</div>
+      <div class="bust-sub">${T.place ? `Finished ${ordinal(T.place)} of ${T.entrants}` : 'Knocked out'}</div>
+      ${people ? '' : '<div class="bust-wait"><i></i>Playing out the rest…</div>'}
+      <button class="btn btn-gold" id="bu-new">🏆 New tournament</button>
+      <button class="btn bust-exit" id="bu-exit">Exit</button>`;
+    $('bu-new').onclick = e => { e.currentTarget.disabled = true; newTourney(); };
+    $('bu-exit').onclick = () => send('leave');
+    return;
+  }
   el.querySelector('.bust-card').innerHTML = `
     <div class="bust-title">💀 You're bust</div>
     <div class="bust-sub">Back in the game?</div>
@@ -4462,7 +4678,8 @@ const PLAY = {
   async deal(ev) {
     const from = deckPoint();
     const gap = ev.order.length >= 7 ? 95 : ev.order.length >= 5 ? 125 : 150, flight = 300;
-    // swishes overlap when the cards come quickly: each is a little softer, so a full table never builds into a wash
+    // each card gets the paper slide; they overlap when the cards come quickly, so each is a little softer and a
+    // full table never builds into a wash
     const swish = Sound.dealLevel(gap);
     const jobs = [];
     P.myFaceDown = true;   // your cards land face down, then you turn them over
@@ -4476,7 +4693,8 @@ const PLAY = {
         const to = center(target);
         jobs.push((async () => {
           await sleep(delay);
-          Sound.play('dealOne', 0, swish);
+          if (SLIDE_SOUND) Sound.play('slide', 0, swish * 0.8, 0.04);   // the slide's loudest moment lands with the card (300 ms flight)
+          else Sound.play('dealOne', 0, swish);
           const el = makeFly(cardHtml('??', isMe ? 'lg' : 'sm'), from);
           await move(el, to, { dur: flight, s0: isMe ? 0.45 : 0.75, s1: 1, o0: 0, rot: -25, easing: 'cubic-bezier(.2,.75,.25,1)' });
           P.holes[id] = Math.max(P.holes[id] || 0, r + 1);
@@ -4585,7 +4803,7 @@ const PLAY = {
     } else {
       for (let i = 0; i < fresh.length; i++) {
         const el = makeFly(cardHtml('??', size), from);
-        Sound.play('draw');
+        if (SLIDE_SOUND) Sound.play('slide'); else Sound.play('draw');
         await move(el, to[i], { dur: 320, s0: 0.7, o0: 0, rot: -12 });
         await sleep(90);
         await flipTo(el, cardHtml(fresh[i], size));
@@ -4612,7 +4830,7 @@ const PLAY = {
         const slot = qs(`.board .slot[data-i="${start + i}"]`);
         if (!slot) break;
         const el = makeFly(cardHtml('??', size), boardTop());
-        Sound.play('draw', 0, 0.6);
+        if (SLIDE_SOUND) Sound.play('slide', 0, 0.85, 0.2); else Sound.play('draw', 0, 0.6);
         await move(el, center(slot), { dur: 130, s0: 0.7, o0: 0, rot: -12 });
         await flipTo(el, cardHtml(ev.cards[i], size + ' rabbit'), 150);
         P.rabbit = ev.cards.slice(0, i + 1);
@@ -4634,6 +4852,23 @@ const PLAY = {
     sqMark.last = { ...ev.streaks };
     if (S.table.squid) await sleep(350);
   },
+
+  // tournament: the blinds go up (at the start of a hand)
+  async level(ev) {
+    tourneyBanner('lvl-banner', `<div class="lv-top">Blinds up</div><div class="lv-amt">${chipsFmt(ev.sb)} / ${chipsFmt(ev.bb)}</div><div class="lv-sub">Level ${ev.level}</div>`, 2300);
+    Sound.play('turn'); Sound.play('turn', 0.18);
+    await sleep(1500);
+  },
+  // tournament: someone is knocked out (after the hand's chips have moved)
+  async out(ev) {
+    const you = ev.id === S.you.id;
+    const seat = S.seats.find(p => p.id === ev.id);
+    tourneyBanner('out-banner', `<div class="ob-name">${you ? 'You are' : `${seat && seat.bot ? botIcon(seat.bot) + ' ' : ''}${esc(ev.name)} is`} out</div><div class="ob-place">${ordinal(ev.place)} place</div>`, 2000);
+    const plate = plateOf(ev.id);
+    if (plate) plate.animate([{ filter: 'none' }, { filter: 'grayscale(1) brightness(.6)', offset: 0.4 }, { filter: 'grayscale(.6) brightness(.8)' }], { duration: 1200 });
+    await sleep(1100);
+  },
+  async podium() { await sleep(250); },
 
   // squid game: a 3+ win streak. A pink banner, and everyone's penalty slides over to the winner.
   async squid(ev) {
@@ -4835,7 +5070,7 @@ function peelReveal(card, riverAt, size) {
     box.animate([{ transform: 'translateY(-40px) scale(.6) rotate(-8deg)', opacity: 0 }, { transform: 'none', opacity: 1 }],
       { duration: 320, easing: 'cubic-bezier(.2,.9,.3,1.1)' });
     dim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: 'forwards' });
-    Sound.play('draw');
+    if (SLIDE_SOUND) Sound.play('slide'); else Sound.play('draw');
     const tween = (to, ms, then) => {
       const from = d, t0 = performance.now();
       const step = now => {
@@ -5099,6 +5334,23 @@ function renderSheet() {
   if (!S) return;
   const mine = S.seats.find(p => p.id === S.you.id);
   const t = S.table;
+  if (sheet === 'results' && t.tourney) {
+    // tournament standings: who's still in (by chips), then everyone knocked out (by finishing place)
+    const T = t.tourney;
+    const inSeats = S.seats.filter(p => !p.out || (p.out === 1 && T.over)).sort((a, b) => b.stack - a.stack);
+    const outs = T.out.filter(o => o.place > 1 || !inSeats.some(p => p.id === o.id)).sort((a, b) => a.place - b.place).filter(o => !inSeats.some(p => p.id === o.id));
+    const nm = p => `${p.bot ? botIcon(p.bot) + ' ' : ''}${esc(p.id === S.you.id ? p.name + ' (you)' : p.name)}`;
+    const rows = inSeats.map((p, i) => `<tr${p.id === S.you.id ? ' class="me"' : ''}><td>${T.over ? '🥇' : i + 1}</td><td>${nm(p)}</td><td>${money(p.stack)}</td></tr>`).join('')
+      + outs.map(o => `<tr class="gone${o.id === S.you.id ? ' me' : ''}"><td>${o.place <= 3 ? ['', '🥇', '🥈', '🥉'][o.place] : o.place}</td><td>${nm(o)}</td><td>Out</td></tr>`).join('');
+    $('sheet-root').innerHTML = `<div class="sheet-bg" id="sh-bg"></div>
+      <div class="sheet"><div class="grab"></div>
+        <div class="sheet-head"><h2>Standings</h2><button class="icon-btn" id="sh-x" aria-label="Close">✕</button></div>
+        <table class="results standings"><thead><tr><th>#</th><th>Player</th><th>Chips</th></tr></thead><tbody>${rows}</tbody></table>
+        <p class="hint">Level ${T.level} · Blinds ${chipsFmt(t.sb)}/${chipsFmt(t.bb)}${T.nextBB ? ` · next ${chipsFmt(T.nextBB / 2)}/${chipsFmt(T.nextBB)}` : ''} · ${T.alive} of ${T.entrants} left · Hand #${t.handNo}</p>
+      </div>`;
+    $('sh-bg').onclick = $('sh-x').onclick = closeSheet;
+    return;
+  }
   if (sheet === 'results') {
     const scrollR = $('sheet-root').querySelector('.sheet')?.scrollTop || 0;
     $('sheet-root').innerHTML = `<div class="sheet-bg" id="sh-bg"></div>
@@ -5116,22 +5368,23 @@ function renderSheet() {
     $('r-rebuy').onclick = () => { if (canRebuy()) { send('rebuy'); toast(`Rebought ${money(rebuyAmount())}`); } };
     return;
   }
-  const legend = [...DENOMS].reverse().map(d => `<div><span class="chipface d${d}"></span>${DENOM_LABEL[d]}</div>`).join('');
+  const legend = [...DENOMS].reverse().map(d => `<div><span class="chipface d${d}"></span>${t.tourney ? (d >= 1000 ? d / 1000 + 'k' : d) : DENOM_LABEL[d]}</div>`).join('');
   const scroll = $('sheet-root').querySelector('.sheet')?.scrollTop || 0;
   $('sheet-root').innerHTML = `<div class="sheet-bg" id="sh-bg"></div>
     <div class="sheet"><div class="grab"></div>
       ${mine.sittingOut ? `<button class="menu-btn" id="m-sitin">Sit back in</button>` : `<button class="menu-btn" id="m-sitout">Sit out from next hand</button>`}
       ${S.seats.length >= 3 ? `<button class="menu-btn" id="m-straddle">Straddle: ${S.you.straddle ? 'On' : 'Off'}</button>` : ''}
-      <button class="menu-btn" id="m-results">Results</button>
+      <button class="menu-btn" id="m-results">${t.tourney ? 'Standings' : 'Results'}</button>
       ${canRebuy() ? `<button class="menu-btn" id="m-rebuy">${rebuyLabel()}</button>` : ''}
       <button class="menu-btn" id="m-sound">Sound: ${Sound.on ? 'On' : 'Off'}</button>
-      <button class="menu-btn" id="m-share">Invite friends</button>
-      ${S.you.isHost && S.seats.length < t.maxSeats ? `<h3>Add an AI player</h3>
+      ${t.tourney ? '' : '<button class="menu-btn" id="m-share">Invite friends</button>'}
+      ${S.you.isHost && S.seats.length < t.maxSeats && !t.tourney ? `<h3>Add an AI player</h3>
         <div class="add-ai">${Object.entries(BOT_PROFILES).map(([k, v]) => `<button data-addbot="${k}"><b>${v.icon}</b>${v.label}</button>`).join('')}
           <button data-addbot="mixed"><b>🎲</b>Random</button></div>` : ''}
-      ${S.you.isHost ? S.seats.filter(p => p.bot).map(p => `<button class="menu-btn" data-rmbot="${p.id}">Remove ${botIcon(p.bot)} ${esc(p.name)}${BOT_PROFILES[p.bot] ? ` (${BOT_PROFILES[p.bot].label})` : ''}</button>`).join('') : ''}
-      <button class="menu-btn danger" id="m-leave">Leave table</button>
-      <p class="hint">Blinds ${stakeLabel(t.sb)}/${stakeLabel(t.bb)} · Buy-in ${money(t.buyIn)} · ${t.turnSeconds}s per move · Hand #${t.handNo}</p>
+      ${S.you.isHost && !t.tourney ? S.seats.filter(p => p.bot).map(p => `<button class="menu-btn" data-rmbot="${p.id}">Remove ${botIcon(p.bot)} ${esc(p.name)}${BOT_PROFILES[p.bot] ? ` (${BOT_PROFILES[p.bot].label})` : ''}</button>`).join('') : ''}
+      <button class="menu-btn danger" id="m-leave">${t.tourney && mine && !mine.out ? 'Quit (counts as knocked out)' : 'Leave table'}</button>
+      <p class="hint">${t.tourney ? `🏆 Tournament · Level ${t.tourney.level} · Blinds ${chipsFmt(t.sb)}/${chipsFmt(t.bb)} · up every 3 min · ${t.turnSeconds}s per move · Hand #${t.handNo}`
+        : `Blinds ${stakeLabel(t.sb)}/${stakeLabel(t.bb)} · Buy-in ${money(t.buyIn)} · ${t.turnSeconds}s per move · Hand #${t.handNo}`}</p>
       <h3>Chip colours</h3>
       <div class="legend">${legend}</div>
       <h3>Hand history</h3>
