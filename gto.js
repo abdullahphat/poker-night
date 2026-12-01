@@ -64,8 +64,15 @@ function position(h, id) {
   if (i === 1) return 0;
   return n - 1 - i + 2;
 }
-const OPEN = { hu: 0.8, 1: 0.42, 2: 0.46, 3: 0.28, 4: 0.21, 5: 0.17, 6: 0.14 };
-const openPct = pos => OPEN[pos] != null ? OPEN[pos] : 0.12;
+// Opening ranges (linear: the top x% of the ranking), the baseline every profile scales from. Under the gun opens
+// 13%, rising 13% a seat to 65% in the small blind (6-handed: UTG 13, HJ 26, CO 39, BTN 52, SB 65); at a bigger
+// table every seat four or more from the button opens 13%. Heads-up the button (small blind) opens 80%.
+const OPEN_EARLY = 0.13, OPEN_SB = 0.65, OPEN_STEP = 0.13, OPEN_HU = 0.8;
+function openPct(pos) {
+  if (pos === 'hu') return OPEN_HU;
+  if (!pos) return 0.15;                       // the big blind only "opens" by raising limpers
+  return Math.max(OPEN_EARLY, OPEN_SB - OPEN_STEP * (pos - 1));
+}
 
 // ---------- 3-betting (REG, TAG and LAG) ----------
 // The core 3-bet range, from any position: ATs+ KJs+ QJs JTs, AQo+, half of KQo, TT+ (92 combos, about 7%).

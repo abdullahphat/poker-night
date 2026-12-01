@@ -63,7 +63,8 @@ function decide(t, id, prof) {
     }
     if (read.raises === 0) {
       if (read.limpers === 0 && !L.canCheck) {
-        const range = Math.min(0.97, G.openPct(pos) * P.open);
+        // every type scales its opens from the GTO baseline (UTG 13% ... SB 65%)
+        const range = Math.min(0.92, G.openPct(pos) * P.open);
         if (me < range) return raiseTo(bb * (P.key === 'maniac' ? 3 + R() * 3 : P.key === 'fish' ? 3 : 2.5));
         if (P.limp && me < Math.min(0.92, range + P.limp + (pos === 1 ? 0.2 : 0))) return call();
         return { type: 'fold' };

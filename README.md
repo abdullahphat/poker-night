@@ -98,15 +98,15 @@ No-limit Texas Hold'em for you and your friends, played online in the browser an
 
     | | VPIP | PFR | Aggression | Folds to a bet |
     |---|---|---|---|---|
-    | 🧠 REG | 20% | 16% | 1.6 | 32% |
-    | 🦈 TAG | 16% | 12% | 2.6 | 47% |
-    | 🪨 NIT | 14% | 7% | 0.6 | 50% |
-    | 🔥 LAG | 34% | 29% | 2.7 | 36% |
-    | 🐟 FISH | 48% | 4% | 0.2 | 13% |
-    | 🤪 MANIAC | 53% | 43% | 7.2 | 23% |
+    | 🧠 REG | 20% | 14% | 1.5 | 35% |
+    | 🦈 TAG | 19% | 14% | 2.0 | 42% |
+    | 🪨 NIT | 16% | 8% | 0.7 | 54% |
+    | 🔥 LAG | 37% | 30% | 3.1 | 46% |
+    | 🐟 FISH | 53% | 5% | 0.2 | 11% |
+    | 🤪 MANIAC | 58% | 45% | 9.2 | 30% |
 - **3-betting (REG, TAG and LAG):** facing a single open, they 3-bet the same range: ATs+ KJs+ QJs JTs, AQo+, half of KQo and TT+ (about 7% of hands) against the earliest possible open, getting steadily wider the later the opener sits, up to 20% for the big blind against a small-blind open (6-handed: UTG 7%, MP 10%, CO 13.5%, button 17%, small blind 20%). The extra hands come in strength order (the rest of KQo first, then pairs and strong aces), mixed at the edge. NIT, FISH and MANIAC keep their own 3-bet styles.
 - **REG in detail (estimated GTO):** it's based on the principles solvers find. A real solver needs hours per spot, so this is an approximation.
-  - **Before the flop:** solver-like ranges for each seat, from about 14% of hands in early position to about 46% on the button. It mixes its play at the edges of its ranges, 3-bets and 4-bets with value hands plus bluffs, and defends the big blind wide.
+  - **Before the flop:** it opens a linear range (the top hands by strength) that widens by seat: 13% under the gun, 26% hijack, 39% cut-off, 52% button, 65% small blind (80% heads-up); at bigger tables every seat four or more from the button opens 13%. Every other type scales its opens from this baseline (TAG about three-quarters of it, NIT under half, LAG one and a half times, MANIAC far more). It mixes its play at the edges of its ranges, 3-bets with the shared range below, and defends the big blind wide.
   - **After the flop:** it estimates everyone's range from the betting. It bets more often when its range is ahead, sizes bets to the board, value-bets its best hands and bluffs its worst in GTO ratios. When you bet, it defends at least the "minimum defence frequency".
 - **AI opponents:** the host can tap "🤖 Play against AI" when they're alone, or "Add an AI player" in the menu (as many as there are seats). Each AI is marked 🤖 and has its own playing style.
   - **Fair play:** it only knows what a real player would: its own cards, the board and the betting.
