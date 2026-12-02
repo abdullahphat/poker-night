@@ -2907,6 +2907,13 @@ function updateBustScreen() {
   $('bu-exit').onclick = () => send('leave');
 }
 
+// Every card dealt (hole cards, flop, turn, river, rabbit hunt) gets the same paper slide. The clip is loudest
+// 0.34 s in, so it's started part-way through for a quicker card, to peak just as the card lands.
+const DEAL_LEVEL = 0.8;
+function dealSound(flightMs, level = DEAL_LEVEL) {
+  if (SLIDE_SOUND) Sound.play('slide', 0, level, Math.max(0, 0.34 - flightMs / 1000));
+  else Sound.play('dealOne', 0, level);
+}
 // ---------- the flop, in three pieces ----------
 // 1) The draw: three cards dealt quickly, face down, onto exactly the same spot (the first flop slot), each one
 //    landing on top of the last. Returns the cards bottom to top.
@@ -2914,6 +2921,7 @@ async function flopDraw(from, at, size, n = 3) {
   // n cards in the same time as the flop's three (the rabbit hunt deals up to five)
   const els = [], dur = Math.round(450 / n);
   for (let i = 0; i < n; i++) {
+    dealSound(dur);   // the same paper slide as the hole cards, its loudest moment on this card landing
     const el = makeFly(cardHtml('??', size), from);
     el.style.zIndex = 30 + i;
     els.push(el);
@@ -5488,8 +5496,7 @@ const PLAY = {
         const to = center(target);
         jobs.push((async () => {
           await sleep(delay);
-          if (SLIDE_SOUND) Sound.play('slide', 0, swish * 0.8, 0.04);   // the slide's loudest moment lands with the card (300 ms flight)
-          else Sound.play('dealOne', 0, swish);
+          dealSound(flight, swish * DEAL_LEVEL);   // the slide's loudest moment lands with the card
           const el = makeFly(cardHtml('??', isMe ? 'lg' : 'sm'), from);
           await move(el, to, { dur: flight, s0: isMe ? 0.45 : 0.75, s1: 1, o0: 0, rot: -25, easing: 'cubic-bezier(.2,.75,.25,1)' });
           P.holes[id] = Math.max(P.holes[id] || 0, r + 1);
@@ -5577,7 +5584,6 @@ const PLAY = {
 
     if (fresh.length === 3) {
       // The flop: three separate animations played back to back, each ending exactly where the next begins.
-      Sound.play('draw');
       const els = await flopDraw(from, to[0], size);              // 1) three cards face down onto one spot
       await sleep(40);
       await flopFlip(els, fresh, size);                           // 2) the pack turns over: the top card shows
@@ -5598,7 +5604,7 @@ const PLAY = {
     } else {
       for (let i = 0; i < fresh.length; i++) {
         const el = makeFly(cardHtml('??', size), from);
-        if (SLIDE_SOUND) Sound.play('slide'); else Sound.play('draw');
+        dealSound(320);   // the turn and river: the same slide as the hole cards
         await move(el, to[i], { dur: 320, s0: 0.7, o0: 0, rot: -12 });
         await sleep(90);
         await flipTo(el, cardHtml(fresh[i], size));
@@ -5626,7 +5632,6 @@ const PLAY = {
       const slots = ev.cards.map((_, i) => qs(`.board .slot[data-i="${start + i}"]`));
       if (slots.length && slots.every(Boolean)) {
         const to = slots.map(center);
-        Sound.play('draw');
         const els = await flopDraw(boardTop(), to[0], size, ev.cards.length);
         await sleep(40);
         await flopFlip(els, ev.cards, size + ' rabbit');
