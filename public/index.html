@@ -378,6 +378,12 @@
   .pre.on { background: #2d6a45; border-color: #7be3a0; color: #eafff1; }
   .pre.on i { border-color: #7be3a0; background: #7be3a0; }
   .pre.on i::after { content: ''; position: absolute; left: 3px; top: 0px; width: 3px; height: 7px; border: solid #123a24; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .pre span { overflow: hidden; text-overflow: ellipsis; }
+  /* facing a bet there are three picks: no tick circle until one is picked, so "Call £12.50" fits */
+  .pre-row.three .pre { padding: 10px 4px; font-size: 13px; gap: 4px; }
+  .pre-row.three .pre:not(.on) i { display: none; }
+  .pre-row.three .pre i { width: 12px; height: 12px; }
+  .pre-row.three .pre.on i::after { left: 2px; top: -1px; }
   .pre-row .tgl { flex: none; }
   .tgl.tgl-pre.on { background: #2d6a45; border-color: #7be3a0; color: #eafff1; }
   .tgl { display: flex; align-items: center; gap: 7px; padding: 10px 12px; border-radius: 12px; background: #183327; font-weight: 700; font-size: 14px;
@@ -2492,10 +2498,10 @@ function renderActions() {
       const cur = preAct && preAct.no === h.no && preAct.street === h.street ? preAct.kind : null;
       const opts = owe === 0
         ? [['check', 'Check'], ['checkfold', 'Check/Fold']]
-        : [['fold', 'Fold'], ['call', owe >= mine.stack ? 'Call all in' : `Call ${money(owe)}`], ['callany', 'Call any']];
+        : [['fold', 'Fold'], ['call', owe >= mine.stack ? 'Call all in' : 'Call'], ['callany', 'Call any']];
       const isOn = k => cur === k || (owe > 0 && k === 'fold' && cur === 'checkfold');
-      toggles = `<div class="toggles pre-row">${opts.map(([k, l]) =>
-        `<button class="pre${isOn(k) ? ' on' : ''}" data-pre="${k}" data-amt="${k === 'call' ? owe : ''}" aria-pressed="${isOn(k)}"><i></i>${esc(l)}</button>`).join('')}
+      toggles = `<div class="toggles pre-row${opts.length > 2 ? ' three' : ''}">${opts.map(([k, l]) =>
+        `<button class="pre${isOn(k) ? ' on' : ''}" data-pre="${k}" data-amt="${k === 'call' ? owe : ''}" aria-pressed="${isOn(k)}"><i></i><span>${esc(l)}</span></button>`).join('')}
         <button class="tgl${sitPending ? ' on' : ''}" id="t-sitout"><i></i>Sit out</button></div>`;
       msg = '';
     } else toggles = `<div class="toggles">
@@ -2904,13 +2910,14 @@ function updateBustScreen() {
 // ---------- the flop, in three pieces ----------
 // 1) The draw: three cards dealt quickly, face down, onto exactly the same spot (the first flop slot), each one
 //    landing on top of the last. Returns the cards bottom to top.
-async function flopDraw(from, at, size) {
-  const els = [];
-  for (let i = 0; i < 3; i++) {
+async function flopDraw(from, at, size, n = 3) {
+  // n cards in the same time as the flop's three (the rabbit hunt deals up to five)
+  const els = [], dur = Math.round(450 / n);
+  for (let i = 0; i < n; i++) {
     const el = makeFly(cardHtml('??', size), from);
     el.style.zIndex = 30 + i;
     els.push(el);
-    await move(el, at, { dur: 150, s0: 0.75, o0: 0, rot: -10, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    await move(el, at, { dur, s0: 0.75, o0: 0, rot: -10, easing: 'cubic-bezier(.2,.8,.3,1)' });
   }
   return els;
 }
@@ -2918,20 +2925,18 @@ async function flopDraw(from, at, size) {
 //    as it goes. Edge-on at the halfway point it becomes face up: the top card shows the first flop card and the
 //    two hidden under it carry the other two, ready to slide out.
 async function flopFlip(els, cards, size, dur = 240) {
-  const half = dur / 2, P3 = 'perspective(700px)';
+  const half = dur / 2, P3 = 'perspective(700px)', n = els.length;
   const inners = els.map(e => e.querySelector('.inner'));
   // a pack has depth: as it turns over, the first card (on top) swings out to the right and the third (at the
   // back) to the left, furthest apart halfway through the turn, then they close up again as it lands
   const spread = Math.round((els[0].offsetWidth || 50) * 0.22);
-  const dx = [-spread, 0, spread];   // els[0] = the third card (back), els[2] = the first card (top)
+  const dx = els.map((_, i) => n < 2 ? 0 : Math.round(-spread + 2 * spread * i / (n - 1)));   // back card left … top card right
   const up = inners.map((n, i) => n.animate([{ transform: `${P3} translateX(0px) rotateY(0deg) scale(1)` },
     { transform: `${P3} translateX(${dx[i]}px) rotateY(90deg) scale(1.1)` }],
     { duration: half, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'forwards' }));
   await Promise.race([up[up.length - 1].finished.catch(() => {}), sleep(half + 150)]);
-  // the card that shows on top after the flip is the one that ends up in the third slot
-  inners[2].innerHTML = cardHtml(cards[2], size);
-  inners[1].innerHTML = cardHtml(cards[1], size);
-  inners[0].innerHTML = cardHtml(cards[0], size);
+  // the card that shows on top after the flip is the one that ends up in the last slot (the third, on the flop)
+  inners.forEach((el, i) => { el.innerHTML = cardHtml(cards[i], size); });
   const down = inners.map((n, i) => n.animate([{ transform: `${P3} translateX(${dx[i]}px) rotateY(-90deg) scale(1.1)` },
     { transform: `${P3} translateX(0px) rotateY(0deg) scale(1)` }],
     { duration: half, easing: 'cubic-bezier(.1,.4,.5,1)', fill: 'forwards' }));
@@ -2943,10 +2948,10 @@ async function flopFlip(els, cards, size, dur = 240) {
 // the revealed card on top slides furthest, into the third slot; the middle card goes to the second;
 // the bottom card stays where the pack was, in the first
 async function flopSpread(els, to) {
-  await Promise.all([
-    move(els[2], to[2], { dur: 320, easing: 'cubic-bezier(.25,.85,.3,1)' }),
-    move(els[1], to[1], { dur: 260, easing: 'cubic-bezier(.25,.85,.3,1)' }),
-  ]);
+  // the further a card goes the longer it takes, from 0.26 s (next slot) to 0.32 s (last slot)
+  const n = els.length;
+  await Promise.all(els.slice(1).map((el, j) => move(el, to[j + 1],
+    { dur: n <= 2 ? 260 : Math.round(260 + 60 * j / (n - 2)), easing: 'cubic-bezier(.25,.85,.3,1)' })));
 }
 
 // The premium-hand / nuts shine lives on the animation layer, above everything: when the raise panel slides up
@@ -5616,18 +5621,21 @@ const PLAY = {
       const start = P.boardShown, size = boardSize();
       P.rabbit = [];
       render();
-      for (let i = 0; i < ev.cards.length; i++) {
-        const slot = qs(`.board .slot[data-i="${start + i}"]`);
-        if (!slot) break;
-        const el = makeFly(cardHtml('??', size), boardTop());
-        if (SLIDE_SOUND) Sound.play('slide', 0, 0.85, 0.2); else Sound.play('draw', 0, 0.6);
-        await move(el, center(slot), { dur: 130, s0: 0.7, o0: 0, rot: -12 });
-        await flipTo(el, cardHtml(ev.cards[i], size + ' rabbit'), 150);
-        P.rabbit = ev.cards.slice(0, i + 1);
+      // the rest of the board, run out like the flop and in the same time: dealt quickly face down onto the first
+      // empty slot, the pack turns over and holds, then the cards slide out to their slots (same sounds)
+      const slots = ev.cards.map((_, i) => qs(`.board .slot[data-i="${start + i}"]`));
+      if (slots.length && slots.every(Boolean)) {
+        const to = slots.map(center);
+        Sound.play('draw');
+        const els = await flopDraw(boardTop(), to[0], size, ev.cards.length);
+        await sleep(40);
+        await flopFlip(els, ev.cards, size + ' rabbit');
+        await sleep(500);
+        if (els.length > 1) { Sound.play('flopSlide'); await flopSpread(els, to); }
+        P.rabbit = ev.cards.slice();
         render();
-        el.remove();
-        await sleep(30);
-      }
+        els.forEach(el => el.remove());
+      } else { P.rabbit = ev.cards.slice(); render(); }
     } finally { animatingRabbit = false; }
     render();
     await sleep(150);
