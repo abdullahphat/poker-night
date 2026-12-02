@@ -278,7 +278,7 @@
   #sweat.on { animation: sweat-beat var(--beat, 900ms) ease-out infinite; }
   @keyframes sweat-beat { 0% { opacity: .25; } 10% { opacity: 1; } 22% { opacity: .45; } 32% { opacity: .9; } 60%, 100% { opacity: .25; } }
   #sweat-wrap { position: fixed; inset: 0; pointer-events: none; z-index: 16; transition: opacity .35s; }
-  #sweat-wrap.fade { transition: opacity 3s linear; opacity: 0; }
+  #sweat-wrap.fade { transition: opacity 5s ease-in-out; opacity: 0; }
   #sweat-wrap.out { opacity: 0; }
   .fly { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
   .fly .inner { will-change: transform; }
@@ -2066,8 +2066,8 @@ function bluffing(mine, board) {
   }
   return true;
 }
-// It lasts 10 s at most: from 7 s the glow, the heart and the sound fade away, gone by 10 s.
-const SWEAT_MS = 10000, SWEAT_FADE_MS = 3000;
+// It lasts 10 s at most: from 5 s the vignette and the sound fade away, gone by 10 s.
+const SWEAT_MS = 10000, SWEAT_FADE_MS = 5000;
 let sweatTimer = 0, sweatStarted = 0;
 function sweatStart() {
   sweatStop(true);
