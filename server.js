@@ -11,7 +11,8 @@ const Bot = require('./bot');
 
 const PORT = process.env.PORT || 3000;
 const FIRST_HAND_DELAY_MS = 3000;     // once a second player sits down, deal after a short beat
-const HAND_PAUSE_MS = 1000;           // next hand starts 1 s after the win animation finishes
+const HAND_PAUSE_MS = 100;            // next hand starts 0.1 s after every phone is done with the last one
+const HAND_BACKSTOP_MS = 1800;        // ...or this long after the server's own estimate, if a phone never says so
 const IDLE_TABLE_MS = 6 * 60 * 60e3;  // forget tables nobody has touched for 6 hours
 
 const tables = new Map();   // code -> { table, clients:Set, lastActive, nextHandTimer }
@@ -109,7 +110,11 @@ function driveBots(entry) {
     if (p && (p.bot || away) && entry.botKey !== key) {
       entry.botKey = key;
       clearTimeout(entry.botTimer);
-      const animLeft = Math.max(0, h.deadline - t.turnSeconds * 1000 - Date.now());
+      let animLeft = Math.max(0, h.deadline - t.turnSeconds * 1000 - Date.now());
+      // mid-street, right after someone else's move: start thinking while their chips are still flying (the
+      // phone shows this bot's move as soon as the last one has finished, so nothing looks rushed)
+      const lastEv = t.events[t.events.length - 1];
+      if (lastEv && lastEv.t === 'act') animLeft = Math.min(animLeft, 150);
       // decide now (nothing at the table changes while it "thinks"), so it can take the right amount of time:
       // folds, checks and calls come quick (a third of the pause); bets, raises and all-ins get the normal pause
       let a = null;
@@ -155,7 +160,7 @@ function driveBots(entry) {
             takeRevenge(entry, id, kinds[Math.floor(Math.random() * kinds.length)]);
             broadcast(entry);
           } catch (e) { console.error('bot revenge', e); }
-        }, t.tourney ? after : after + 1800 + Math.random() * 1500);
+        }, after);   // straight away: it plays over the next hand, which doesn't wait for it
       }
       const won = res.winners.some(w => w.id === id);
       const showed = res.shown && res.shown[id];
@@ -211,7 +216,7 @@ function scheduleNextHand(entry) {
   // 1 s after the last one. This timer is only the backstop, counted from when the hand actually ended
   // (so a rebuy or someone sitting in long after a hand doesn't wait out the old animation time again).
   let delay = t.hand
-    ? Math.max(400, (t.handEndedAt || Date.now()) + t.animMs + HAND_PAUSE_MS - Date.now())
+    ? Math.max(400, (t.handEndedAt || Date.now()) + t.animMs + HAND_BACKSTOP_MS - Date.now())
     : FIRST_HAND_DELAY_MS;
   startNextHandIn(entry, delay);
 }
@@ -223,7 +228,8 @@ function markIdle(entry, token, no) {
   if (entry.idleFor !== no) { entry.idleFor = no; entry.idle = new Set(); }
   entry.idle.add(token);
   const waiting = t.players.filter(p => p.connected > 0 && !p.bot && !entry.idle.has(p.token));
-  if (!waiting.length && entry.nextHandTimer && entry.nextHandAt - Date.now() > HAND_PAUSE_MS) startNextHandIn(entry, HAND_PAUSE_MS);
+  const soonest = Math.max(HAND_PAUSE_MS, (entry.showUntil || 0) - Date.now());   // never cut short cards just shown
+  if (!waiting.length && entry.nextHandTimer && entry.nextHandAt - Date.now() > soonest) startNextHandIn(entry, soonest);
 }
 
 function startNextHandIn(entry, delay) {
@@ -342,6 +348,7 @@ const api = {
       case 'show':
         t.showCards(p.id, typeof body.card === 'string' ? body.card : undefined);
         // give everyone a moment to see the cards before the next hand is dealt
+        entry.showUntil = Date.now() + t.animMs + 1200;
         if (entry.nextHandTimer) startNextHandIn(entry, Math.max(entry.nextHandAt - Date.now(), t.animMs + 1200));
         break;
       case 'emote': t.emote(p.id, String(body.emote || '')); break;

@@ -173,9 +173,11 @@ function money(p) {
 
 // Rough length of each client animation (ms). The server adds these to turn
 // timers and the between-hands pause so nobody is rushed while animations play.
-const ANIM = { start: 650, blind: 580, dealBase: 800, dealCard: 170, fold: 280, check: 500, chips: 720,
-  collect: 850, flop: 2050, street: 1300, runoutPause: 800, reveal: 900, refund: 650, win: 1300, showdown: 3600, show: 1100, rabbit: 1750, bounty: 2600, peel: 7500,
-  squid: 2900, level: 1900, out: 1500, ante: 750, final3: 2100, podium: 400, revenge: 4300, revengePick: 12000, revengeWait: 30000, revengeKeep: 120000,
+// How long each event takes to play on the phone (ms). The bots wait exactly this long before they start
+// "thinking", so these match the phone's real animations (measured): any extra is dead time at the table.
+const ANIM = { start: 380, blind: 250, dealBase: 650, fold: 280, check: 330, chips: 450,
+  collect: 250, flop: 1550, street: 800, runoutPause: 350, reveal: 450, refund: 500, win: 900, showdown: 2300, show: 1100, rabbit: 1750, bounty: 2600, peel: 5500,
+  squid: 2900, level: 0, out: 400, ante: 500, final3: 500, podium: 300, revenge: 4300, revengePick: 12000, revengeWait: 30000, revengeKeep: 120000,
   closeGap: 100 };   // after the action that closes a betting round, the next thing starts this soon (it may overlap)
 
 // Tournament: everyone starts with 10,000 chips; the big blind goes up every 90 seconds through these levels
@@ -485,7 +487,9 @@ class Table {
     }
 
     for (let r = 0; r < 2; r++) for (const id of order) h.ps[id].cards.push(h.deck.pop());
-    this.emit('deal', { no: this.handNo, order }, ANIM.dealBase + ANIM.dealCard * order.length * 2);
+    // the phone deals a card every `gap` ms (closer together at a big table), each taking 0.3 s to land
+    const gap = order.length >= 7 ? 95 : order.length >= 5 ? 125 : 150;
+    this.emit('deal', { no: this.handNo, order }, ANIM.dealBase + gap * (2 * order.length - 1));
 
     for (const id of order) if (!h.ps[id].allIn) h.needsToAct.add(id);
     // Preflop: heads-up the dealer (SB) acts first; otherwise the player after the BB (or after the straddle).

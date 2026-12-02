@@ -2614,6 +2614,7 @@ function endOfHandBar(box) {
   </div>`;
   if ($('b-rebuy')) $('b-rebuy').onclick = () => { send('rebuy'); endBarKey = ''; };
   if ($('b-show')) $('b-show').onclick = () => {
+    if (!showCard || other) { idleHoldUntil = 0; setTimeout(() => reportIdle(true), 50); }   // decided: no need to hold the next hand
     showSentHand = M.no; showSentAll = !showCard || !!other; endBarKey = '';
     cardSel = null;
     post('action', { tableId: me.table, token: me.token, type: 'show', ...(showCard ? { card: showCard } : {}) })
@@ -2622,6 +2623,7 @@ function endOfHandBar(box) {
   };
   box.querySelectorAll('.emotes button').forEach(b => b.onclick = () => {
     b.animate([{ transform: 'scale(.85)' }, { transform: 'scale(1.12)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
+    if (idleHoldUntil) { idleHoldUntil = 0; setTimeout(() => reportIdle(true), 50); }
     post('action', { tableId: me.table, token: me.token, type: 'emote', emote: b.dataset.k }).catch(e => toast(e.message));
   });
   return true;
@@ -3020,10 +3022,14 @@ async function runQueue() {
 
 // Tell the server this phone has finished showing the hand, so the next one can be dealt 1 s later
 // instead of waiting out the server's (generous) estimate of how long the animations take.
-let idleSentFor = -1;
-function reportIdle() {
-  if (!S || !S.hand || S.hand.street !== 'done' || animating || queue.length) return;
+let idleSentFor = -1, idleHoldUntil = 0, idleHoldTimer = 0;
+function reportIdle(early = false) {
+  if (!S || !S.hand || S.hand.street !== 'done') return;
+  if (!early && (animating || queue.length)) return;
   if (idleSentFor === S.hand.no) return;
+  // you could still show your cards: a moment to decide (tapping Show or an emote ends it at once)
+  const wait = idleHoldUntil - Date.now();
+  if (wait > 0) { clearTimeout(idleHoldTimer); idleHoldTimer = setTimeout(() => reportIdle(true), wait + 10); return; }
   idleSentFor = S.hand.no;
   post('action', { tableId: me.table, token: me.token, type: 'idle', no: S.hand.no }).catch(() => {});
 }
@@ -3763,7 +3769,7 @@ function victimCover(kind, build, hintAfter = 1800, t0 = performance.now()) {
     myTurn = t;
     hint.innerHTML = t ? '<b>👆</b> Your turn! Tap anywhere to clear' : `<b>👆</b> ${RV_HINT[kind] || 'Tap anywhere to clear'}`;
     hint.classList.toggle('turn', t);
-    if (t) hint.classList.add('on');
+    if (t) { hint.classList.add('on'); setTimeout(() => { if (myTurn) clear(true); }, 1500); }   // don't eat your turn
   }, 300);
   let gone = false, fs = 0;
   const clear = (fade = false) => {
@@ -5459,10 +5465,17 @@ const PLAY = {
     }
     await Promise.all(jobs);
     flyers.forEach(el => el.remove());
-    await sleep(jobs.length ? 60 : 200);
+    if (!jobs.length) await sleep(100);
   },
 
-  async blind(ev) { await chipsIn(ev, 'blind'); },
+  // both blinds go in together, and the deal starts while the big blind's chips are still landing
+  async blind(ev) {
+    const going = chipsIn(ev, 'blind');
+    const next = queue[0] && queue[0].t;
+    if (next === 'blind' || next === 'ante') return;
+    if (next === 'deal') return Promise.race([going, sleep(200)]);
+    await going;
+  },
 
   // tournament ante: a small stack flies from every seat straight into the pot
   async ante(ev) {
@@ -5483,7 +5496,6 @@ const PLAY = {
     render();
     flyers.forEach(el => el.remove());
     pulse(qs('#potstack'), 1.06);
-    await sleep(80);
   },
 
   async deal(ev) {
@@ -5519,7 +5531,6 @@ const PLAY = {
       Promise.race([c.animate([{ transform: `perspective(500px) rotateY(${deg0}deg)` }, { transform: `perspective(500px) rotateY(${deg1}deg)` }],
         { duration: dur, easing, fill: 'forwards' }).finished.catch(() => {}), sleep(dur + 150)]));
     if (document.querySelector('#me-area .slot .c:not(.ghost)')) {
-      await sleep(120);
       await Promise.all(spin(0, 90, 130, 'ease-in'));
       P.myFaceDown = false;
       render();
@@ -5529,7 +5540,6 @@ const PLAY = {
     P.myFaceDown = false;
     if (P.myCards && S.table.sevenTwo && is72(P.myCards)) shineCards(myCardEls(), '7-2 · bounty hand');
     else if (P.myCards && isPremium(P.myCards)) shineCards(myCardEls(), 'Premium hand');
-    await sleep(160);
   },
 
   async act(ev) {
@@ -5543,7 +5553,7 @@ const PLAY = {
       render();
       Sound.play('check');
       pulse(plateOf(ev.id), 1.07);
-      await sleep(ev.closing ? 100 : 420);   // the check that closes the round: the next street follows 0.1 s later
+      await sleep(ev.closing ? 100 : 320);   // the check that closes the round: the next street follows 0.1 s later
       return;
     }
     await chipsIn(ev, ev.action);
@@ -5564,27 +5574,24 @@ const PLAY = {
       if (!P.folded[id] && !P.allIn[id]) P.last[id] = '';
     }
     render();
-    if (flyers.length) {
-      Sound.play('chipsIn', 0.18);   // the clatter peaks as the chips reach the pot (0.48 s slide)
-      let landed = 0;
-      const step = Math.min(40, 160 / Math.max(1, flyers.length - 1));   // a full table's bets still gather in time
-      await Promise.all(flyers.map((el, i) => land(el, rest ? restOn(rest, el) : deckPoint(), { dur: 480, delay: Math.round((flyers.length - 1 - i) * step), easing: 'cubic-bezier(.45,.05,.3,1)' }, () => {
-        if (++landed === flyers.length) { P.collected = ev.collected; P.inFlight = 0; render(); }
-      }, i === 0 ? '#potstack .stack' : null)));
-    }
-    P.collected = ev.collected;
-    P.inFlight = 0;
-    render();
-    pulse(qs('#potstack'), 1.06);
-    flyers.forEach(el => el.remove());
-    await sleep(140);
+    const settle = () => { if (P) { P.collected = ev.collected; P.inFlight = 0; render(); } pulse(qs('#potstack'), 1.06); flyers.forEach(el => el.remove()); };
+    if (!flyers.length) { settle(); return; }
+    Sound.play('chipsIn', 0.18);   // the clatter peaks as the chips reach the pot (0.48 s slide)
+    let landed = 0;
+    const step = Math.min(40, 160 / Math.max(1, flyers.length - 1));   // a full table's bets still gather in time
+    const all = Promise.all(flyers.map((el, i) => land(el, rest ? restOn(rest, el) : deckPoint(), { dur: 480, delay: Math.round((flyers.length - 1 - i) * step), easing: 'cubic-bezier(.45,.05,.3,1)' }, () => {
+      if (++landed === flyers.length && P) { P.collected = ev.collected; P.inFlight = 0; render(); }
+    }, i === 0 ? '#potstack .stack' : null))).then(settle, settle);
+    // the next street is dealt while the chips are still sliding in (0.1 s later, not after they land)
+    if (queue[0] && queue[0].t === 'board') { await sleep(100); return; }
+    await all;
   },
 
   async board(ev) {
     const start = P.boardShown;
     const fresh = ev.cards.slice(start);
     P.board = ev.cards.slice();
-    if (ev.runout && start > 0) await sleep(650); // let the tension build when everyone is all-in
+    if (ev.runout && start > 0) await sleep(350); // let the tension build when everyone is all-in
     const slots = fresh.map((_, i) => qs(`.board .slot[data-i="${start + i}"]`));
     if (slots.some(s => !s)) { P.boardShown = ev.cards.length; render(); return; }
     const to = slots.map(center);
@@ -5594,7 +5601,6 @@ const PLAY = {
     if (fresh.length === 3) {
       // The flop: three separate animations played back to back, each ending exactly where the next begins.
       const els = await flopDraw(from, to[0], size);              // 1) three cards face down onto one spot
-      await sleep(40);
       await flopFlip(els, fresh, size);                           // 2) the pack turns over: the top card shows
       await sleep(500);                                           //    …and holds for half a second
       Sound.play('flopSlide');
@@ -5602,7 +5608,6 @@ const PLAY = {
       P.boardShown = start + 3;
       render();                                                   // the real board takes over, pixel for pixel
       els.forEach(el => el.remove());
-      await sleep(150);
     } else if (ev.peel && fresh.length === 1) {
       // all-in river: a big face-down card covers the table and you peel it yourself
       await peelReveal(fresh[0], to[0], size);
@@ -5615,13 +5620,12 @@ const PLAY = {
         const el = makeFly(cardHtml('??', size), from);
         dealSound(320);   // the turn and river: the same slide as the hole cards
         await move(el, to[i], { dur: 320, s0: 0.7, o0: 0, rot: -12 });
-        await sleep(90);
         await flipTo(el, cardHtml(fresh[i], size));
         P.boardShown = start + i + 1;
         if (ev.equity) P.equity = ev.equity;
         render();
         el.remove();
-        await sleep(280);
+        await sleep(80);
       }
     }
     if (ev.equity && P.equity !== ev.equity) { P.equity = ev.equity; render(); }
@@ -5642,7 +5646,6 @@ const PLAY = {
       if (slots.length && slots.every(Boolean)) {
         const to = slots.map(center);
         const els = await flopDraw(boardTop(), to[0], size, ev.cards.length);
-        await sleep(40);
         await flopFlip(els, ev.cards, size + ' rabbit');
         await sleep(500);
         if (els.length > 1) { Sound.play('flopSlide'); await flopSpread(els, to); }
@@ -5669,7 +5672,7 @@ const PLAY = {
   async level(ev) {
     tourneyBanner('lvl-banner', `<div class="lv-top">Blinds up</div><div class="lv-amt">${chipsFmt(ev.sb)} / ${chipsFmt(ev.bb)}</div><div class="lv-sub">Level ${ev.level}${ev.ante ? ` · ante ${chipsFmt(ev.ante)}` : ''}</div>`, 2300);
     Sound.play('turn'); Sound.play('turn', 0.18);
-    await sleep(1500);
+    // the banner plays over the blinds going in and the deal (it's announcing them)
   },
   // tournament: someone is knocked out (after the hand's chips have moved)
   async out(ev) {
@@ -5678,7 +5681,7 @@ const PLAY = {
     tourneyBanner('out-banner', `<div class="ob-name">${you ? 'You are' : `${seat && seat.bot ? botIcon(seat.bot) + ' ' : ''}${esc(ev.name)} is`} out</div><div class="ob-place">${ordinal(ev.place)} place</div>`, 2000);
     const plate = plateOf(ev.id);
     if (plate) plate.animate([{ filter: 'none' }, { filter: 'grayscale(1) brightness(.6)', offset: 0.4 }, { filter: 'grayscale(.6) brightness(.8)' }], { duration: 1200 });
-    await sleep(1100);
+    await sleep(300);   // several knock-outs stack up quickly; each banner keeps playing
   },
   async podium() { await sleep(250); },
   // tournament: down to the final three (or heads-up): a gold banner, and the felt turns gold
@@ -5690,7 +5693,7 @@ const PLAY = {
     Sound.play('shine'); Sound.play('turn', 0.12); Sound.play('turn', 0.3);
     const felt = qs('.felt');
     if (felt) felt.animate([{ boxShadow: getComputedStyle(felt).boxShadow }, { boxShadow: '0 0 0 2px #1d110a, 0 0 44px 10px rgba(255,205,60,.6), inset 0 0 70px rgba(0,0,0,.5)', offset: 0.3 }, { boxShadow: getComputedStyle(felt).boxShadow }], { duration: 1800, easing: 'ease-out' });
-    await sleep(1600);
+    await sleep(400);   // the banner and the gold glow carry on over the next hand
   },
 
   // squid game: a 3+ win streak. A pink banner, and everyone's penalty slides over to the winner.
@@ -5796,7 +5799,7 @@ const PLAY = {
     shown.forEach((c, i) =>
       c.animate([{ transform: 'perspective(400px) rotateY(90deg)' }, { transform: 'perspective(400px) rotateY(0)' }],
         { duration: 320, delay: Math.round(i * step), easing: 'ease-out', fill: 'backwards' }));
-    await sleep(650);
+    await sleep(400);
   },
 
   async refund(ev) {
@@ -5826,7 +5829,13 @@ const PLAY = {
     render();                      // winning five cards lift one by one, WINNER banner pops
     Sound.play('win');
     const showdown = ev.result.winners.some(w => ev.result.shown && ev.result.shown[w.id]);
-    await sleep(showdown ? 1700 : 200);       // uncontested: no cards to admire, move straight on
+    await sleep(showdown ? 1200 : 200);       // the winning five light up; uncontested: no cards to admire, move straight on
+    // The pot's on its way: tell the server this phone is done, so the next hand is dealt as it lands. If you were
+    // still in the hand and haven't shown, you get ~2 s to show your cards or emote first.
+    const meId = S.you.id;
+    const couldShow = P.inHand[meId] && !P.folded[meId] && !(ev.result.shown && ev.result.shown[meId]) && (P.myCards || []).length === 2;
+    idleHoldUntil = couldShow ? Date.now() + 2200 : 0;
+    reportIdle(true);
     const rest = potRest();
     const from = rest ? { x: rest.x, y: rest.bottom - 12 } : deckPoint();
     const amount = P.collected;
@@ -5844,7 +5853,7 @@ const PLAY = {
         pulse(plateOf(w.id), 1.12);
       });
     })()));
-    await sleep(showdown ? 700 : 250);
+    await sleep(showdown ? 300 : 150);
   },
 };
 
@@ -5930,7 +5939,7 @@ function peelReveal(card, riverAt, size) {
         dim.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
         box.remove(); setTimeout(() => dim.remove(), 220);
         resolve();
-      }, 750);
+      }, 400);
     };
     const enough = () => d > Math.min(W, H) * 0.62;
     if (mine) {
@@ -5957,7 +5966,7 @@ function peelReveal(card, riverAt, size) {
     }
     // nobody peeling? it peels itself, slowly (players not in the hand always see it this way)
     const autoPeel = () => { if (done || dragging) return; tween(Math.min(W, H) * 0.45, 1300, () => setTimeout(() => !dragging && tween(W + H, 500, finish), 350)); };
-    const autoTimer = setTimeout(autoPeel, mine ? 6000 : 900);
+    const autoTimer = setTimeout(autoPeel, mine ? 3000 : 900);
   });
 }
 
@@ -5977,7 +5986,6 @@ async function chipsIn(ev, kind) {
     const rest = betRest(ev.id, ev.bet);
     await land(el, rest ? restOn(rest, el) : center(spot), { dur: kind === 'allin' ? 520 : 420, s0: 0.8, easing: 'cubic-bezier(.25,.8,.3,1)' },
       () => { P.bets[ev.id] = ev.bet; render(); }, `#seats .bet[data-id="${ev.id}"] .stack`);
-    await sleep(kind === 'blind' ? 60 : 120);
   } else {
     P.bets[ev.id] = ev.bet;
     render();
@@ -6002,9 +6010,13 @@ async function fold(ev) {
   render();
   const to = deckPoint();
   // (quick: folds come fast, so the folded cards zip into the muck)
-  await Promise.all(flyers.map((el, i) => move(el, to, { dur: 220, delay: i * 30, s1: 0.6, o1: 0, rot: 20, easing: 'cubic-bezier(.4,0,.6,1)' })));
-  flyers.forEach(el => el.remove());
-  if (!flyers.length) await sleep(id === S.you.id ? 120 : 150);
+  const going = Promise.all(flyers.map((el, i) => move(el, to, { dur: 220, delay: i * 30, s1: 0.6, o1: 0, rot: 20, easing: 'cubic-bezier(.4,0,.6,1)' })))
+    .then(() => flyers.forEach(el => el.remove()));
+  // the fold that ends the betting: whatever's next (chips in, next street, the pot) starts 0.1 s later
+  const next = queue[0] && queue[0].t;
+  if (next === 'collect' || next === 'board' || next === 'win') { await sleep(100); return; }
+  await going;
+  if (!flyers.length && id !== S.you.id) await sleep(100);
 }
 
 // =====================================================================
