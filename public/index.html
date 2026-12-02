@@ -269,6 +269,20 @@
 
   /* animation layer */
   #fx { position: fixed; inset: 0; pointer-events: none; z-index: 15; overflow: hidden; }
+  /* sweating an all-in bluff: the screen edges pulse red with your heartbeat (your phone only) */
+  /* a red vignette: only around the border, the middle stays clear */
+  #sweat { position: absolute; inset: 0; pointer-events: none; opacity: 0;
+    background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 72%, rgba(200, 10, 25, .35) 86%, rgba(215, 15, 30, .8) 100%);
+    box-shadow: inset 0 0 26px 6px rgba(230, 20, 35, .85); }
+  #sweat.on { animation: sweat-beat var(--beat, 900ms) ease-out infinite; }
+  @keyframes sweat-beat { 0% { opacity: .25; } 10% { opacity: 1; } 22% { opacity: .45; } 32% { opacity: .9; } 60%, 100% { opacity: .25; } }
+  .sweat-heart { position: fixed; pointer-events: none; z-index: 17; font-size: 30px; line-height: 1; transform: translate(-50%, -50%);
+    filter: drop-shadow(0 0 8px rgba(255,0,30,.8)); animation: heart-beat var(--beat, 900ms) ease-out infinite; }
+  @keyframes heart-beat { 0% { transform: translate(-50%,-50%) scale(1); } 10% { transform: translate(-50%,-50%) scale(1.35); } 22% { transform: translate(-50%,-50%) scale(1.05); }
+    32% { transform: translate(-50%,-50%) scale(1.28); } 60%, 100% { transform: translate(-50%,-50%) scale(1); } }
+  #sweat-wrap { position: fixed; inset: 0; pointer-events: none; z-index: 16; transition: opacity .35s; }
+  #sweat-wrap.fade { transition: opacity 3s linear; opacity: 0; }
+  #sweat-wrap.out { opacity: 0; }
   .fly { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
   .fly .inner { will-change: transform; }
 
@@ -1272,7 +1286,7 @@ const Sound = (() => {
   let ctx = null, master = null, noiseBuf = null;
   let on = store.get('poker:sound') !== 'off';
   // Mix: every sound is matched (phone-speaker band, gated loudness) to the chips, never above them.
-  const MIX = { chips: 0.54, check: 0.3, draw: 0.37, drawSoft: 0.33, slide: 0.45, flopslide: 0.3, potwin: 0.6, chipsin: 0.45, sbclack: 0.6, bbclack: 0.6, fold: 0.75, dealOne: 1.217, win: 0.165, turn: 0.235, allin: 0.66, shine: 0.3,
+  const MIX = { chips: 0.54, check: 0.3, draw: 0.37, drawSoft: 0.33, slide: 0.45, flopslide: 0.3, potwin: 0.6, chipsin: 0.45, sbclack: 0.6, bbclack: 0.6, heartbeat: 0.45, fold: 0.75, dealOne: 1.217, win: 0.165, turn: 0.235, allin: 0.66, shine: 0.3,
     rv: 0.54 };   // revenge clips are loudness-matched to the chips file, so they play at the chips' level   // all-in music at half its old level
   // master gain -> gentle low-pass (takes the edge off every sound) -> soft peak limiter -> speakers.
   // The limiter only catches overlapping peaks; single sounds pass through it almost untouched.
@@ -1342,7 +1356,7 @@ const Sound = (() => {
   // ---- recorded sounds (public/sounds), decoded once and played as short segments ----
   // If a file is missing that sound stays silent (chips, draws, all-in music) or falls back to a soft synthesised knock (check).
   const SAMPLE_FILES = { chips: '/sounds/chips.wav', check: '/sounds/check.wav',
-    draw1: '/sounds/draw1.wav', draw2: '/sounds/draw2.wav', draw3: '/sounds/draw3.wav', slide: '/sounds/slide.wav', flopslide: '/sounds/flopslide.wav', potwin: '/sounds/potwin.wav', chipsin: '/sounds/chipsin.wav', sbclack: '/sounds/sbclack.wav', bbclack: '/sounds/bbclack.wav', allin: '/sounds/allin.mp3', shine: '/sounds/shine.mp3',
+    draw1: '/sounds/draw1.wav', draw2: '/sounds/draw2.wav', draw3: '/sounds/draw3.wav', slide: '/sounds/slide.wav', flopslide: '/sounds/flopslide.wav', potwin: '/sounds/potwin.wav', chipsin: '/sounds/chipsin.wav', sbclack: '/sounds/sbclack.wav', bbclack: '/sounds/bbclack.wav', heartbeat: '/sounds/heartbeat.wav', allin: '/sounds/allin.mp3', shine: '/sounds/shine.mp3',
     rv_fart: '/sounds/rv_fart.mp3', rv_throw: '/sounds/rv_throw.mp3', rv_splat: '/sounds/rv_splat.mp3', rv_shot: '/sounds/rv_shot.mp3',
     rv_flyby: '/sounds/rv_flyby.mp3', rv_hose: '/sounds/rv_hose.mp3', rv_drown: '/sounds/rv_drown.mp3',
     rv_bin: '/sounds/rv_bin.mp3', rv_binin: '/sounds/rv_binin.mp3',
@@ -1459,6 +1473,8 @@ const Sound = (() => {
     potWin(t, level = 1) { sample('potwin', t, { gain: MIX.potwin * level }); },
     // the bets being pushed into the middle at the end of a betting round (your recording, the clip from 3 s in)
     chipsIn(t, level = 1) { sample('chipsin', t, { gain: MIX.chipsin * level }); },
+    // a heartbeat: one lub-dub from your recording (the first beat in it)
+    heartbeat(t, level = 1) { sample('heartbeat', t, { gain: MIX.heartbeat * level }); },
     // the blinds going in: one chip clack each (your recording: the 3rd clack for the small blind, the 1st for the big)
     sbClack(t) { sample('sbclack', t, { gain: MIX.sbclack }); },
     bbClack(t) { sample('bbclack', t, { gain: MIX.bbclack }); },
@@ -2030,6 +2046,65 @@ function dodgePotOdds() {
   poddsEl.style.marginLeft = '0px'; poddsEl.style.bottom = 'calc(100% + 8px)';
 }
 function patchHtml(el, markup) { if (el._html !== markup) { el.innerHTML = markup; el._html = markup; } }
+// ---------- sweat: you've shoved all-in with nothing (no pair, no strong draw) ----------
+// While the others decide, your screen edges pulse red and your heart beats (louder and quicker as it goes on).
+// Only on your phone: it's worked out here from your own cards, so nobody else can see it.
+function bluffing(mine, board) {
+  if (!mine || mine.length < 2 || mine.includes('??')) return false;
+  const rk = c => RANKS.indexOf(c[0]) + 2;
+  const hr = mine.map(rk), br = board.map(rk);
+  if (hr[0] === hr[1] || hr.some(r => br.includes(r))) return false;                       // a pair (or better) with your cards
+  if (board.length >= 3 && Math.floor(eval7([...mine, ...board].map(cInt)) / 16 ** 5) >= 4) return false;   // a straight or better
+  if (board.length >= 3 && board.length < 5) {                                              // strong draws (with cards to come)
+    for (const su of 'shdc') {                                                              // flush draw: four of a suit, one of them yours
+      const n = [...mine, ...board].filter(c => c[1] === su).length;
+      if (n === 4 && mine.some(c => c[1] === su)) return false;
+    }
+    const have = new Set([...hr, ...br]); if (have.has(14)) have.add(1);
+    const mineR = new Set(hr.flatMap(r => r === 14 ? [14, 1] : [r]));
+    for (let lo = 2; lo <= 10; lo++) {                                                      // open-ended: four in a row, open at both ends
+      const run = [lo, lo + 1, lo + 2, lo + 3];
+      if (run.every(r => have.has(r)) && run.some(r => mineR.has(r)) && lo - 1 >= 1 && lo + 4 <= 14) return false;
+    }
+  }
+  return true;
+}
+// It lasts 10 s at most: from 7 s the glow, the heart and the sound fade away, gone by 10 s.
+const SWEAT_MS = 10000, SWEAT_FADE_MS = 3000;
+let sweatTimer = 0, sweatStarted = 0;
+function sweatStart() {
+  sweatStop(true);
+  const wrap = document.createElement('div'); wrap.id = 'sweat-wrap'; document.body.appendChild(wrap);
+  const v = document.createElement('div'); v.id = 'sweat'; wrap.appendChild(v);
+  const plate = qs('#me-area .meta') || qs('#me-area');
+  const heart = document.createElement('div'); heart.className = 'sweat-heart'; heart.textContent = '❤️';
+  if (plate) { const r = plate.getBoundingClientRect(); heart.style.left = (r.left + r.width / 2) + 'px'; heart.style.top = (r.top - 6) + 'px'; }
+  else { heart.style.left = '50%'; heart.style.bottom = '25%'; }
+  wrap.appendChild(heart);
+  sweatStarted = performance.now();
+  const fadeAt = SWEAT_MS - SWEAT_FADE_MS;
+  const beat = () => {
+    const el = performance.now() - sweatStarted;
+    if (el >= SWEAT_MS) return sweatStop(true);
+    // the longer they think, the faster it gets (from about 70 to 100 beats a minute); the last 3 s fade out
+    const k = Math.min(1, el / fadeAt), ms = Math.round(860 - 260 * k);
+    const fade = el < fadeAt ? 1 : Math.max(0, 1 - (el - fadeAt) / SWEAT_FADE_MS);
+    if (el >= fadeAt) wrap.classList.add('fade');
+    v.style.setProperty('--beat', ms + 'ms'); heart.style.setProperty('--beat', ms + 'ms');
+    v.classList.add('on');
+    if (fade > 0.05) Sound.play('heartbeat', 0, (0.8 + 0.3 * k) * fade);
+    sweatTimer = setTimeout(beat, ms);
+  };
+  beat();
+}
+function sweatStop(now = false) {
+  clearTimeout(sweatTimer); sweatTimer = 0;
+  document.querySelectorAll('#sweat-wrap').forEach(el => {
+    if (now) return el.remove();
+    el.classList.add('out'); setTimeout(() => el.remove(), 400);
+  });
+}
+
 // ---------- shine: premium starting hands and the nuts (only ever on your own phone, about your own cards) ----------
 const RANKS = '23456789TJQKA';
 const cInt = c => (RANKS.indexOf(c[0]) + 2) * 4 + 'shdc'.indexOf(c[1]);
@@ -5548,12 +5623,15 @@ async function playRevenge(ev) {
   finally { if (--rvRunning === 0) document.querySelectorAll('.rv-stage, .rv-top, .rv-wetfelt, .rv-pool').forEach(x => x.remove()); }
 }
 
+// the betting's over (next card, cards turned up, the pot awarded, a new hand): stop sweating
+function sweatOver() { if (sweatTimer || document.getElementById('sweat-wrap')) sweatStop(); }
 const PLAY = {
   // Revenge plays over the game and doesn't hold the queue: the next hand carries on underneath, and only the
   // target's screen is covered (until they tap).
   revenge(ev) { playRevenge(ev).catch(e => console.error('revenge', e)); },
 
   async start(ev) {
+    sweatOver();
     Sound.stopMusic();
     // Sweep last hand's cards into the middle instead of letting them vanish, and remember the button.
     const old = [];
@@ -5672,6 +5750,11 @@ const PLAY = {
   },
 
   async act(ev) {
+    // you've just bet or raised all-in with nothing: sweat it out while they decide
+    if (ev.id === S.you.id && ev.allIn && P) {
+      const topOther = Math.max(0, ...Object.entries(P.bets).filter(([id]) => id !== ev.id).map(([, b]) => b || 0));
+      if (ev.bet > topOther && bluffing(P.myCards || [], (P.board || []).slice(0, P.boardShown || 0))) sweatStart();
+    }
     // All-in music: any move by an opponent fades it out at once; a new all-in (re)starts it.
     const owner = Sound.musicOwner;
     if (owner && owner !== ev.id) Sound.stopMusic();
@@ -5721,6 +5804,7 @@ const PLAY = {
   },
 
   async board(ev) {
+    sweatOver();
     const start = P.boardShown;
     const fresh = ev.cards.slice(start);
     P.board = ev.cards.slice();
@@ -5925,6 +6009,7 @@ const PLAY = {
   },
 
   async reveal(ev) {
+    sweatOver();
     for (const [id, cards] of Object.entries(ev.cards)) if (id !== S.you.id) P.reveal[id] = cards;
     if (ev.equity) P.equity = ev.equity;   // all-in: everyone's chance of winning, shown by their cards
     render();
@@ -5958,6 +6043,7 @@ const PLAY = {
   },
 
   async win(ev) {
+    sweatOver();
     Sound.stopMusic();
     P.equity = null;
     P.result = ev.result;
