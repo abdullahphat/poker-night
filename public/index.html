@@ -65,6 +65,7 @@
   .btn-dark { background: #1d3a2e; }
   .hint { color: var(--muted); font-size: 13px; margin: 10px 0 0; line-height: 1.4; }
   .err { color: #ff9b91; font-size: 14px; margin-top: 10px; min-height: 1em; }
+  .err.wake { color: #ffe9a8; }   /* "waking the server up" is news, not an error */
   .last-box { border-color: rgba(240,199,94,.45); background: linear-gradient(#173226, var(--panel)); }
   .lb-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
   .lb-label { font-size: 12px; font-weight: 800; color: var(--gold); text-transform: uppercase; letter-spacing: .6px; }
@@ -1133,7 +1134,7 @@ function toggleUnits() {
 }
 function stakeLabel(p) { return inTourney() ? chipsFmt(p) : p < 100 ? p + 'p' : pounds(p); }
 const ordinal = n => n + (['th', 'st', 'nd', 'rd'][((n % 100) - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
-async function post(path, body, timeoutMs = 25000) {
+async function post(path, body, timeoutMs = 75000) {
   // never hang forever (a sleepy server or a dropped mobile connection): give up with a clear message
   const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timer = ctl && setTimeout(() => ctl.abort(), timeoutMs);
@@ -1574,9 +1575,22 @@ updateBuyinLabels();
 const savedName = store.get('poker:name') || '';
 $('c-name').value = savedName; $('join-name').value = savedName;
 
-$('create-btn').onclick = async () => {
-  $('create-err').textContent = '';
-  try {
+// Sitting down at a table (Deal me in / Create table / Take a seat). The button shows it's working, ignores
+// double taps, and after a few seconds explains the wait: the server (Render's free plan) sleeps when nobody
+// has played for a while and takes up to a minute to wake. While this runs the page never auto-reloads for an
+// update, which used to throw the tap away and land you back on the start screen.
+let entering = false;
+async function sittingDown(btn, errEl, busyText, work) {
+  if (entering) return;
+  entering = true;
+  const label = btn.textContent;
+  btn.disabled = true; btn.textContent = busyText; errEl.textContent = '';
+  const slow = setTimeout(() => { errEl.classList.add('wake'); errEl.textContent = 'Waking the server up… the first game after a quiet spell can take up to a minute.'; }, 4000);
+  try { await work(); errEl.textContent = ''; }
+  catch (e) { errEl.textContent = e.message; }
+  finally { clearTimeout(slow); errEl.classList.remove('wake'); entering = false; btn.disabled = false; btn.textContent = label; }
+}
+$('create-btn').onclick = () => sittingDown($('create-btn'), $('create-err'), choice.solo && choice.tourney ? 'Starting…' : choice.solo ? 'Dealing you in…' : 'Creating…', async () => {
     let sb = choice.sb, bb = choice.bb;
     if (choice.custom) {
       ({ sb, bb } = customBlinds());
@@ -1586,8 +1600,7 @@ $('create-btn').onclick = async () => {
     store.set('poker:name', name);
     const r = await post('create', { name, tournament: !!(choice.solo && choice.tourney), smallBlind: sb, bigBlind: bb, buyIn: bb * choice.x, turnSeconds: choice.s, sevenTwo: !!choice.sevenTwo, squid: !!choice.squid, bots: choice.solo ? choice.bots : 0, botProfile: choice.botProfile, difficulty: choice.difficulty });
     enterTable(r.tableId, r.token);
-  } catch (e) { $('create-err').textContent = e.message; }
-};
+});
 $('code-btn').onclick = () => {
   const c = $('code-input').value.trim().toUpperCase();
   if (c.length === 5) location.href = '/t/' + c;
@@ -1597,21 +1610,19 @@ async function showJoin(code) {
   $('join-box').classList.remove('hidden');
   $('create-box').classList.add('hidden');
   $('join-title').textContent = 'Join table ' + code;
-  const btn = $('join-btn'), label = btn.textContent;
+  const btn = $('join-btn');
   // The button works straight away: it used to get its tap handler only after the table info had loaded,
   // so on a slow connection (or while the server woke up) tapping it did nothing.
-  let joining = false, full = false;
+  let full = false;
   btn.onclick = async () => {
-    if (joining || full) return;                       // ignore double taps
-    joining = true; btn.disabled = true; btn.textContent = 'Joining…';
-    $('join-err').textContent = '';
-    try {
+    if (full) return;
+    await sittingDown(btn, $('join-err'), 'Joining…', async () => {
       const name = $('join-name').value.trim();
       store.set('poker:name', name);
       const r = await post('join', { tableId: code, name });
       enterTable(r.tableId, r.token);
-    } catch (e) { $('join-err').textContent = e.message; }
-    finally { joining = false; btn.disabled = full; btn.textContent = label; }
+    });
+    btn.disabled = full;
   };
   $('join-other').onclick = () => { history.replaceState(null, '', '/'); location.reload(); };
   $('join-info').textContent = 'Loading table…';
@@ -1675,10 +1686,10 @@ const BUILD = '__BUILD__';
 // latest version straight away (when the app opens, comes back to the front, and every minute while it's showing),
 // before you tap Create or Join: that tap then switches sound on for the table, instead of the table starting silent.
 function checkVersionOnHome() {
-  if (BUILD.startsWith('__') || reloadIfOutdated.going || document.hidden) return;
+  if (BUILD.startsWith('__') || reloadIfOutdated.going || document.hidden || entering) return;
   if (!$('game').classList.contains('hidden')) return;      // at a table: handled between hands
   fetch('/api/build', { cache: 'no-store' }).then(r => r.json()).then(d => {
-    if (d && d.build && d.build !== BUILD && $('game').classList.contains('hidden') && !reloadIfOutdated.going) {
+    if (d && d.build && d.build !== BUILD && $('game').classList.contains('hidden') && !reloadIfOutdated.going && !entering) {
       reloadIfOutdated.going = true;
       location.reload();
     }
