@@ -1234,7 +1234,7 @@ const Sound = (() => {
   let ctx = null, master = null, noiseBuf = null;
   let on = store.get('poker:sound') !== 'off';
   // Mix: every sound is matched (phone-speaker band, gated loudness) to the chips, never above them.
-  const MIX = { chips: 0.54, check: 0.3, draw: 0.37, drawSoft: 0.33, slide: 0.45, flopslide: 0.3, potwin: 0.6, chipsin: 0.45, fold: 0.75, dealOne: 1.217, win: 0.165, turn: 0.235, allin: 0.66, shine: 0.3,
+  const MIX = { chips: 0.54, check: 0.3, draw: 0.37, drawSoft: 0.33, slide: 0.45, flopslide: 0.3, potwin: 0.6, chipsin: 0.45, sbclack: 0.6, bbclack: 0.6, fold: 0.75, dealOne: 1.217, win: 0.165, turn: 0.235, allin: 0.66, shine: 0.3,
     rv: 0.54 };   // revenge clips are loudness-matched to the chips file, so they play at the chips' level   // all-in music at half its old level
   // master gain -> gentle low-pass (takes the edge off every sound) -> soft peak limiter -> speakers.
   // The limiter only catches overlapping peaks; single sounds pass through it almost untouched.
@@ -1304,7 +1304,7 @@ const Sound = (() => {
   // ---- recorded sounds (public/sounds), decoded once and played as short segments ----
   // If a file is missing that sound stays silent (chips, draws, all-in music) or falls back to a soft synthesised knock (check).
   const SAMPLE_FILES = { chips: '/sounds/chips.wav', check: '/sounds/check.wav',
-    draw1: '/sounds/draw1.wav', draw2: '/sounds/draw2.wav', draw3: '/sounds/draw3.wav', slide: '/sounds/slide.wav', flopslide: '/sounds/flopslide.wav', potwin: '/sounds/potwin.wav', chipsin: '/sounds/chipsin.wav', allin: '/sounds/allin.mp3', shine: '/sounds/shine.mp3',
+    draw1: '/sounds/draw1.wav', draw2: '/sounds/draw2.wav', draw3: '/sounds/draw3.wav', slide: '/sounds/slide.wav', flopslide: '/sounds/flopslide.wav', potwin: '/sounds/potwin.wav', chipsin: '/sounds/chipsin.wav', sbclack: '/sounds/sbclack.wav', bbclack: '/sounds/bbclack.wav', allin: '/sounds/allin.mp3', shine: '/sounds/shine.mp3',
     rv_fart: '/sounds/rv_fart.mp3', rv_throw: '/sounds/rv_throw.mp3', rv_splat: '/sounds/rv_splat.mp3', rv_shot: '/sounds/rv_shot.mp3',
     rv_flyby: '/sounds/rv_flyby.mp3', rv_hose: '/sounds/rv_hose.mp3', rv_drown: '/sounds/rv_drown.mp3',
     rv_bin: '/sounds/rv_bin.mp3', rv_binin: '/sounds/rv_binin.mp3',
@@ -1421,6 +1421,9 @@ const Sound = (() => {
     potWin(t, level = 1) { sample('potwin', t, { gain: MIX.potwin * level }); },
     // the bets being pushed into the middle at the end of a betting round (your recording, the clip from 3 s in)
     chipsIn(t, level = 1) { sample('chipsin', t, { gain: MIX.chipsin * level }); },
+    // the blinds going in: one chip clack each (your recording: the 3rd clack for the small blind, the 1st for the big)
+    sbClack(t) { sample('sbclack', t, { gain: MIX.sbclack }); },
+    bbClack(t) { sample('bbclack', t, { gain: MIX.bbclack }); },
     slide(t, level = 1, from = 0) { sample('slide', t, { gain: MIX.slide * level, offset: from }); },
     // winner: a short soft flourish (no chips)
     win(t) {
@@ -5493,11 +5496,13 @@ const PLAY = {
     if (!jobs.length) await sleep(100);
   },
 
-  // both blinds go in together, and the deal starts while the big blind's chips are still landing
+  // the blinds go in one just after the other (the big blind 0.18 s after the small), and the deal starts while
+  // the big blind's chips are still landing
   async blind(ev) {
     const going = chipsIn(ev, 'blind');
     const next = queue[0] && queue[0].t;
-    if (next === 'blind' || next === 'ante') return;
+    if (next === 'blind') return Promise.race([going, sleep(180)]);
+    if (next === 'ante') return;
     if (next === 'deal') return Promise.race([going, sleep(200)]);
     await going;
   },
@@ -6010,6 +6015,7 @@ async function chipsIn(ev, kind) {
   // chip clicks land with the chips (the flight eases out and settles ~0.1 s in); the all-in push starts at once
   const flight = kind === 'allin' ? 0.52 : 0.42;
   if (kind !== 'blind' && ev.add > 0) Sound.play('chips', 0, flight);   // chips sound lasts as long as the chips fly
+  if (kind === 'blind' && ev.add > 0) Sound.play(ev.label === 'SB' ? 'sbClack' : 'bbClack', 0.34);   // clacks as the chips land
   const potNext = ev.closing && queue[0] && queue[0].t === 'collect' && potRest();
   if (plate && potNext && ev.add > 0) {
     // the call that ends the betting: its chips go straight into the pot, and the round closes 0.15 s later
