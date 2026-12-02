@@ -1130,6 +1130,16 @@
 <button id="sound-tap" class="sound-tap hidden" aria-label="Turn on sound">🔈 Tap anywhere for sound</button>
 
 <script>
+// The table's state. Declared first, before anything can read it: with amounts shown in big blinds (a setting
+// remembered on the phone), the start screen's buy-in labels read S while the page loads, and reading it before
+// this line threw an error in Safari that stopped the rest of the app (Create table did nothing).
+let S = null;          // latest state from the server
+let me = { table: null, token: null };
+let es = null, clockSkew = 0, raiseOpen = false, raiseAmt = 0, sheet = null;
+let lastSeq = null;    // last animation event we've shown
+let P = null;          // what's on screen while animations play (null = show S directly)
+let queue = [], animating = false, wasMyTurn = false;
+
 'use strict';
 // =====================================================================
 // helpers
@@ -1705,12 +1715,8 @@ async function showJoin(code) {
 // =====================================================================
 // connection
 // =====================================================================
-let S = null;          // latest state from the server
-let me = { table: null, token: null };
-let es = null, clockSkew = 0, raiseOpen = false, raiseAmt = 0, sheet = null;
-let lastSeq = null;    // last animation event we've shown
-let P = null;          // what's on screen while animations play (null = show S directly)
-let queue = [], animating = false, wasMyTurn = false;
+// (the connection state - S, me, P, the queue - is declared at the top of this script, so code that runs
+// while the page is still loading can safely read it)
 
 function enterTable(tableId, token) {
   me = { table: tableId, token };
