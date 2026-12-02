@@ -127,10 +127,11 @@
   .pot-line { height: 25px; width: 100%; position: relative; display: flex; justify-content: center; align-items: flex-start; }
   .result-wrap { position: absolute; top: -2px; left: -40px; right: -40px; display: flex; justify-content: center; z-index: 3; }
   .pot { font-weight: 700; font-size: 14px; background: rgba(0,0,0,.3); padding: 4px 11px; border-radius: 999px; position: relative; }
-  /* pot odds: a small tag sitting just above the pot (it doesn't move anything when it appears) */
-  .podds { position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+  /* pot odds: a small tag in the free space above the board cards (it doesn't move anything when it appears) */
+  .podds { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); white-space: nowrap; pointer-events: none; z-index: 2;
     font-size: 11.5px; font-weight: 700; color: #ffe9a8; background: rgba(0,0,0,.55); border: 1px solid rgba(255,214,110,.35);
-    padding: 2px 8px; border-radius: 999px; animation: podds-in .2s ease-out; }
+    padding: 2px 8px; border-radius: 999px; }
+  .podds.in { animation: podds-in .2s ease-out; }
   .podds b { color: #fff; }
   @keyframes podds-in { from { opacity: 0; transform: translate(-50%, 4px); } }
   .result { text-align: center; font-size: 14px; line-height: 1.35; background: rgba(0,0,0,.5);
@@ -1132,8 +1133,14 @@ function toggleUnits() {
 }
 function stakeLabel(p) { return inTourney() ? chipsFmt(p) : p < 100 ? p + 'p' : pounds(p); }
 const ordinal = n => n + (['th', 'st', 'nd', 'rd'][((n % 100) - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
-async function post(path, body) {
-  const res = await fetch('/api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+async function post(path, body, timeoutMs = 25000) {
+  // never hang forever (a sleepy server or a dropped mobile connection): give up with a clear message
+  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctl && setTimeout(() => ctl.abort(), timeoutMs);
+  let res;
+  try { res = await fetch('/api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined }); }
+  catch (e) { throw new Error(e && e.name === 'AbortError' ? 'The server is taking too long to answer. Tap to try again.' : 'No connection. Check your signal and tap to try again.'); }
+  finally { clearTimeout(timer); }
   const data = await res.json().catch(() => ({ error: 'Network error' }));
   // the server has been updated since this page loaded (e.g. on the home screen after a table closed): reload
   const b = res.headers.get('X-Build');
@@ -1590,12 +1597,13 @@ async function showJoin(code) {
   $('join-box').classList.remove('hidden');
   $('create-box').classList.add('hidden');
   $('join-title').textContent = 'Join table ' + code;
-  try {
-    const info = await post('info', { tableId: code });
-    $('join-info').textContent = `Blinds ${stakeLabel(info.sb)}/${stakeLabel(info.bb)} · Buy-in ${money(info.buyIn)} · ${info.players} seated${info.sevenTwo ? ' · 7-2 game' : ''}${info.squid ? ' · Squid game' : ''}`;
-    if (info.full) { $('join-err').textContent = 'This table is full (9 players).'; $('join-btn').disabled = true; }
-  } catch (e) { $('join-info').textContent = ''; $('join-err').textContent = e.message; $('join-btn').disabled = true; }
-  $('join-btn').onclick = async () => {
+  const btn = $('join-btn'), label = btn.textContent;
+  // The button works straight away: it used to get its tap handler only after the table info had loaded,
+  // so on a slow connection (or while the server woke up) tapping it did nothing.
+  let joining = false, full = false;
+  btn.onclick = async () => {
+    if (joining || full) return;                       // ignore double taps
+    joining = true; btn.disabled = true; btn.textContent = 'Joining…';
     $('join-err').textContent = '';
     try {
       const name = $('join-name').value.trim();
@@ -1603,8 +1611,19 @@ async function showJoin(code) {
       const r = await post('join', { tableId: code, name });
       enterTable(r.tableId, r.token);
     } catch (e) { $('join-err').textContent = e.message; }
+    finally { joining = false; btn.disabled = full; btn.textContent = label; }
   };
   $('join-other').onclick = () => { history.replaceState(null, '', '/'); location.reload(); };
+  $('join-info').textContent = 'Loading table…';
+  try {
+    const info = await post('info', { tableId: code });
+    $('join-info').textContent = `Blinds ${stakeLabel(info.sb)}/${stakeLabel(info.bb)} · Buy-in ${money(info.buyIn)} · ${info.players} seated${info.sevenTwo ? ' · 7-2 game' : ''}${info.squid ? ' · Squid game' : ''}`;
+    if (info.full) { full = true; $('join-err').textContent = 'This table is full (9 players).'; btn.disabled = true; }
+  } catch (e) {
+    // a table that's gone can't be joined; a network blip can, so leave the button usable for a retry
+    $('join-info').textContent = ''; $('join-err').textContent = e.message;
+    if (/not found|closed|full/i.test(e.message)) { full = true; btn.disabled = true; }
+  }
 }
 
 // =====================================================================
@@ -1794,6 +1813,33 @@ function patchKeyed(box, items) {
     i++;
   }
   while (box.children.length > i) box.lastElementChild.remove();
+}
+// Pot odds sit in the free space just above the board cards (clear of the bets and the pot in the middle).
+// One element, re-attached to the board whenever the board is redrawn; it only fades in when the numbers change.
+const poddsEl = Object.assign(document.createElement('div'), { className: 'podds' });
+poddsEl.addEventListener('animationend', () => poddsEl.classList.remove('in'));
+function placePotOdds(html) {
+  const board = qs('#center .board');
+  if (!html || !board) { poddsEl.remove(); poddsEl._html = ''; return; }
+  if (poddsEl._html !== html) {
+    poddsEl.innerHTML = html; poddsEl._html = html;
+    poddsEl.classList.remove('in'); void poddsEl.offsetWidth; poddsEl.classList.add('in');
+  }
+  if (poddsEl.parentNode !== board) board.appendChild(poddsEl);
+  dodgePotOdds();
+}
+// On a full table a bet in front of a seat above the board can sit where the tag goes: slide it sideways
+// (or a touch closer to the cards) to the first spot that's clear of every bet and seat.
+const PODDS_SPOTS = [[0, 8], [0, 3], [-40, 5], [40, 5], [-75, 5], [75, 5], [-110, 5], [110, 5]];
+function dodgePotOdds() {
+  const blockers = [...document.querySelectorAll('#game .bet, #game .seat')].map(e => e.getBoundingClientRect()).filter(r => r.width);
+  const free = () => { const a = poddsEl.getBoundingClientRect();
+    return !blockers.some(r => !(r.right <= a.left || r.left >= a.right || r.bottom <= a.top || r.top >= a.bottom)); };
+  for (const [dx, dy] of PODDS_SPOTS) {
+    poddsEl.style.marginLeft = dx + 'px'; poddsEl.style.bottom = `calc(100% + ${dy}px)`;
+    if (free()) return;
+  }
+  poddsEl.style.marginLeft = '0px'; poddsEl.style.bottom = 'calc(100% + 8px)';
 }
 function patchHtml(el, markup) { if (el._html !== markup) { el.innerHTML = markup; el._html = markup; } }
 // ---------- shine: premium starting hands and the nuts (only ever on your own phone, about your own cards) ----------
@@ -2038,7 +2084,7 @@ function render() {
     const rabbitTag = M.rabbit && M.result ? '<div class="rabbit-tag">🐇 Rest of the board</div>' : canRabbit ? '<div class="rabbit-tag hint">Tap the board to see the rest</div>' : '';
     patchKeyed($('center'), [['board', `<div class="board${canRabbit ? ' can-rabbit' : ''}">${board}${rabbitTag}</div>`], ['pa', '<div class="pot-area"></div>']]);
     const total = M.collected + (M.inFlight || 0) + Object.values(M.bets).reduce((a, b) => a + (b || 0), 0);
-    let potLine;
+    let potLine, podds = '';
     if (M.result) {
       const ws = M.result.winners;
       const split = ws.length > 1 && ws.every(w => w.hand === ws[0].hand) && Math.max(...ws.map(w => w.amount)) - Math.min(...ws.map(w => w.amount)) <= 1;
@@ -2066,12 +2112,14 @@ function render() {
         const toCall = Math.min(maxBet - (M.bets[you.id] || 0), M.stacks[you.id] ?? Infinity);
         if (betMade && toCall > 0) {
           const ratio = total / toCall, need = Math.round(100 * toCall / (total + toCall));
-          odds = `<div class="podds">Pot odds <b>${ratio >= 10 ? Math.round(ratio) : ratio.toFixed(1)} : 1</b> · ${need}%</div>`;
+          odds = `Pot odds <b>${ratio >= 10 ? Math.round(ratio) : ratio.toFixed(1)} : 1</b> · ${need}%`;
         }
       }
-      potLine = `<div class="pot-line">${total > 0 ? `<div class="pot">${odds}Pot ${money(total)}</div>` : ''}</div>`;
+      potLine = `<div class="pot-line">${total > 0 ? `<div class="pot">Pot ${money(total)}</div>` : ''}</div>`;
+      podds = odds;
     }
     patchKeyed(qs('#center .pot-area'), [['ps', `<div id="potstack">${stackHtml(M.collected, 'lg')}</div>`], ['pl', potLine]]);
+    placePotOdds(podds);
   } else {
     const others = S.seats.length - 1;
     patchKeyed($('center'), [['wait', `<div class="waiting">${others === 0 ? 'Waiting for friends to join…<br>Tap the share button to invite them, or play an AI.' :
