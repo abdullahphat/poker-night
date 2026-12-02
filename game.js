@@ -180,6 +180,12 @@ const ANIM = { start: 380, blind: 220, dealBase: 650, fold: 280, check: 330, chi
   squid: 2900, level: 0, out: 400, ante: 500, final3: 500, podium: 300, revenge: 4300, revengePick: 12000, revengeWait: 30000, revengeKeep: 120000,
   closeGap: 100 };   // after the action that closes a betting round, the next thing starts this soon (it may overlap)
 
+// "Normal" speed (the table setting; "Turbo" is ANIM above): every movement 20% slower, the moments of rest the
+// same, and the chips rest 0.1 s after every move (so the flop comes 0.1 s after the bets land in the middle).
+const ANIM_NORMAL = { ...ANIM, start: 460, blind: 270, dealBase: 780, fold: 340, check: 400, chips: 640, collect: 760,
+  flop: 1760, street: 880, reveal: 470, refund: 600, win: 830, showdown: 2450, ante: 620, rabbit: 2000 };
+const SPEEDS = ['turbo', 'normal'];
+
 // Tournament: everyone starts with 10,000 chips; the big blind goes up every 90 seconds through these levels
 // (small blind = half), then stays at the last one. Last player with chips wins.
 const TOURNEY_BBS = [100, 150, 200, 300, 400, 600, 800, 1000, 1200, 1600, 2000, 3000, 4000, 6000, 8000, 10000, 12000, 16000];
@@ -196,8 +202,9 @@ const EMOTES = { confused: '😕', angry: '😡', laughing: '😂', freezing: '�
   nicehand: '👏', gg: '🤝', thanks: '🙏', sorry: '😬', ggs: 'GG', heart: '❤️', kiss: '😘' };
 
 class Table {
-  constructor({ id, smallBlind, bigBlind, buyIn, turnSeconds = 30, showEquity = true, sevenTwo = false, squid = false, tournament = false }) {
+  constructor({ id, smallBlind, bigBlind, buyIn, turnSeconds = 30, showEquity = true, sevenTwo = false, squid = false, tournament = false, speed = 'turbo' }) {
     this.id = id;
+    this.speed = SPEEDS.includes(speed) ? speed : 'turbo';   // animation pace: 'turbo' or 'normal' (20% slower)
     this.sb = smallBlind;
     this.bb = bigBlind;
     this.buyIn = buyIn;
@@ -234,6 +241,14 @@ class Table {
 
   // amounts in the log and on seat tags: pounds, or plain chip counts in a tournament
   fmt(x) { return this.tourney ? Math.round(x).toLocaleString('en-GB') : money(x); }
+
+  // the animation budgets for this table's speed
+  get A() { return this.speed === 'normal' ? ANIM_NORMAL : ANIM; }
+  setSpeed(speed) {
+    if (!SPEEDS.includes(speed)) throw new Error('Unknown speed');
+    this.speed = speed;
+    this.addLog(`Speed: ${speed === 'normal' ? 'Normal' : 'Turbo'}`);
+  }
 
   emit(t, data, ms = 0) {
     this.events.push({ seq: ++this.seq, t, ...data });
@@ -380,7 +395,7 @@ class Table {
     h.shownAfter[id] = next;
     this.addLog(`${p.name} shows ${next.filter(c => c !== '??').join(' ')}`);
     this.animMs = 0;
-    this.emit('show', { id, cards: next }, ANIM.show);
+    this.emit('show', { id, cards: next }, this.A.show);
   }
 
   // Rabbit hunt: after a hand that ended before the river, show what the rest of the board would have been
@@ -471,8 +486,8 @@ class Table {
     const stacks = {};
     for (const id of order) stacks[id] = this.player(id).stack;
     h.startStacks = stacks;
-    this.emit('start', { no: this.handNo, dealerId: dealer.id, order, stacks }, ANIM.start);
-    if (this.levelUp) { this.emit('level', this.levelUp, ANIM.level); this.levelUp = null; }
+    this.emit('start', { no: this.handNo, dealerId: dealer.id, order, stacks }, this.A.start);
+    if (this.levelUp) { this.emit('level', this.levelUp, this.A.level); this.levelUp = null; }
     if (this.tourney) this.postAntes();
     this.postBlind(sbId, this.sb, 'SB');
     this.postBlind(bbId, this.bb, 'BB');
@@ -492,8 +507,8 @@ class Table {
 
     for (let r = 0; r < 2; r++) for (const id of order) h.ps[id].cards.push(h.deck.pop());
     // the phone deals a card every `gap` ms (closer together at a big table), each taking 0.3 s to land
-    const gap = order.length >= 7 ? 95 : order.length >= 5 ? 125 : 150;
-    this.emit('deal', { no: this.handNo, order }, ANIM.dealBase + gap * (2 * order.length - 1));
+    const gap = (order.length >= 7 ? 95 : order.length >= 5 ? 125 : 150) * (this.speed === 'normal' ? 1.2 : 1);
+    this.emit('deal', { no: this.handNo, order }, this.A.dealBase + gap * (2 * order.length - 1));
 
     for (const id of order) if (!h.ps[id].allIn) h.needsToAct.add(id);
     // Preflop: heads-up the dealer (SB) acts first; otherwise the player after the BB (or after the straddle).
@@ -517,7 +532,7 @@ class Table {
     }
     h.ante = ante;
     this.addLog(`Everyone antes ${this.fmt(ante)}`);
-    this.emit('ante', { ante, paid, stacks, collected: this.potTotal() }, ANIM.ante);
+    this.emit('ante', { ante, paid, stacks, collected: this.potTotal() }, this.A.ante);
   }
 
   postBlind(id, amount, label) {
@@ -527,7 +542,7 @@ class Table {
     if (p.stack === 0) hp.allIn = true;
     hp.last = label;
     this.addLog(`${p.name} posts ${label} ${this.fmt(pay)}`);
-    this.emit('blind', { id, label, add: pay, bet: hp.bet, stack: p.stack, allIn: hp.allIn }, ANIM.blind);
+    this.emit('blind', { id, label, add: pay, bet: hp.bet, stack: p.stack, allIn: hp.allIn }, this.A.blind);
   }
 
   // Find the next player (starting at order index i) who still needs to act.
@@ -588,19 +603,19 @@ class Table {
     if (type === 'fold') {
       hp.folded = true; hp.last = 'Fold';
       this.addLog(`${p.name} folds`);
-      this.emit('act', { id, action: 'fold', label: 'Fold', add: 0, bet: hp.bet, stack: p.stack }, ANIM.fold);
+      this.emit('act', { id, action: 'fold', label: 'Fold', add: 0, bet: hp.bet, stack: p.stack }, this.A.fold);
     } else if (type === 'check') {
       if (toCall > 0) throw new Error('You cannot check, there is a bet to call');
       hp.last = 'Check';
       this.addLog(`${p.name} checks`);
-      this.emit('act', { id, action: 'check', label: 'Check', add: 0, bet: hp.bet, stack: p.stack }, ANIM.check);
+      this.emit('act', { id, action: 'check', label: 'Check', add: 0, bet: hp.bet, stack: p.stack }, this.A.check);
     } else if (type === 'call') {
       const pay = Math.min(toCall, p.stack);
       this.putIn(p, hp, pay);
       hp.last = hp.allIn ? 'All-in' : `Call ${this.fmt(pay)}`;
       this.addLog(`${p.name} calls ${this.fmt(pay)}${hp.allIn ? ' (all-in)' : ''}`);
       this.emit('act', { id, action: hp.allIn ? 'allin' : 'call', label: hp.last, add: pay, bet: hp.bet,
-        stack: p.stack, allIn: hp.allIn }, ANIM.chips);
+        stack: p.stack, allIn: hp.allIn }, this.A.chips);
     } else if (type === 'raise') {
       if (!legal.canRaise) throw new Error('You cannot raise here');
       amount = Math.floor(Number(amount));
@@ -621,7 +636,7 @@ class Table {
       hp.last = hp.allIn ? 'All-in' : `${prevBet === 0 ? 'Bet' : 'Raise'} ${this.fmt(amount)}`;
       this.addLog(`${p.name} ${verb} ${this.fmt(amount)}${hp.allIn ? ' (all-in)' : ''}`);
       this.emit('act', { id, action: hp.allIn ? 'allin' : (prevBet === 0 ? 'bet' : 'raise'), label: hp.last,
-        add: hp.bet - betBefore, bet: hp.bet, stack: p.stack, allIn: hp.allIn }, ANIM.chips);
+        add: hp.bet - betBefore, bet: hp.bet, stack: p.stack, allIn: hp.allIn }, this.A.chips);
     } else {
       throw new Error('Unknown action');
     }
@@ -641,7 +656,7 @@ class Table {
     hp.folded = true; hp.last = 'Fold';
     h.needsToAct.delete(id);
     this.addLog(`${this.player(id).name} folds`);
-    this.emit('act', { id, action: 'fold', label: 'Fold', add: 0, bet: hp.bet, stack: this.player(id).stack }, ANIM.fold);
+    this.emit('act', { id, action: 'fold', label: 'Fold', add: 0, bet: hp.bet, stack: this.player(id).stack }, this.A.fold);
     this.checkUncontested();
   }
 
@@ -674,11 +689,11 @@ class Table {
     // call's chips fly straight into the pot while the next street is dealt (0.15 s, not 0.45 s)
     const last = this.events[this.events.length - 1];
     if (last && last.t === 'act' && !last.closing) {
-      if (last.action === 'check') { last.closing = true; this.trimAnim(ANIM.check - ANIM.closeGap); }
-      else if (last.action === 'call' || last.action === 'allin') { last.closing = true; this.trimAnim(ANIM.chips - 150); }
+      if (last.action === 'check') { last.closing = true; this.trimAnim(this.A.check - this.A.closeGap); }
+      else if ((last.action === 'call' || last.action === 'allin') && this.speed !== 'normal') { last.closing = true; this.trimAnim(this.A.chips - 150); }
     }
     this.returnUncalled();
-    if (h.order.some(id => h.ps[id].bet > 0)) this.emit('collect', { collected: this.potTotal() }, ANIM.collect);
+    if (h.order.some(id => h.ps[id].bet > 0)) this.emit('collect', { collected: this.potTotal() }, this.A.collect);
     for (const id of h.order) {
       const hp = h.ps[id];
       hp.bet = 0;
@@ -703,7 +718,7 @@ class Table {
     const peel = !!h.allInRunout && h.street === 'river' && !!h.riverMatters;
     this.emit('board', { street: h.street, cards: [...h.board], runout: !!h.allInRunout, peel,
       equity: this.showEquity && h.allInRunout && h.liveCards ? equity(h.liveCards, h.board) : null },
-      (h.street === 'flop' ? ANIM.flop : ANIM.street) + (h.allInRunout ? ANIM.runoutPause : 0) + (peel ? ANIM.peel : 0));
+      (h.street === 'flop' ? this.A.flop : this.A.street) + (h.allInRunout ? this.A.runoutPause : 0) + (peel ? this.A.peel : 0));
     if (peel) { h.peelPending = true; h.peeled = new Set(); h.animAtPeel = this.animMs; }
 
     const canAct = h.order.filter(id => !h.ps[id].folded && !h.ps[id].allIn);
@@ -743,7 +758,7 @@ class Table {
       h.shownAfter[w.id] = cards;
       const total = payments.reduce((a, x) => a + x.amount, 0);
       this.addLog(`${winner.name} wins with 7-2: bounty ${this.fmt(total)}`);
-      this.emit('bounty', { id: w.id, cards, payments, stack: winner.stack, total }, ANIM.bounty);
+      this.emit('bounty', { id: w.id, cards, payments, stack: winner.stack, total }, this.A.bounty);
     }
   }
 
@@ -775,7 +790,7 @@ class Table {
           }
           const total = payments.reduce((a, x) => a + x.amount, 0);
           this.addLog(`${w.name} has won ${w.streak} in a row: everyone pays ${this.fmt(per)} (${this.fmt(total)})`);
-          this.emit('squid', { id: wid, streak: w.streak, per, payments, stack: w.stack, total }, payments.length ? ANIM.squid : 900);
+          this.emit('squid', { id: wid, streak: w.streak, per, payments, stack: w.stack, total }, payments.length ? this.A.squid : 900);
         }
       }
     }
@@ -807,7 +822,7 @@ class Table {
       // The clock really starts once the loser's phone has finished showing the hand (revengeSeen).
       // `hold`: how long the next hand waits for them; `until`: how long the offer itself lasts
       const now = Date.now();
-      this.revenges[id] = { by, hand: h.no, why: bust ? 'bust' : 'pot', pot: potTotal, seen: false, hold: now + this.animMs + ANIM.revengeWait, until: now + this.animMs + ANIM.revengeKeep };
+      this.revenges[id] = { by, hand: h.no, why: bust ? 'bust' : 'pot', pot: potTotal, seen: false, hold: now + this.animMs + this.A.revengeWait, until: now + this.animMs + this.A.revengeKeep };
     }
   }
 
@@ -816,7 +831,7 @@ class Table {
     const r = this.revenges[id];
     if (!r || r.seen) return false;
     r.seen = true;
-    r.until = r.hold = Date.now() + ANIM.revengePick;
+    r.until = r.hold = Date.now() + this.A.revengePick;
     return true;
   }
 
@@ -857,7 +872,7 @@ class Table {
     this.addLog(`${from.name} ${REVENGES[kind]} ${to.name}`);
     // It never holds up play: the animation runs over the game for everyone, and only the target's screen is
     // covered (until they tap). So the only clock that stops is the target's own, if it's their turn.
-    if (this.handActive() && this.hand.toAct === r.by && !to.bot) this.hand.deadline += ANIM.revenge;
+    if (this.handActive() && this.hand.toAct === r.by && !to.bot) this.hand.deadline += this.A.revenge;
     this.emit('revenge', { from: id, to: r.by, kind }, 0);
     return true;
   }
@@ -880,7 +895,7 @@ class Table {
     const cards = {};
     for (const id of h.order) if (!h.ps[id].folded) cards[id] = h.ps[id].cards;
     h.liveCards = cards;
-    this.emit('reveal', { cards, equity: this.showEquity ? equity(cards, h.board) : null }, ANIM.reveal);
+    this.emit('reveal', { cards, equity: this.showEquity ? equity(cards, h.board) : null }, this.A.reveal);
   }
 
   // Return any uncalled part of the biggest bet (no-op if everything is matched).
@@ -898,7 +913,7 @@ class Table {
     this.player(topId).stack += refund;
     // They are no longer all-in if chips came back to them.
     if (hp.allIn && this.player(topId).stack > 0) hp.allIn = false;
-    this.emit('refund', { id: topId, amount: refund, fromBet, stack: this.player(topId).stack }, ANIM.refund);
+    this.emit('refund', { id: topId, amount: refund, fromBet, stack: this.player(topId).stack }, this.A.refund);
   }
 
   // Settle the hand: return uncalled chips, split into side pots, pay winners.
@@ -908,7 +923,7 @@ class Table {
     const all = h.order;
     this.returnUncalled();
 
-    if (all.some(id => h.ps[id].bet > 0)) this.emit('collect', { collected: this.potTotal() }, ANIM.collect);
+    if (all.some(id => h.ps[id].bet > 0)) this.emit('collect', { collected: this.potTotal() }, this.A.collect);
     for (const id of all) h.ps[id].bet = 0;
     const results = { winners: [], shown: {}, pots: [], board: [...h.board] };
     const showdown = live.length > 1;
@@ -969,7 +984,7 @@ class Table {
     }
     const stacks = {};
     for (const w of results.winners) stacks[w.id] = this.player(w.id).stack;
-    this.emit('win', { no: h.no, result: results, stacks }, showdown ? ANIM.showdown : ANIM.win);
+    this.emit('win', { no: h.no, result: results, stacks }, showdown ? this.A.showdown : this.A.win);
     if (this.sevenTwo) this.payBounties(results);
     if (this.squid) this.paySquid(results);
     this.findStacked(results, pots, live);
@@ -1029,7 +1044,7 @@ class Table {
       p.sittingOut = false; p.straddle = false;
       T.out.push({ id: p.id, name: p.name, place: p.out, bot: p.bot ? ((p.persona && p.persona.profile) || 'casual') : false });
       this.addLog(`${p.name} is out in ${ordinal(p.out)} place`);
-      this.emit('out', { id: p.id, name: p.name, place: p.out }, ANIM.out);
+      this.emit('out', { id: p.id, name: p.name, place: p.out }, this.A.out);
     });
   }
   tourneyAfterHand() {
@@ -1045,7 +1060,7 @@ class Table {
     if (!T.final3 && alive.length >= 2 && alive.length <= 3 && T.entrants > 3) {
       T.final3 = true;
       this.addLog(alive.length === 3 ? 'Final 3!' : 'Heads-up!');
-      this.emit('final3', { n: alive.length, names: alive.map(p => p.name) }, ANIM.final3);
+      this.emit('final3', { n: alive.length, names: alive.map(p => p.name) }, this.A.final3);
     }
     if (alive.length > 1) return;
     T.over = true;
@@ -1057,7 +1072,7 @@ class Table {
       this.addLog(`${w.name} wins the tournament!`);
     }
     T.podium = [1, 2, 3].map(n => T.out.find(o => o.place === n)).filter(Boolean);
-    this.emit('podium', { podium: T.podium }, ANIM.podium);
+    this.emit('podium', { podium: T.podium }, this.A.podium);
   }
   // Nobody (no person) is left in: play the rest out instantly, AIs only, so everyone sees the final podium.
   // Each hand counts as 25 s on the blinds clock.
@@ -1087,7 +1102,7 @@ class Table {
     // phones skip straight to the result: none of the simulated hands are replayed
     this.events = [];
     this.animMs = 0;
-    this.emit('podium', { podium: T.podium, fast: true }, ANIM.podium);
+    this.emit('podium', { podium: T.podium, fast: true }, this.A.podium);
   }
   tourneyView(forId) {
     const T = this.tourney;
@@ -1131,7 +1146,7 @@ class Table {
     if (h && h.ps[forId] && h.board.length >= 3) myHand = bestHand([...h.ps[forId].cards, ...h.board]).name;
     return {
       table: { id: this.id, sb: this.sb, bb: this.bb, buyIn: this.buyIn, started: this.started,
-        handNo: this.handNo, turnSeconds: this.turnSeconds, maxSeats: MAX_SEATS, sevenTwo: this.sevenTwo, squid: this.squid,
+        handNo: this.handNo, turnSeconds: this.turnSeconds, maxSeats: MAX_SEATS, sevenTwo: this.sevenTwo, squid: this.squid, speed: this.speed,
         tourney: this.tourneyView(forId) },
       you: me ? { shown: h && h.shownAfter && h.shownAfter[me.id] ? h.shownAfter[me.id].slice() : null, id: me.id, seat: me.seat, isHost: me.isHost, stack: me.stack, sittingOut: me.sittingOut, straddle: !!me.straddle, rebuyMax: this.rebuyMax(me.id),
         matchLeader: me.stack === 0 ? this.leaderStack(me.id) : 0,

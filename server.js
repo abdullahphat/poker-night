@@ -273,9 +273,10 @@ const api = {
     const buyIn = tournament ? 10000 : int(body.buyIn, 'Buy-in', bb * 10, bb * 1000, money);
     const turnSeconds = int(body.turnSeconds || 30, 'Turn timer', 10, 120);
     const id = code();
-    const table = new Table({ id, smallBlind: sb, bigBlind: bb, buyIn, turnSeconds, sevenTwo: !!body.sevenTwo, squid: !!body.squid, tournament });
+    const speed = body.speed === 'normal' ? 'normal' : 'turbo';
+    const table = new Table({ id, smallBlind: sb, bigBlind: bb, buyIn, turnSeconds, sevenTwo: !!body.sevenTwo, squid: !!body.squid, tournament, speed });
     const entry = { table, clients: new Set(), lastActive: Date.now(), nextHandTimer: null,
-      settings: { tournament, difficulty: TOURNEY_REGS[body.difficulty] ? body.difficulty : 'medium', turnSeconds, sevenTwo: !!body.sevenTwo, squid: !!body.squid, botProfile: body.botProfile, botLevel: body.botLevel } };
+      settings: { tournament, difficulty: TOURNEY_REGS[body.difficulty] ? body.difficulty : 'medium', turnSeconds, sevenTwo: !!body.sevenTwo, squid: !!body.squid, botProfile: body.botProfile, botLevel: body.botLevel, speed } };
     tables.set(id, entry);
     const token = crypto.randomBytes(16).toString('hex');
     table.addPlayer(cleanName(body.name), token);
@@ -357,6 +358,13 @@ const api = {
         if (entry.nextHandTimer) startNextHandIn(entry, Math.max(entry.nextHandAt - Date.now(), t.animMs + 1500));
         break;
       case 'say': t.say(p.id, body.text); break;
+      case 'speed': {
+        // the table's animation pace (Turbo / Normal); the host's call, like the other table settings
+        if (!p.isHost && t.players.some(x => !x.bot && x.isHost)) throw new Error('Only the host can change the speed');
+        t.setSpeed(String(body.speed || ''));
+        if (entry.settings) entry.settings.speed = t.speed;
+        break;
+      }
       case 'revenge': {
         takeRevenge(entry, p.id, String(body.kind || ''));
         break;

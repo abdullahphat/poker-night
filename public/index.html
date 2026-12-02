@@ -1139,6 +1139,11 @@ let es = null, clockSkew = 0, raiseOpen = false, raiseAmt = 0, sheet = null;
 let lastSeq = null;    // last animation event we've shown
 let P = null;          // what's on screen while animations play (null = show S directly)
 let queue = [], animating = false, wasMyTurn = false;
+// The table's pace: Turbo (1) or Normal (every movement 20% slower: 1.2). Moments of rest aren't scaled; in
+// Normal the chips also rest 0.1 s after every move.
+let SPEED = 1;
+const D = ms => Math.round(ms * SPEED);
+const normalPace = () => SPEED > 1;
 let actTail = false, playNo = 0;   // the animation playing now has reached its tail: your buttons may show
 function tailReady() { if (actTail) return; actTail = true; if (!queue.length) render(); }
 // the same, a little later, but only if that animation is still the one playing
@@ -1680,7 +1685,7 @@ $('create-btn').onclick = () => sittingDown($('create-btn'), $('create-err'), ch
     }
     const name = $('c-name').value.trim();
     store.set('poker:name', name);
-    const r = await post('create', { name, tournament: !!(choice.solo && choice.tourney), smallBlind: sb, bigBlind: bb, buyIn: bb * choice.x, turnSeconds: choice.s, sevenTwo: !!choice.sevenTwo, squid: !!choice.squid, bots: choice.solo ? choice.bots : 0, botProfile: choice.botProfile, difficulty: choice.difficulty });
+    const r = await post('create', { name, tournament: !!(choice.solo && choice.tourney), smallBlind: sb, bigBlind: bb, buyIn: bb * choice.x, turnSeconds: choice.s, sevenTwo: !!choice.sevenTwo, squid: !!choice.squid, bots: choice.solo ? choice.bots : 0, botProfile: choice.botProfile, difficulty: choice.difficulty, speed: store.get('poker:speed') || 'turbo' });
     enterTable(r.tableId, r.token);
 });
 $('code-btn').onclick = () => {
@@ -1806,6 +1811,7 @@ let lastEmoteSeq = null;
 function receive(st) {
   const prev = S;
   S = st;
+  SPEED = st.table && st.table.speed === 'normal' ? 1.2 : 1;
   S._at = Date.now();   // when this view arrived (for countdowns the server gives as 'ms left')
   reloadIfOutdated(st);
   pending = false;
@@ -2222,7 +2228,10 @@ function render() {
           odds = `Pot odds <b>${ratio >= 10 ? Math.round(ratio) : ratio.toFixed(1)} : 1</b> · ${need}%`;
         }
       }
-      potLine = `<div class="pot-line">${total > 0 ? `<div class="pot">Pot ${money(total)}</div>` : ''}</div>`;
+      // the pot is only what's already in the middle: bets and blinds in front of players join it when they're
+      // pushed in at the end of the betting round (the pot odds above still count them: that's what you'd win)
+      const inMiddle = M.collected || 0;
+      potLine = `<div class="pot-line">${inMiddle > 0 ? `<div class="pot">Pot ${money(inMiddle)}</div>` : ''}</div>`;
       podds = odds;
     }
     patchKeyed(qs('#center .pot-area'), [['ps', `<div id="potstack">${stackHtml(M.collected, 'lg')}</div>`], ['pl', potLine]]);
@@ -2701,7 +2710,8 @@ function makeFly(html, at) {
   return el;
 }
 // Move a flying element to a point. Resolves when it arrives.
-async function move(el, to, { dur = 400, delay = 0, easing = 'cubic-bezier(.25,.8,.3,1)', s0 = 1, s1 = 1, o0 = 1, o1 = 1, rot = 0, merge = false } = {}) {
+async function move(el, to, { dur = 400, delay = 0, easing = 'cubic-bezier(.25,.8,.3,1)', s0 = 1, s1 = 1, o0 = 1, o1 = 1, rot = 0, merge = false, scaled = false } = {}) {
+  if (!scaled) { dur = D(dur); delay = D(delay); }   // the table's pace
   const from = center(el);
   const dx = to.x - from.x, dy = to.y - from.y;
   // Opacity is only animated here when it actually changes, so a separate fade (see land) can own it.
@@ -2722,7 +2732,8 @@ async function move(el, to, { dur = 400, delay = 0, easing = 'cubic-bezier(.25,.
 // that was already there (a call onto a blind, a second street into the pot) dissolves from its old mix of
 // chips into the new one, instead of blinking out and back.
 async function land(el, to, opts, onArrive, targetSel) {
-  const dur = opts.dur || 400, delay = opts.delay || 0;
+  const dur = D(opts.dur || 400), delay = D(opts.delay || 0);
+  opts = { ...opts, dur, delay, scaled: true };
   let done = false;
   const arrive = () => {
     if (done) return;
@@ -2948,7 +2959,7 @@ async function flopDraw(from, at, size, n = 3) {
   // n cards in the same time as the flop's three (the rabbit hunt deals up to five)
   const els = [], dur = Math.round(450 / n);
   for (let i = 0; i < n; i++) {
-    dealSound(dur);   // the same paper slide as the hole cards, its loudest moment on this card landing
+    dealSound(D(dur));   // the same paper slide as the hole cards, its loudest moment on this card landing
     const el = makeFly(cardHtml('??', size), from);
     el.style.zIndex = 30 + i;
     els.push(el);
@@ -2960,7 +2971,7 @@ async function flopDraw(from, at, size, n = 3) {
 //    as it goes. Edge-on at the halfway point it becomes face up: the top card shows the first flop card and the
 //    two hidden under it carry the other two, ready to slide out.
 async function flopFlip(els, cards, size, dur = 240) {
-  const half = dur / 2, P3 = 'perspective(700px)', n = els.length;
+  const half = D(dur) / 2, P3 = 'perspective(700px)', n = els.length;
   const inners = els.map(e => e.querySelector('.inner'));
   // a pack has depth: as it turns over, the first card (on top) swings out to the right and the third (at the
   // back) to the left, furthest apart halfway through the turn, then they close up again as it lands
@@ -2999,6 +3010,7 @@ function clearShine() {
 }
 
 async function flipTo(el, html, dur = 340, onFace = null) {
+  dur = D(dur);
   const inner = el.querySelector('.inner');
   const a = inner.animate([{ transform: 'perspective(500px) rotateY(0deg)' }, { transform: 'perspective(500px) rotateY(90deg)' }],
     { duration: dur / 2, easing: 'ease-in', fill: 'forwards' });
@@ -3012,7 +3024,7 @@ async function flipTo(el, html, dur = 340, onFace = null) {
   b.cancel();
 }
 function pulse(el, scale = 1.08) {
-  if (el) el.animate([{ transform: 'scale(1)' }, { transform: `scale(${scale})` }, { transform: 'scale(1)' }], { duration: 320, easing: 'ease-out' });
+  if (el) el.animate([{ transform: 'scale(1)' }, { transform: `scale(${scale})` }, { transform: 'scale(1)' }], { duration: D(320), easing: 'ease-out' });
 }
 const plateOf = id => qs(`.seat[data-id="${id}"] .plate`);
 const deckPoint = () => { const b = qs('.board'); if (!b) return { x: innerWidth / 2, y: innerHeight / 2 }; const c = center(b); return { x: c.x, y: c.y - 4 }; };
@@ -5488,7 +5500,7 @@ const PLAY = {
       const c = center(btn);
       if (Math.hypot(btnFrom.x - c.x, btnFrom.y - c.y) > 2) {
         jobs.push(btn.animate([{ transform: `translate(${btnFrom.x - c.x}px,${btnFrom.y - c.y}px)` }, { transform: 'none' }],
-          { duration: 440, easing: 'cubic-bezier(.3,.7,.25,1)' }).finished.catch(() => {}));
+          { duration: D(440), easing: 'cubic-bezier(.3,.7,.25,1)' }).finished.catch(() => {}));
       }
     }
     await Promise.all(jobs);
@@ -5501,9 +5513,9 @@ const PLAY = {
   async blind(ev) {
     const going = chipsIn(ev, 'blind');
     const next = queue[0] && queue[0].t;
-    if (next === 'blind') return Promise.race([going, sleep(180)]);
+    if (next === 'blind') return Promise.race([going, sleep(D(180))]);
     if (next === 'ante') return;
-    if (next === 'deal') return Promise.race([going, sleep(200)]);
+    if (next === 'deal') return Promise.race([going, sleep(D(200))]);
     await going;
   },
 
@@ -5526,6 +5538,7 @@ const PLAY = {
     render();
     flyers.forEach(el => el.remove());
     pulse(qs('#potstack'), 1.06);
+    if (normalPace()) await sleep(100);   // Normal: the chips rest a moment before the next move
   },
 
   async deal(ev) {
@@ -5541,12 +5554,12 @@ const PLAY = {
       for (const id of ev.order) {
         const isMe = id === S.you.id;
         const target = isMe ? qs(`#me-area .slot[data-j="${r}"]`) : qs(`.seat[data-id="${id}"] .slot[data-j="${r}"]`);
-        const delay = k++ * gap;
+        const delay = k++ * D(gap);
         if (!target) continue;
         const to = center(target);
         jobs.push((async () => {
           await sleep(delay);
-          dealSound(flight, swish * DEAL_LEVEL);   // the slide's loudest moment lands with the card
+          dealSound(D(flight), swish * DEAL_LEVEL);   // the slide's loudest moment lands with the card
           const el = makeFly(cardHtml('??', isMe ? 'lg' : 'sm'), from);
           await move(el, to, { dur: flight, s0: isMe ? 0.45 : 0.75, s1: 1, o0: 0, rot: -25, easing: 'cubic-bezier(.2,.75,.25,1)' });
           P.holes[id] = Math.max(P.holes[id] || 0, r + 1);
@@ -5561,10 +5574,10 @@ const PLAY = {
       Promise.race([c.animate([{ transform: `perspective(500px) rotateY(${deg0}deg)` }, { transform: `perspective(500px) rotateY(${deg1}deg)` }],
         { duration: dur, easing, fill: 'forwards' }).finished.catch(() => {}), sleep(dur + 150)]));
     if (document.querySelector('#me-area .slot .c:not(.ghost)')) {
-      await Promise.all(spin(0, 90, 130, 'ease-in'));
+      await Promise.all(spin(0, 90, D(130), 'ease-in'));
       P.myFaceDown = false;
       render();
-      await Promise.all(spin(-90, 0, 150, 'ease-out'));
+      await Promise.all(spin(-90, 0, D(150), 'ease-out'));
       document.querySelectorAll('#me-area .slot .c').forEach(c => c.getAnimations().forEach(a => a.cancel()));
     }
     P.myFaceDown = false;
@@ -5584,7 +5597,7 @@ const PLAY = {
       Sound.play('check');
       pulse(plateOf(ev.id), 1.07);
       tailReady();
-      await sleep(ev.closing ? 100 : 320);   // the check that closes the round: the next street follows 0.1 s later
+      await sleep(ev.closing ? 100 : D(320));   // the check that closes the round: the next street follows 0.1 s later
       return;
     }
     await chipsIn(ev, ev.action);
@@ -5609,14 +5622,16 @@ const PLAY = {
     // (once the pot has started going to the winner, a late landing mustn't put it back in the middle)
     const settle = () => { if (P && !P.result) { P.collected = ev.collected; P.inFlight = 0; render(); } pulse(qs('#potstack'), 1.06); flyers.forEach(el => el.remove()); };
     if (!flyers.length) { settle(); return; }
-    Sound.play('chipsIn', 0.18);   // the clatter peaks as the chips reach the pot (0.48 s slide)
+    Sound.play('chipsIn', 0.18 * SPEED);   // the clatter peaks as the chips reach the pot (0.48 s slide)
     let landed = 0;
     const step = Math.min(40, 160 / Math.max(1, flyers.length - 1));   // a full table's bets still gather in time
     const all = Promise.all(flyers.map((el, i) => land(el, rest ? restOn(rest, el) : deckPoint(), { dur: 480, delay: Math.round((flyers.length - 1 - i) * step), easing: 'cubic-bezier(.45,.05,.3,1)' }, () => {
       if (++landed === flyers.length && P && !P.result) { P.collected = ev.collected; P.inFlight = 0; render(); }
     }, i === 0 ? '#potstack .stack' : null))).then(settle, settle);
     // the next street (or the pot going to the winner) starts the moment the chips have landed in the middle
+    // (Normal: they rest there 0.1 s first)
     await all;
+    if (normalPace()) await sleep(100);
   },
 
   async board(ev) {
@@ -5650,7 +5665,7 @@ const PLAY = {
     } else {
       for (let i = 0; i < fresh.length; i++) {
         const el = makeFly(cardHtml('??', size), from);
-        dealSound(320);   // the turn and river: the same slide as the hole cards
+        dealSound(D(320));   // the turn and river: the same slide as the hole cards
         await move(el, to[i], { dur: 320, s0: 0.7, o0: 0, rot: -12 });
         // your buttons can come up as soon as the last card's face shows
         await flipTo(el, cardHtml(fresh[i], size), 340, i === fresh.length - 1 && !ev.runout ? tailReady : null);
@@ -5831,7 +5846,7 @@ const PLAY = {
     const step = Math.min(40, 280 / Math.max(1, shown.length - 1));
     shown.forEach((c, i) =>
       c.animate([{ transform: 'perspective(400px) rotateY(90deg)' }, { transform: 'perspective(400px) rotateY(0)' }],
-        { duration: 320, delay: Math.round(i * step), easing: 'ease-out', fill: 'backwards' }));
+        { duration: D(320), delay: D(Math.round(i * step)), easing: 'ease-out', fill: 'backwards' }));
     if (shown.length) await sleep(400);
   },
 
@@ -6013,10 +6028,10 @@ async function chipsIn(ev, kind) {
   render();
   const plate = plateOf(ev.id), spot = qs(`.betspot[data-id="${ev.id}"]`);
   // chip clicks land with the chips (the flight eases out and settles ~0.1 s in); the all-in push starts at once
-  const flight = kind === 'allin' ? 0.52 : 0.42;
+  const flight = (kind === 'allin' ? 0.52 : 0.42) * SPEED;
   if (kind !== 'blind' && ev.add > 0) Sound.play('chips', 0, flight);   // chips sound lasts as long as the chips fly
-  if (kind === 'blind' && ev.add > 0) Sound.play(ev.label === 'SB' ? 'sbClack' : 'bbClack', 0.34);   // clacks as the chips land
-  const potNext = ev.closing && queue[0] && queue[0].t === 'collect' && potRest();
+  if (kind === 'blind' && ev.add > 0) Sound.play(ev.label === 'SB' ? 'sbClack' : 'bbClack', 0.34 * SPEED);   // clacks as the chips land
+  const potNext = !normalPace() && ev.closing && queue[0] && queue[0].t === 'collect' && potRest();
   if (plate && potNext && ev.add > 0) {
     // the call that ends the betting: its chips go straight into the pot, and the round closes 0.15 s later
     pulse(plate, 1.04);
@@ -6030,9 +6045,10 @@ async function chipsIn(ev, kind) {
     pulse(plate, 1.04);
     const el = makeFly(stackHtml(ev.add, betSize()), center(plate));
     const rest = betRest(ev.id, ev.bet);
-    tailLater(200);   // the amount is on their label already; the chips are nearly there
+    tailLater(D(200));   // the amount is on their label already; the chips are nearly there
     await land(el, rest ? restOn(rest, el) : center(spot), { dur: kind === 'allin' ? 520 : 420, s0: 0.8, easing: 'cubic-bezier(.25,.8,.3,1)' },
       () => { P.bets[ev.id] = ev.bet; render(); tailReady(); }, `#seats .bet[data-id="${ev.id}"] .stack`);
+    if (normalPace() && kind !== 'blind') await sleep(100);   // Normal: the chips rest a moment before the next move
   } else {
     P.bets[ev.id] = ev.bet;
     render();
@@ -6049,7 +6065,7 @@ async function fold(ev) {
   if (id === S.you.id) {
     const mine = qs('#me-area .cards');
     if (mine) await Promise.race([mine.animate([{ transform: 'none', filter: 'none' },
-      { transform: 'translateY(10px) scale(.94)', filter: 'brightness(.55)' }], { duration: 300, easing: 'ease-out', fill: 'forwards' }).finished.catch(() => {}), sleep(500)]);
+      { transform: 'translateY(10px) scale(.94)', filter: 'brightness(.55)' }], { duration: D(300), easing: 'ease-out', fill: 'forwards' }).finished.catch(() => {}), sleep(D(500))]);
   }
   P.folded[id] = true;
   P.last[id] = 'Fold';
@@ -6266,6 +6282,7 @@ function renderSheet() {
       <button class="menu-btn" id="m-results">${t.tourney ? 'Standings' : 'Results'}</button>
       ${canRebuy() ? `<button class="menu-btn" id="m-rebuy">${rebuyLabel()}</button>` : ''}
       <button class="menu-btn" id="m-sound">Sound: ${Sound.on ? 'On' : 'Off'}</button>
+      ${S.you.isHost || !S.seats.some(p => !p.bot && p.id !== S.you.id) ? `<button class="menu-btn" id="m-speed">Speed: ${t.speed === 'normal' ? 'Normal' : 'Turbo'}</button>` : ''}
       ${t.tourney ? '' : '<button class="menu-btn" id="m-share">Invite friends</button>'}
       ${S.you.isHost && S.seats.length < t.maxSeats && !t.tourney ? `<h3>Add an AI player</h3>
         <div class="add-ai">${Object.entries(BOT_PROFILES).map(([k, v]) => `<button data-addbot="${k}"><b>${v.icon}</b>${v.label}</button>`).join('')}
@@ -6288,6 +6305,13 @@ function renderSheet() {
   on('m-rebuy', () => { send('rebuy'); closeSheet(); toast(`Rebought ${money(rebuyAmount())}`); });
   on('m-results', () => { sheet = 'results'; renderSheet(); });
   on('m-sound', () => { Sound.toggle(); renderSoundBtn(); renderSheet(); });
+  on('m-speed', () => {
+    const speed = S.table.speed === 'normal' ? 'turbo' : 'normal';
+    store.set('poker:speed', speed);   // your next tables start at this pace too
+    post('action', { tableId: me.table, token: me.token, type: 'speed', speed })
+      .then(() => toast(speed === 'normal' ? 'Speed: Normal (20% slower animations)' : 'Speed: Turbo'), e => toast(e.message));
+    S.table.speed = speed; renderSheet();
+  });
   on('m-share', () => { closeSheet(); $('share-btn').click(); });
   $('sheet-root').querySelectorAll('[data-addbot]').forEach(b => b.onclick = () => {
     const k = b.dataset.addbot;
