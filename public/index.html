@@ -1827,7 +1827,7 @@ function receive(st) {
   lastSeq = maxSeq;
   // revenges play the moment they arrive, over whatever's happening (they never wait in the queue)
   if (!firstLoad && prev) evs.filter(e => e.t === 'revenge').forEach(startRevenge);
-  const queued = evs.filter(e => e.t !== 'revenge');
+  const queued = dropOwnMove(evs.filter(e => e.t !== 'revenge'));
   if (!firstLoad && queued.length && prev) {
     if (!P) P = presFromState(prev);
     queue.push(...queued);
@@ -1854,9 +1854,51 @@ function leftTable(msg) {
 let pending = false;  // an action is on its way to the server: hide the buttons so nobody double-taps
 async function send(type, amount) {
   const isMove = ['fold', 'check', 'call', 'raise', 'allin'].includes(type);
-  if (isMove) { if (pending) return; pending = true; renderActions(); }
+  if (isMove) { if (pending) return; pending = true; playOwnMove(type, amount); renderActions(); }
   try { await post('action', { tableId: me.table, token: me.token, type, amount }); }
-  catch (e) { toast(e.message); pending = false; renderActions(); }
+  catch (e) { toast(e.message); pending = false; ownMove = null; renderActions(); }
+}
+
+// Your own move animates the moment you tap, not after the server's reply. When the server's copy of the move
+// arrives it's skipped (already shown). If it ever differs, the screen settles back on the server's state once
+// the animations finish.
+let ownMove = null;   // { no, action family } of the move shown ahead of the server
+const moveFamily = a => a === 'fold' ? 'fold' : a === 'check' ? 'check' : 'chips';
+function playOwnMove(type, amount) {
+  try {
+    const A = S && S.actions, h = S && S.hand, mine = S && S.seats.find(p => p.id === S.you.id);
+    if (!A || !h || !mine) return;
+    const fmt = x => inTourney() ? chipsFmt(x) : pounds(x);
+    const bet = mine.bet || 0, stack = mine.stack;
+    const ev = { t: 'act', id: mine.id, own: true };
+    if (type === 'allin' && !A.canRaise) type = 'call';
+    if (type === 'fold') Object.assign(ev, { action: 'fold', label: 'Fold', add: 0, bet, stack });
+    else if (type === 'check' || (type === 'call' && A.canCheck)) Object.assign(ev, { action: 'check', label: 'Check', add: 0, bet, stack });
+    else if (type === 'call') {
+      const pay = Math.min(A.toCall, stack), all = pay >= stack;
+      Object.assign(ev, { action: all ? 'allin' : 'call', label: all ? 'All-in' : `Call ${fmt(pay)}`, add: pay, bet: bet + pay, stack: stack - pay, allIn: all });
+    } else {
+      const to = type === 'allin' ? A.maxRaiseTo : Math.min(Math.floor(amount), A.maxRaiseTo);
+      if (!(to >= A.minRaiseTo)) return;
+      const add = to - bet, all = add >= stack;
+      Object.assign(ev, { action: all ? 'allin' : (A.isBet ? 'bet' : 'raise'), label: all ? 'All-in' : `${A.isBet ? 'Bet' : 'Raise'} ${fmt(to)}`, add, bet: to, stack: stack - add, allIn: all });
+    }
+    ownMove = { no: h.no, family: moveFamily(ev.action) };
+    if (!P) P = presFromState(S);
+    queue.push(ev);
+    runQueue();
+  } catch (e) { ownMove = null; console.error('own move', e); }
+}
+// the server's copy of the move already shown: skip it (but keep its exact numbers)
+function dropOwnMove(evs) {
+  if (!ownMove) return evs;
+  const i = evs.findIndex(e => e.t === 'act' && S && e.id === S.you.id);
+  if (i < 0) return evs;
+  const e = evs[i], same = ownMove.family === moveFamily(e.action);
+  ownMove = null;
+  if (!same) return evs;
+  if (P) { P.stacks[e.id] = e.stack; P.last[e.id] = e.label; if (e.allIn) P.allIn[e.id] = true; if (e.action !== 'fold') P.bets[e.id] = e.bet; }
+  return evs.slice(0, i).concat(evs.slice(i + 1));
 }
 
 // =====================================================================

@@ -130,6 +130,14 @@ function driveBots(entry) {
         wait = Math.round(r < 0.7 ? Math.random() * 60 : r < 0.95 ? 60 + Math.random() * 140 : 300 + Math.random() * 200);
       }
       else if (a && (a.type === 'check' || a.type === 'call')) wait = Math.round(think / 3);
+      // a visible "think": checks and calls show up a beat after everything before them has finished on screen,
+      // bets and raises a little longer (folds stay quick)
+      let at = animLeft + wait;
+      if (a && a.type !== 'fold' && !away) {
+        const shownIn = Math.max(0, (t.animEndAt || 0) - Date.now());
+        const beat = a.type === 'check' || a.type === 'call' ? 200 + Math.random() * 250 : 350 + Math.random() * 400;
+        at = Math.max(at, shownIn + beat);
+      }
       entry.botTimer = setTimeout(() => {
         try {
           if (!t.handActive() || t.hand.toAct !== p.id) return;
@@ -137,7 +145,7 @@ function driveBots(entry) {
           catch (e) { const L = t.legalActions(p.id); t.act(p.id, L.canCheck ? 'check' : 'fold'); }
           broadcast(entry);
         } catch (e) { console.error('bot act', e); }
-      }, animLeft + wait);
+      }, at);
     }
   }
   if (h && h.street === 'done' && entry.botDoneFor !== h.no) {
