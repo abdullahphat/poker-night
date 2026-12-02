@@ -5227,10 +5227,13 @@ async function playSmoke(ev) {
   const layer = rvLayer('rv-stage'), top = rvLayer('rv-top');
   const seat = rvSeatBox(toPlate, to);
   const target = victim ? { x: W / 2, y: H * 0.45 } : rvInward(seat, 140);
-  // where the spliff is held: the thrower's own phone has it big at the bottom; everyone else sees it at the
-  // thrower's seat; the victim sees it coming from the bottom of their screen
-  const mouth = thrower || victim ? { x: W * (victim ? 0.3 : 0.24), y: H - 70 } : { x: from.x, y: from.y };
-  const jw = thrower || victim ? Math.min(W * 0.62, 250) : 104, k = jw / 240;
+  // The smoker lights it, takes a drag and blows the smoke at their target. On the smoker's own phone the spliff
+  // is big at the bottom of the screen (it's in their hand); everyone else, the target included, sees it small
+  // at the smoker's seat. The smoke comes out of the smoker's mouth: just below the bottom of their own screen,
+  // or their seat on everyone else's.
+  const mouth = thrower ? { x: W * 0.24, y: H - 70 } : { x: from.x, y: from.y };
+  const lips = thrower ? { x: W * 0.5, y: H + 20 } : { x: from.x, y: from.y + 6 };
+  const jw = thrower ? Math.min(W * 0.62, 250) : 104, k = jw / 240;
   const a = Math.atan2(target.y - mouth.y, target.x - mouth.x);
   const tipAt = { x: mouth.x + Math.cos(a) * 204 * k, y: mouth.y + Math.sin(a) * 204 * k };
   const joint = rvMk(layer, 'rv-joint', spliffSvg(jw));
@@ -5269,6 +5272,15 @@ async function playSmoke(ev) {
     { duration: 550, fill: 'forwards' });
   ember.style.transformOrigin = '192.5px 35px';
   joint.animate([{ transform: jt(0, 0) }, { transform: jt(-Math.cos(a) * 10, -Math.sin(a) * 10, 1.02) }], { duration: 550, fill: 'forwards' });
+  // the inhale: smoke drawn off the burning tip into their mouth
+  for (let i = 0; i < 7; i++) {
+    const w = rvPuff(layer, tipAt.x, tipAt.y, (thrower ? 30 : 16) + i * 3);
+    const dx = lips.x - tipAt.x, dy = lips.y - tipAt.y;
+    rvGone(w, [{ transform: 'translate(-50%,-50%) scale(.9)', opacity: 0.75 },
+      { transform: `translate(calc(-50% + ${(dx * 0.55).toFixed(0)}px), calc(-50% + ${(dy * 0.55 - 14).toFixed(0)}px)) scale(.7)`, opacity: 0.6, offset: 0.5 },
+      { transform: `translate(calc(-50% + ${dx.toFixed(0)}px), calc(-50% + ${dy.toFixed(0)}px)) scale(.3)`, opacity: 0 }],
+      { duration: 480, delay: i * 70, easing: 'cubic-bezier(.5,0,.8,.6)', fill: 'both' });
+  }
   // 4) and blows a thick stream of smoke at them
   await rvUntil(t0, 1650);
   Sound.play('rv', 0, 'rv_exhale');
@@ -5278,12 +5290,13 @@ async function playSmoke(ev) {
     rvWord(top, 'PUFF!', ws.x, ws.y - 16, 'smoke', { size: 42, life: 900, delay: 250, rot: -8 });
     // the stream: puffs leave the tip and roll along to their seat, swelling as they go, then hang over it
     const big = Math.max(104, seat.w * 1.2);
+    const out = lips;   // blown out of the smoker's mouth
     for (let i = 0; i < 26; i++) {
-      const p = rvPuff(layer, tipAt.x, tipAt.y, big * (0.8 + rnd() * 0.4));
+      const p = rvPuff(layer, out.x, out.y, big * (0.8 + rnd() * 0.4));
       const end = { x: target.x + (rnd() - 0.5) * seat.w * 0.9, y: target.y + (rnd() - 0.5) * seat.h * 0.9 };
-      const mid = { x: (tipAt.x + end.x) / 2 + (rnd() - 0.5) * 40, y: (tipAt.y + end.y) / 2 + (rnd() - 0.5) * 40 };
-      const T = (pt, sc) => `translate(calc(-50% + ${(pt.x - tipAt.x).toFixed(0)}px), calc(-50% + ${(pt.y - tipAt.y).toFixed(0)}px)) scale(${sc})`;
-      p.animate([{ transform: T(tipAt, 0.3), opacity: 0 }, { transform: T(mid, 0.7), opacity: 0.9, offset: 0.4 }, { transform: T(end, 1 + rnd() * 0.4), opacity: 0.85 }],
+      const mid = { x: (out.x + end.x) / 2 + (rnd() - 0.5) * 40, y: (out.y + end.y) / 2 + (rnd() - 0.5) * 40 };
+      const T = (pt, sc) => `translate(calc(-50% + ${(pt.x - out.x).toFixed(0)}px), calc(-50% + ${(pt.y - out.y).toFixed(0)}px)) scale(${sc})`;
+      p.animate([{ transform: T(out, 0.3), opacity: 0 }, { transform: T(mid, 0.7), opacity: 0.9, offset: 0.4 }, { transform: T(end, 1 + rnd() * 0.4), opacity: 0.85 }],
         { duration: 800 + rnd() * 300, delay: i * 32, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'both' });
       // it hangs there, drifting, and thins out at the end
       const linger = REVENGE_MS - 1650 - i * 32 - 1100 - 400;
@@ -5293,7 +5306,7 @@ async function playSmoke(ev) {
     if (seat.el) seat.el.animate([{ filter: 'none' }, { filter: 'brightness(.55) blur(1.5px)', offset: 0.2 }, { filter: 'brightness(.55) blur(1.5px)', offset: 0.85 }, { filter: 'none' }],
       { duration: REVENGE_MS - 1900, delay: 250 });
   } else {
-    // the smoke rolls up from the bottom of your screen and fills it; it stays, swirling, until you clear it
+    // the smoke rolls in from the smoker's seat and fills your screen; it stays, swirling, until you clear it
     victimCover('smoke', c => {
       const hz = rvMk(c, 'rv-fill rv-haze');
       hz.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1200, fill: 'forwards' });
@@ -5302,8 +5315,8 @@ async function playSmoke(ev) {
         const x = (cI + 0.5) / cols * W + (rnd() - 0.5) * W * 0.18, y = (r + 0.5) / rows * H + (rnd() - 0.5) * H * 0.1;
         const size = W * (0.62 + rnd() * 0.4);
         const p = rvPuff(c, x, y, size, rnd() < 0.3 ? '1' : 0);
-        const delay = (rows - 1 - r) * 120 + rnd() * 120;
-        p.animate([{ transform: `translate(calc(-50% + ${(tipAt.x - x).toFixed(0)}px), calc(-50% + ${(tipAt.y - y).toFixed(0)}px)) scale(.12)`, opacity: 0 },
+        const delay = Math.hypot(x - lips.x, y - lips.y) / Math.hypot(W, H) * 800 + rnd() * 120;   // spreading out from the smoker
+        p.animate([{ transform: `translate(calc(-50% + ${(lips.x - x).toFixed(0)}px), calc(-50% + ${(lips.y - y).toFixed(0)}px)) scale(.12)`, opacity: 0 },
           { transform: 'translate(-50%,-50%) scale(1)', opacity: 0.95 }], { duration: 700, delay, easing: 'cubic-bezier(.25,.7,.35,1)', fill: 'both' });
         // then it keeps slowly swirling
         p.animate([{ translate: '0 0', rotate: '0deg' }, { translate: `${((rnd() - 0.5) * 50).toFixed(0)}px ${((rnd() - 0.5) * 40).toFixed(0)}px`, rotate: `${((rnd() - 0.5) * 30).toFixed(0)}deg` }],
