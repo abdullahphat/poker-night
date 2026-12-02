@@ -160,7 +160,7 @@ function driveBots(entry) {
             takeRevenge(entry, id, kinds[Math.floor(Math.random() * kinds.length)]);
             broadcast(entry);
           } catch (e) { console.error('bot revenge', e); }
-        }, after);   // straight away: it plays over the next hand, which doesn't wait for it
+        }, Math.max(0, after - 900));   // as the pot goes to the winner: it plays over the next hand, which doesn't wait for it
       }
       const won = res.winners.some(w => w.id === id);
       const showed = res.shown && res.shown[id];

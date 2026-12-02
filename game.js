@@ -175,8 +175,8 @@ function money(p) {
 // timers and the between-hands pause so nobody is rushed while animations play.
 // How long each event takes to play on the phone (ms). The bots wait exactly this long before they start
 // "thinking", so these match the phone's real animations (measured): any extra is dead time at the table.
-const ANIM = { start: 380, blind: 250, dealBase: 650, fold: 280, check: 330, chips: 450,
-  collect: 250, flop: 1550, street: 800, runoutPause: 350, reveal: 450, refund: 500, win: 900, showdown: 2300, show: 1100, rabbit: 1750, bounty: 2600, peel: 5500,
+const ANIM = { start: 380, blind: 210, dealBase: 650, fold: 280, check: 330, chips: 450,
+  collect: 100, flop: 1550, street: 800, runoutPause: 350, reveal: 450, refund: 500, win: 700, showdown: 2300, show: 1100, rabbit: 1750, bounty: 2600, peel: 5500,
   squid: 2900, level: 0, out: 400, ante: 500, final3: 500, podium: 300, revenge: 4300, revengePick: 12000, revengeWait: 30000, revengeKeep: 120000,
   closeGap: 100 };   // after the action that closes a betting round, the next thing starts this soon (it may overlap)
 
@@ -241,7 +241,11 @@ class Table {
     if ((t === 'act' || t === 'blind') && this.hand) (this.hand.actions = this.hand.actions || []).push({ street: this.hand.street, t, ...data });
     if (this.events.length > 300) this.events.splice(0, this.events.length - 300);
     this.animMs += ms;
+    // when everything queued so far will have finished playing on the phones (events play one after another)
+    this.animEndAt = Math.max(this.animEndAt || 0, Date.now()) + ms;
   }
+  // an event turned out shorter than budgeted (it overlaps what comes next)
+  trimAnim(ms) { this.animMs -= ms; if (this.animEndAt) this.animEndAt -= ms; }
 
   // ---------- seating ----------
   addPlayer(name, token) {
@@ -534,7 +538,9 @@ class Table {
       const hp = h.ps[id];
       if (h.needsToAct.has(id) && !hp.folded && !hp.allIn) {
         h.toAct = id;
-        h.deadline = Date.now() + this.turnSeconds * 1000 + this.animMs;
+        // your clock starts once your phone has shown everything before your turn (the AI can be quicker than
+        // the animations, so that's the running end time, not just the last move's animation)
+        h.deadline = Math.max(Date.now() + this.animMs, this.animEndAt || 0) + this.turnSeconds * 1000;
         return;
       }
     }
@@ -664,10 +670,14 @@ class Table {
     const h = this.hand;
     // Betting is closed: hand back any part of the top bet nobody could match (e.g. the others are
     // all-in for less) now, before the chips go to the middle and the board is run out.
-    this.returnUncalled();
-    // the check that closed the round: its little "Check" beat overlaps whatever comes next (0.1 s, not 0.5 s)
+    // the move that closed the round overlaps whatever comes next: a check's little beat (0.1 s, not 0.33 s); a
+    // call's chips fly straight into the pot while the next street is dealt (0.15 s, not 0.45 s)
     const last = this.events[this.events.length - 1];
-    if (last && last.t === 'act' && last.action === 'check' && !last.closing) { last.closing = true; this.animMs -= ANIM.check - ANIM.closeGap; }
+    if (last && last.t === 'act' && !last.closing) {
+      if (last.action === 'check') { last.closing = true; this.trimAnim(ANIM.check - ANIM.closeGap); }
+      else if (last.action === 'call' || last.action === 'allin') { last.closing = true; this.trimAnim(ANIM.chips - 150); }
+    }
+    this.returnUncalled();
     if (h.order.some(id => h.ps[id].bet > 0)) this.emit('collect', { collected: this.potTotal() }, ANIM.collect);
     for (const id of h.order) {
       const hp = h.ps[id];

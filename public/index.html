@@ -1139,6 +1139,10 @@ let es = null, clockSkew = 0, raiseOpen = false, raiseAmt = 0, sheet = null;
 let lastSeq = null;    // last animation event we've shown
 let P = null;          // what's on screen while animations play (null = show S directly)
 let queue = [], animating = false, wasMyTurn = false;
+let actTail = false, playNo = 0;   // the animation playing now has reached its tail: your buttons may show
+function tailReady() { if (actTail) return; actTail = true; if (!queue.length) render(); }
+// the same, a little later, but only if that animation is still the one playing
+function tailLater(ms) { const n = playNo; setTimeout(() => { if (n === playNo) tailReady(); }, ms); }
 
 'use strict';
 // =====================================================================
@@ -1812,9 +1816,12 @@ function receive(st) {
   const maxSeq = (st.events || []).reduce((m, e) => Math.max(m, e.seq), lastSeq || 0);
   const firstLoad = lastSeq === null;
   lastSeq = maxSeq;
-  if (!firstLoad && evs.length && prev) {
+  // revenges play the moment they arrive, over whatever's happening (they never wait in the queue)
+  if (!firstLoad && prev) evs.filter(e => e.t === 'revenge').forEach(startRevenge);
+  const queued = evs.filter(e => e.t !== 'revenge');
+  if (!firstLoad && queued.length && prev) {
     if (!P) P = presFromState(prev);
-    queue.push(...evs);
+    queue.push(...queued);
     runQueue();
   } else if (!animating) {
     render();
@@ -2378,7 +2385,9 @@ function renderActions() {
   const box = $('actions');
   if (!box.querySelector('.status')) box._statusHtml = '';
   const you = S.you, t = S.table, h = S.hand;
-  const A = animating || pending ? null : S.actions;
+  // your buttons come up as soon as all that's left on screen is the tail of the last move (chips landed, card
+  // flipped), not after every last flourish
+  const A = (animating && !(actTail && !queue.length)) || pending ? null : S.actions;
   const mine = S.seats.find(p => p.id === you.id);
   // your turn, with a pre-action ticked: do it straight away (no buttons, no chime)
   if (A && preAct) {
@@ -2502,7 +2511,9 @@ function renderActions() {
     // in the hand and waiting for your turn: pick what to do in advance (pre-actions)
     const canPre = !!(live && mine.inHand && !mine.folded && !mine.allIn && h.toAct !== S.you.id);
     if (canPre) {
-      const owe = Math.min(Math.max(0, (h.currentBet || 0) - (mine.bet || 0)), mine.stack);
+      // what you can see on screen (the server can be a move ahead of the animations)
+      const Mv = model(), seen = Math.max(0, ...Object.values(Mv.bets || {}).map(b => b || 0));
+      const owe = Math.min(Math.max(0, seen - ((Mv.bets || {})[S.you.id] || 0)), (Mv.stacks || {})[S.you.id] ?? mine.stack);
       const cur = preAct && preAct.no === h.no && preAct.street === h.street ? preAct.kind : null;
       const opts = owe === 0
         ? [['check', 'Check'], ['checkfold', 'Check/Fold']]
@@ -2981,12 +2992,13 @@ function clearShine() {
   });
 }
 
-async function flipTo(el, html, dur = 340) {
+async function flipTo(el, html, dur = 340, onFace = null) {
   const inner = el.querySelector('.inner');
   const a = inner.animate([{ transform: 'perspective(500px) rotateY(0deg)' }, { transform: 'perspective(500px) rotateY(90deg)' }],
     { duration: dur / 2, easing: 'ease-in', fill: 'forwards' });
   await Promise.race([a.finished.catch(() => {}), sleep(dur / 2 + 200)]);
   inner.innerHTML = html;
+  if (onFace) onFace();   // the face is showing (it turns the rest of the way from here)
   const b = inner.animate([{ transform: 'perspective(500px) rotateY(-90deg)' }, { transform: 'perspective(500px) rotateY(0deg)' }],
     { duration: dur / 2, easing: 'ease-out', fill: 'forwards' });
   a.cancel();
@@ -3011,6 +3023,7 @@ async function runQueue() {
     // Skip animations when the app is in the background or we've fallen far behind.
     if (document.hidden || queue.length > 40) { queue = []; break; }
     const ev = queue.shift();
+    actTail = false; playNo++;
     try { await play(ev); } catch (e) { console.error('animation error', e); }
   }
   fx.querySelectorAll('.fly').forEach(e => e.remove());
@@ -5408,6 +5421,13 @@ async function playBin(ev) {
 
 
 let rvRunning = 0;   // revenges playing at once (two players can be stacked in the same hand)
+// several at once start 1.6 s apart (once the last one has landed), so they don't pile on top of each other
+let rvNextAt = 0;
+function startRevenge(ev) {
+  const now = performance.now(), wait = Math.max(0, rvNextAt - now);
+  rvNextAt = now + wait + 1600;
+  setTimeout(() => playRevenge(ev).catch(e => console.error('revenge', e)), wait);
+}
 async function playRevenge(ev) {
   const run = { poo: playPoo, gun: playGun, hose: playHose, knife: playKnife, bin: playBin, slap: playSlap, smoke: playSmoke }[ev.kind];
   if (!run || !S) return;
@@ -5419,6 +5439,8 @@ async function playRevenge(ev) {
   const verb = (youDo ? { poo: 'throw poo at', gun: 'unload on', hose: 'hose down', knife: 'stab', bin: 'bin', slap: 'slap', smoke: 'blow smoke at' }
     : { poo: 'throws poo at', gun: 'unloads on', hose: 'hoses down', knife: 'stabs', bin: 'bins', slap: 'slaps', smoke: 'blows smoke at' })[ev.kind];
   cap.innerHTML = `<b>${esc(youDo ? 'You' : name(ev.from))}</b> ${verb} <b>${esc(ev.to === S.you.id ? 'you' : name(ev.to))}</b>`;
+  const others = document.querySelectorAll('.rv-caption').length;   // another one still showing: sit under it
+  if (others) cap.style.marginTop = (others * 40) + 'px';
   document.body.appendChild(cap);
   setTimeout(() => cap.remove(), REVENGE_MS);
   rvRunning++;
@@ -5553,6 +5575,7 @@ const PLAY = {
       render();
       Sound.play('check');
       pulse(plateOf(ev.id), 1.07);
+      tailReady();
       await sleep(ev.closing ? 100 : 320);   // the check that closes the round: the next street follows 0.1 s later
       return;
     }
@@ -5568,22 +5591,25 @@ const PLAY = {
       flyers.push(makeFly(stackHtml(amt, betSize()), center(b.querySelector('.stack'))));
     });
     // the chips are in the air: keep counting them in the pot label so it doesn't flicker
-    P.inFlight = Object.values(P.bets).reduce((a, b) => a + (b || 0), 0);
+    P.inFlight = Object.values(P.bets).reduce((a, b) => a + (b || 0), 0) + (P.extraFlight || 0);
+    P.extraFlight = 0;
     for (const id of Object.keys(P.bets)) {
       P.bets[id] = 0;
       if (!P.folded[id] && !P.allIn[id]) P.last[id] = '';
     }
     render();
-    const settle = () => { if (P) { P.collected = ev.collected; P.inFlight = 0; render(); } pulse(qs('#potstack'), 1.06); flyers.forEach(el => el.remove()); };
+    // (once the pot has started going to the winner, a late landing mustn't put it back in the middle)
+    const settle = () => { if (P && !P.result) { P.collected = ev.collected; P.inFlight = 0; render(); } pulse(qs('#potstack'), 1.06); flyers.forEach(el => el.remove()); };
     if (!flyers.length) { settle(); return; }
     Sound.play('chipsIn', 0.18);   // the clatter peaks as the chips reach the pot (0.48 s slide)
     let landed = 0;
     const step = Math.min(40, 160 / Math.max(1, flyers.length - 1));   // a full table's bets still gather in time
     const all = Promise.all(flyers.map((el, i) => land(el, rest ? restOn(rest, el) : deckPoint(), { dur: 480, delay: Math.round((flyers.length - 1 - i) * step), easing: 'cubic-bezier(.45,.05,.3,1)' }, () => {
-      if (++landed === flyers.length && P) { P.collected = ev.collected; P.inFlight = 0; render(); }
+      if (++landed === flyers.length && P && !P.result) { P.collected = ev.collected; P.inFlight = 0; render(); }
     }, i === 0 ? '#potstack .stack' : null))).then(settle, settle);
     // the next street is dealt while the chips are still sliding in (0.1 s later, not after they land)
     if (queue[0] && queue[0].t === 'board') { await sleep(100); return; }
+    if (queue[0] && queue[0].t === 'win') { await sleep(300); return; }   // nearly there: the pot heads to the winner
     await all;
   },
 
@@ -5620,7 +5646,8 @@ const PLAY = {
         const el = makeFly(cardHtml('??', size), from);
         dealSound(320);   // the turn and river: the same slide as the hole cards
         await move(el, to[i], { dur: 320, s0: 0.7, o0: 0, rot: -12 });
-        await flipTo(el, cardHtml(fresh[i], size));
+        // your buttons can come up as soon as the last card's face shows
+        await flipTo(el, cardHtml(fresh[i], size), 340, i === fresh.length - 1 && !ev.runout ? tailReady : null);
         P.boardShown = start + i + 1;
         if (ev.equity) P.equity = ev.equity;
         render();
@@ -5799,7 +5826,7 @@ const PLAY = {
     shown.forEach((c, i) =>
       c.animate([{ transform: 'perspective(400px) rotateY(90deg)' }, { transform: 'perspective(400px) rotateY(0)' }],
         { duration: 320, delay: Math.round(i * step), easing: 'ease-out', fill: 'backwards' }));
-    await sleep(400);
+    if (shown.length) await sleep(400);
   },
 
   async refund(ev) {
@@ -5817,7 +5844,9 @@ const PLAY = {
     const done = () => { P.stacks[ev.id] = ev.stack; if (ev.stack > 0) P.allIn[ev.id] = false; render(); };
     if (from && plate) {
       const el = makeFly(stackHtml(ev.amount, betSize()), from);
-      await land(el, center(plateOf(ev.id)), { dur: 460, s1: 0.85 }, done);
+      const going = land(el, center(plateOf(ev.id)), { dur: 460, s1: 0.85 }, done);
+      if (queue[0] && queue[0].t === 'collect') return;   // the rest of the bets go in at the same time
+      await going;
     } else done();
   },
 
@@ -5829,7 +5858,7 @@ const PLAY = {
     render();                      // winning five cards lift one by one, WINNER banner pops
     Sound.play('win');
     const showdown = ev.result.winners.some(w => ev.result.shown && ev.result.shown[w.id]);
-    await sleep(showdown ? 1200 : 200);       // the winning five light up; uncontested: no cards to admire, move straight on
+    if (showdown) await sleep(1200);          // the winning five light up; uncontested: no cards to admire, move straight on
     // The pot's on its way: tell the server this phone is done, so the next hand is dealt as it lands. If you were
     // still in the hand and haven't shown, you get ~2 s to show your cards or emote first.
     const meId = S.you.id;
@@ -5980,12 +6009,23 @@ async function chipsIn(ev, kind) {
   // chip clicks land with the chips (the flight eases out and settles ~0.1 s in); the all-in push starts at once
   const flight = kind === 'allin' ? 0.52 : 0.42;
   if (kind !== 'blind' && ev.add > 0) Sound.play('chips', 0, flight);   // chips sound lasts as long as the chips fly
+  const potNext = ev.closing && queue[0] && queue[0].t === 'collect' && potRest();
+  if (plate && potNext && ev.add > 0) {
+    // the call that ends the betting: its chips go straight into the pot, and the round closes 0.15 s later
+    pulse(plate, 1.04);
+    P.extraFlight = (P.extraFlight || 0) + ev.add;
+    const el = makeFly(stackHtml(ev.add, betSize()), center(plate));
+    land(el, restOn(potRest(), el), { dur: 480, s0: 0.8, easing: 'cubic-bezier(.25,.8,.3,1)' }, () => {}, '#potstack .stack').then(() => el.remove(), () => el.remove());
+    await sleep(150);
+    return;
+  }
   if (plate && spot && ev.add > 0) {
     pulse(plate, 1.04);
     const el = makeFly(stackHtml(ev.add, betSize()), center(plate));
     const rest = betRest(ev.id, ev.bet);
+    tailLater(200);   // the amount is on their label already; the chips are nearly there
     await land(el, rest ? restOn(rest, el) : center(spot), { dur: kind === 'allin' ? 520 : 420, s0: 0.8, easing: 'cubic-bezier(.25,.8,.3,1)' },
-      () => { P.bets[ev.id] = ev.bet; render(); }, `#seats .bet[data-id="${ev.id}"] .stack`);
+      () => { P.bets[ev.id] = ev.bet; render(); tailReady(); }, `#seats .bet[data-id="${ev.id}"] .stack`);
   } else {
     P.bets[ev.id] = ev.bet;
     render();
@@ -6015,6 +6055,7 @@ async function fold(ev) {
   // the fold that ends the betting: whatever's next (chips in, next street, the pot) starts 0.1 s later
   const next = queue[0] && queue[0].t;
   if (next === 'collect' || next === 'board' || next === 'win') { await sleep(100); return; }
+  tailLater(100);
   await going;
   if (!flyers.length && id !== S.you.id) await sleep(100);
 }
