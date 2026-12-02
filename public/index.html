@@ -2753,13 +2753,33 @@ let cardSel = null;   // { no, j }: the hole card you've tapped (to show just th
 const SUIT_SYM = { s: '♠', h: '♥', d: '♦', c: '♣' };
 const cardName = c => (c[0] === 'T' ? '10' : c[0]) + SUIT_SYM[c[1]];
 // Three emotes that fit how your hand went (they rotate from hand to hand).
+// The emojis you use are remembered on this phone (end-of-hand emotes and chat), by situation: after a hand you
+// won, one you lost at showdown, or any other. Your favourites are suggested first.
+const EMO_USE_KEY = 'poker:emoji';
+function emoUse() { try { return JSON.parse(store.get(EMO_USE_KEY) || '{}') || {}; } catch (e) { return {}; } }
+function emoUsed(k, ctx) {
+  if (!EMOTES[k]) return;
+  const u = emoUse();
+  for (const c of ['all', ctx]) if (c) { u[c] = u[c] || {}; u[c][k] = (u[c][k] || 0) + 1; }
+  store.set(EMO_USE_KEY, JSON.stringify(u));
+}
+// how much you like an emoji: in this situation counts double
+const emoScore = (u, k, ctx) => ((u.all || {})[k] || 0) + 2 * (((ctx && u[ctx]) || {})[k] || 0);
+function emoteContext(M) {
+  const me = S.you.id;
+  return M.result.winners.some(w => w.id === me) ? 'won' : M.result.shown && M.result.shown[me] ? 'lost' : 'other';
+}
 function emoteChoices(M) {
   const me = S.you.id, alt = (a, b) => (M.no % 2 ? a : b);
-  const won = M.result.winners.some(w => w.id === me);
+  const ctx = emoteContext(M);
   const alt3 = (a, b, c) => [a, b, c][M.no % 3];
-  if (won) return [alt('laughing', 'sorry'), alt3('fire', 'thanks', alt('gg', 'ggs')), alt3('exploding', 'fighting', 'middlefinger')];
-  if (M.result.shown && M.result.shown[me]) return [alt3('nicehand', 'angry', 'vomit'), alt3('exploding', 'shock', 'middlefinger'), alt3('confused', alt('ggs', 'gg'), 'freezing')];
-  return [alt('thinking', 'confused'), alt3('freezing', 'nicehand', 'shock'), alt3('fighting', 'laughing', 'vomit')];
+  const ideas = ctx === 'won' ? [alt('laughing', 'sorry'), alt3('fire', 'thanks', alt('gg', 'ggs')), alt3('exploding', 'fighting', 'middlefinger')]
+    : ctx === 'lost' ? [alt3('nicehand', 'angry', 'vomit'), alt3('exploding', 'shock', 'middlefinger'), alt3('confused', alt('ggs', 'gg'), 'freezing')]
+    : [alt('thinking', 'confused'), alt3('freezing', 'nicehand', 'shock'), alt3('fighting', 'laughing', 'vomit')];
+  // your two favourites for this kind of hand first, then a suggestion to try
+  const u = emoUse();
+  const favs = Object.keys(EMOTES).map(k => [k, emoScore(u, k, ctx)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]);
+  return [...new Set([...favs, ...ideas])].slice(0, 3);
 }
 function endOfHandBar(box) {
   const M = model();
@@ -2796,6 +2816,7 @@ function endOfHandBar(box) {
   box.querySelectorAll('.emotes button').forEach(b => b.onclick = () => {
     b.animate([{ transform: 'scale(.85)' }, { transform: 'scale(1.12)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
     if (idleHoldUntil) { idleHoldUntil = 0; setTimeout(() => reportIdle(true), 50); }
+    emoUsed(b.dataset.k, emoteContext(M));
     post('action', { tableId: me.table, token: me.token, type: 'emote', emote: b.dataset.k }).catch(e => toast(e.message));
   });
   return true;
@@ -6456,7 +6477,9 @@ function suggestEmotes(text) {
   const t = text.toLowerCase();
   const last = t.split(/\s+/).filter(Boolean).slice(-2).join(' ');
   const score = k => EMOTE_WORDS[k].some(w => last.endsWith(w) || last.split(' ').pop() === w) ? 2 : EMOTE_WORDS[k].some(w => t.includes(w)) ? 1 : 0;
-  return Object.keys(EMOTES).map(k => [k, score(k)]).sort((a, b) => b[1] - a[1]);
+  // what you're typing about first, then the ones you use most in chat
+  const u = emoUse(), fav = k => emoScore(u, k, 'chat');
+  return Object.keys(EMOTES).map(k => [k, score(k)]).sort((a, b) => b[1] - a[1] || fav(b[0]) - fav(a[0]));
 }
 function renderChat() {
   $('sheet-root').innerHTML = `<div class="sheet-bg" id="sh-bg"></div>
@@ -6491,6 +6514,7 @@ function renderChat() {
   keepAboveKeyboard();
 }
 async function sendChat(text) {
+  for (const [k, em] of Object.entries(EMOTES)) if (text.includes(em)) emoUsed(k, 'chat');   // remember the emojis you send
   try { await post('action', { tableId: me.table, token: me.token, type: 'say', text }); }
   catch (e) { toast(e.message); }
 }
