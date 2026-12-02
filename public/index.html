@@ -2435,6 +2435,12 @@ function renderActions() {
   }
   if (!A && endOfHandBar(box)) return;
 
+  // the same move on offer as already drawn: leave it alone (no replayed slide-up, nothing swapped under a finger)
+  const aKey = A ? [h && h.no, h && h.street, A.toCall, A.minRaiseTo, A.maxRaiseTo, A.canRaise, A.canCheck, A.pot, unitBB, raiseOpen].join('|') : '';
+  if (A && raiseOpen && box._aKey === aKey && box.querySelector('.raise-panel')) return;
+  if (A && !raiseOpen && box._aKey === aKey && box.querySelector('.act-row')) return;
+  box._aKey = A ? aKey : '';
+
   if (A && raiseOpen) {
     const min = A.minRaiseTo, max = A.maxRaiseTo;
     const clamp = v => Math.min(Math.max(Math.round(v), min), max);
@@ -2487,7 +2493,7 @@ function renderActions() {
         { duration: 140, easing: 'ease-in', fill: 'forwards' });
       setTimeout(() => { raiseOpen = false; then(); }, anim ? 130 : 0);
     };
-    $('r-back').onclick = () => closePanel(renderActions);
+    $('r-back').onclick = () => closePanel(() => { box._aKey = ''; renderActions(); });
     $('r-go').onclick = () => { const amt = raiseAmt; closePanel(() => send(amt >= max ? 'allin' : 'raise', amt)); };
     return;
   }
@@ -2500,7 +2506,7 @@ function renderActions() {
       <button class="act a-raise" id="b-raise" ${A.canRaise ? '' : 'disabled'}>${A.isBet ? 'Bet' : 'Raise'}</button></div>`;
     $('b-fold').onclick = () => { if (A.canCheck && !confirmFold()) return; send('fold'); };
     $('b-call').onclick = () => send(A.canCheck ? 'check' : 'call');
-    $('b-raise').onclick = () => { if (!A.canRaise) return; raiseOpen = true; raiseAmt = 0; clearShine(); renderActions(); };
+    $('b-raise').onclick = () => { if (!A.canRaise) return; raiseOpen = true; raiseAmt = 0; clearShine(); box._aKey = ''; renderActions(); };
     return;
   }
 
@@ -3787,6 +3793,7 @@ const RV_WIPE = {
 function victimCover(kind, build, hintAfter = 1800, t0 = performance.now()) {
   document.querySelectorAll('.rv-cover, .rv-wiping').forEach(x => { if (x._stop) x._stop(); x.remove(); });
   const cov = rvLayer('rv-cover rv-cover-' + kind);
+  cov._born = t0;
   const cv = rvMk(cov, 'rv-fill rv-cv');
   build(cv, cov);
   const hint = rvMk(cov, 'rv-hint', `<b>👆</b> ${RV_HINT[kind] || 'Tap anywhere to clear'}`);
@@ -5542,6 +5549,8 @@ const PLAY = {
   },
 
   async deal(ev) {
+    // you've been hit with a revenge and haven't cleared it: your new cards are coming, so it clears itself
+    document.querySelectorAll('.rv-cover').forEach(c => { if (performance.now() - (c._born || 0) > 2500) c.dispatchEvent(new Event('pointerdown')); });
     // dealing the hole cards is the same speed in Turbo and Normal (Normal only slows everything else)
     const dd = ms => ms;
     const from = deckPoint();
@@ -6024,6 +6033,7 @@ function peelReveal(card, riverAt, size) {
 
 // Chips leave the player's stack and land in front of them.
 async function chipsIn(ev, kind) {
+  const n = playNo;   // (a late landing mustn't bring your buttons up during whatever plays next, e.g. the deal)
   P.stacks[ev.id] = ev.stack;
   P.last[ev.id] = ev.label;
   if (ev.allIn) P.allIn[ev.id] = true;
@@ -6047,9 +6057,9 @@ async function chipsIn(ev, kind) {
     pulse(plate, 1.04);
     const el = makeFly(stackHtml(ev.add, betSize()), center(plate));
     const rest = betRest(ev.id, ev.bet);
-    tailLater(D(200));   // the amount is on their label already; the chips are nearly there
+    if (kind !== 'blind') tailLater(D(200));   // the amount is on their label already; the chips are nearly there
     await land(el, rest ? restOn(rest, el) : center(spot), { dur: kind === 'allin' ? 520 : 420, s0: 0.8, easing: 'cubic-bezier(.25,.8,.3,1)' },
-      () => { P.bets[ev.id] = ev.bet; render(); tailReady(); }, `#seats .bet[data-id="${ev.id}"] .stack`);
+      () => { P.bets[ev.id] = ev.bet; render(); if (kind !== 'blind' && n === playNo) tailReady(); }, `#seats .bet[data-id="${ev.id}"] .stack`);
     if (normalPace() && kind !== 'blind') await sleep(100);   // Normal: the chips rest a moment before the next move
   } else {
     P.bets[ev.id] = ev.bet;

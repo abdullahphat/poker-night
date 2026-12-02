@@ -175,7 +175,7 @@ function money(p) {
 // timers and the between-hands pause so nobody is rushed while animations play.
 // How long each event takes to play on the phone (ms). The bots wait exactly this long before they start
 // "thinking", so these match the phone's real animations (measured): any extra is dead time at the table.
-const ANIM = { start: 380, blind: 220, dealBase: 650, fold: 280, check: 330, chips: 450,
+const ANIM = { start: 380, blind: 190, dealBase: 650, fold: 280, check: 330, chips: 450,
   collect: 550, flop: 1550, street: 800, runoutPause: 350, reveal: 450, refund: 500, win: 700, showdown: 2300, show: 1100, rabbit: 1750, bounty: 2600, peel: 5500,
   squid: 2900, level: 0, out: 400, ante: 500, final3: 500, podium: 300, revenge: 4300, revengePick: 12000, revengeWait: 30000, revengeKeep: 120000,
   closeGap: 100 };   // after the action that closes a betting round, the next thing starts this soon (it may overlap)
@@ -487,6 +487,9 @@ class Table {
     const stacks = {};
     for (const id of order) stacks[id] = this.player(id).stack;
     h.startStacks = stacks;
+    // the last hand's leftovers (showdown, peel, revenge) don't count: the phones say they're done with it and
+    // the next hand starts as the pot lands, so only that last push is still playing
+    this.animEndAt = Date.now() + 700;
     this.emit('start', { no: this.handNo, dealerId: dealer.id, order, stacks }, this.A.start);
     if (this.levelUp) { this.emit('level', this.levelUp, this.A.level); this.levelUp = null; }
     if (this.tourney) this.postAntes();
@@ -694,6 +697,9 @@ class Table {
       else if ((last.action === 'call' || last.action === 'allin') && this.speed !== 'normal') { last.closing = true; this.trimAnim(this.A.chips - 150); }
     }
     this.returnUncalled();
+    // a refund plays alongside the bets going in, so it adds no time of its own
+    const lastEv = this.events[this.events.length - 1];
+    if (lastEv && lastEv.t === 'refund' && h.order.some(id => h.ps[id].bet > 0)) this.trimAnim(this.A.refund);
     if (h.order.some(id => h.ps[id].bet > 0)) this.emit('collect', { collected: this.potTotal() }, this.A.collect);
     for (const id of h.order) {
       const hp = h.ps[id];
