@@ -1139,7 +1139,7 @@ let es = null, clockSkew = 0, raiseOpen = false, raiseAmt = 0, sheet = null;
 let lastSeq = null;    // last animation event we've shown
 let P = null;          // what's on screen while animations play (null = show S directly)
 let queue = [], animating = false, wasMyTurn = false;
-// The table's pace: Turbo (1) or Normal (every movement 20% slower: 1.2). Moments of rest aren't scaled; in
+// The table's pace: Turbo (1) or Normal (every movement 50% slower: 1.5). Moments of rest aren't scaled; in
 // Normal the chips also rest 0.1 s after every move.
 let SPEED = 1;
 const D = ms => Math.round(ms * SPEED);
@@ -1811,7 +1811,7 @@ let lastEmoteSeq = null;
 function receive(st) {
   const prev = S;
   S = st;
-  SPEED = st.table && st.table.speed === 'normal' ? 1.2 : 1;
+  SPEED = st.table && st.table.speed === 'normal' ? 1.5 : 1;
   S._at = Date.now();   // when this view arrived (for countdowns the server gives as 'ms left')
   reloadIfOutdated(st);
   pending = false;
@@ -5542,6 +5542,8 @@ const PLAY = {
   },
 
   async deal(ev) {
+    // dealing the hole cards is the same speed in Turbo and Normal (Normal only slows everything else)
+    const dd = ms => ms;
     const from = deckPoint();
     const gap = ev.order.length >= 7 ? 95 : ev.order.length >= 5 ? 125 : 150, flight = 300;
     // each card gets the paper slide; they overlap when the cards come quickly, so each is a little softer and a
@@ -5554,14 +5556,14 @@ const PLAY = {
       for (const id of ev.order) {
         const isMe = id === S.you.id;
         const target = isMe ? qs(`#me-area .slot[data-j="${r}"]`) : qs(`.seat[data-id="${id}"] .slot[data-j="${r}"]`);
-        const delay = k++ * D(gap);
+        const delay = k++ * dd(gap);
         if (!target) continue;
         const to = center(target);
         jobs.push((async () => {
           await sleep(delay);
-          dealSound(D(flight), swish * DEAL_LEVEL);   // the slide's loudest moment lands with the card
+          dealSound(dd(flight), swish * DEAL_LEVEL);   // the slide's loudest moment lands with the card
           const el = makeFly(cardHtml('??', isMe ? 'lg' : 'sm'), from);
-          await move(el, to, { dur: flight, s0: isMe ? 0.45 : 0.75, s1: 1, o0: 0, rot: -25, easing: 'cubic-bezier(.2,.75,.25,1)' });
+          await move(el, to, { dur: dd(flight), scaled: true, s0: isMe ? 0.45 : 0.75, s1: 1, o0: 0, rot: -25, easing: 'cubic-bezier(.2,.75,.25,1)' });
           P.holes[id] = Math.max(P.holes[id] || 0, r + 1);
           render();
           el.remove();
@@ -5574,10 +5576,10 @@ const PLAY = {
       Promise.race([c.animate([{ transform: `perspective(500px) rotateY(${deg0}deg)` }, { transform: `perspective(500px) rotateY(${deg1}deg)` }],
         { duration: dur, easing, fill: 'forwards' }).finished.catch(() => {}), sleep(dur + 150)]));
     if (document.querySelector('#me-area .slot .c:not(.ghost)')) {
-      await Promise.all(spin(0, 90, D(130), 'ease-in'));
+      await Promise.all(spin(0, 90, dd(130), 'ease-in'));
       P.myFaceDown = false;
       render();
-      await Promise.all(spin(-90, 0, D(150), 'ease-out'));
+      await Promise.all(spin(-90, 0, dd(150), 'ease-out'));
       document.querySelectorAll('#me-area .slot .c').forEach(c => c.getAnimations().forEach(a => a.cancel()));
     }
     P.myFaceDown = false;
@@ -6309,7 +6311,7 @@ function renderSheet() {
     const speed = S.table.speed === 'normal' ? 'turbo' : 'normal';
     store.set('poker:speed', speed);   // your next tables start at this pace too
     post('action', { tableId: me.table, token: me.token, type: 'speed', speed })
-      .then(() => toast(speed === 'normal' ? 'Speed: Normal (20% slower animations)' : 'Speed: Turbo'), e => toast(e.message));
+      .then(() => toast(speed === 'normal' ? 'Speed: Normal (50% slower animations)' : 'Speed: Turbo'), e => toast(e.message));
     S.table.speed = speed; renderSheet();
   });
   on('m-share', () => { closeSheet(); $('share-btn').click(); });

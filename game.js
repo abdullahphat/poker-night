@@ -180,10 +180,11 @@ const ANIM = { start: 380, blind: 220, dealBase: 650, fold: 280, check: 330, chi
   squid: 2900, level: 0, out: 400, ante: 500, final3: 500, podium: 300, revenge: 4300, revengePick: 12000, revengeWait: 30000, revengeKeep: 120000,
   closeGap: 100 };   // after the action that closes a betting round, the next thing starts this soon (it may overlap)
 
-// "Normal" speed (the table setting; "Turbo" is ANIM above): every movement 20% slower, the moments of rest the
+// "Normal" speed (the table setting; "Turbo" is ANIM above): every movement 50% slower, the moments of rest the
 // same, and the chips rest 0.1 s after every move (so the flop comes 0.1 s after the bets land in the middle).
-const ANIM_NORMAL = { ...ANIM, start: 460, blind: 270, dealBase: 780, fold: 340, check: 400, chips: 640, collect: 760,
-  flop: 1760, street: 880, reveal: 470, refund: 600, win: 830, showdown: 2450, ante: 620, rabbit: 2000 };
+const NORMAL_PACE = 1.5;   // (dealing the hole cards is the same speed in both)
+const ANIM_NORMAL = { ...ANIM, start: 660, blind: 290, dealBase: 650, fold: 420, check: 490, chips: 730, collect: 950,
+  flop: 2060, street: 1080, reveal: 520, refund: 700, win: 900, showdown: 2550, ante: 740, rabbit: 2400 };
 const SPEEDS = ['turbo', 'normal'];
 
 // Tournament: everyone starts with 10,000 chips; the big blind goes up every 90 seconds through these levels
@@ -507,7 +508,7 @@ class Table {
 
     for (let r = 0; r < 2; r++) for (const id of order) h.ps[id].cards.push(h.deck.pop());
     // the phone deals a card every `gap` ms (closer together at a big table), each taking 0.3 s to land
-    const gap = (order.length >= 7 ? 95 : order.length >= 5 ? 125 : 150) * (this.speed === 'normal' ? 1.2 : 1);
+    const gap = order.length >= 7 ? 95 : order.length >= 5 ? 125 : 150;   // the same at both speeds
     this.emit('deal', { no: this.handNo, order }, this.A.dealBase + gap * (2 * order.length - 1));
 
     for (const id of order) if (!h.ps[id].allIn) h.needsToAct.add(id);
