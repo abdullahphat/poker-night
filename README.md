@@ -17,6 +17,7 @@ No-limit Texas Hold'em for you and your friends, played online in the browser an
 - **Sound effects:**
   - A recorded chip sound plays only when someone bets, calls, raises or goes all-in, cut to the length of the chip animation.
   - A quiet recorded double knock plays for a check.
+  - At the end of each betting round, the bets being pushed into the middle play a short clatter of chips (your recording, the clip from 3 seconds in), timed to land with the chips.
   - Every card dealt uses the same recorded paper slide: the hole cards, each flop card, the turn, the river (including the peel-the-river card) and each rabbit-hunt card. It's timed so its loudest moment is the card landing (started part-way into the clip for quicker cards). The flop and rabbit hunt then play a soft paper-on-table slide as the cards slide out onto their spots.
   - **Rabbit hunt** (tap the board after a hand ends early to see the rest): the missing cards (up to five) run out like the flop and in the same time. They're dealt quickly face down onto the first empty slot, the pile turns over and holds, then the cards slide out to their slots, with the same deal sound per card and the flop's slide-out sound.
   - When someone goes all-in, a few seconds of music ease in softly (at half volume) and slowly fade. The music fades out quickly as soon as an opponent acts. It also stops at the next hand, at the win, when you mute and when you leave the page.
@@ -190,7 +191,7 @@ To try it with your phone on the same Wi-Fi, open `http://<your-computer's-IP>:3
 | `bot.js` | The AI opponents: hand strength from a quick simulation against random hands, and the betting decisions. |
 | `game.js` | The poker engine: deck, betting rules, side pots, hand ranking, tournaments (blind levels, knockouts, podium), and the per-player view that hides other players' cards. It also records a public list of events (deal, bet, collect, flop, etc.) that every phone plays back as animations. All amounts are whole pence. |
 | `server.js` | Web server with no dependencies. Serves the page, handles join/create/actions (`POST /api/...`) and pushes live table updates to each phone over Server-Sent Events (`/api/stream`). |
-| `public/sounds/` | The recorded sound clips: `chips.wav`, `check.wav`, `draw1-3.wav` (turning the peeled river over), `flopslide.wav` (the flop and rabbit hunt sliding out), `potwin.wav` (collecting a pot), `slide.wav` (dealing, turn and river), `allin.mp3` (all-in music), `shine.mp3` and the `rv_*.mp3` revenge sounds. See `README.txt` there. |
+| `public/sounds/` | The recorded sound clips: `chips.wav`, `check.wav`, `draw1-3.wav` (turning the peeled river over), `flopslide.wav` (the flop and rabbit hunt sliding out), `potwin.wav` (collecting a pot), `chipsin.wav` (bets pushed into the middle), `slide.wav` (dealing, turn and river), `allin.mp3` (all-in music), `shine.mp3` and the `rv_*.mp3` revenge sounds. See `README.txt` there. |
 | `public/index.html` | The whole iPhone-friendly front end: lobby, table, chips, animations, sound effects, action buttons, raise slider and menu. |
 | `test/engine.test.js` | Rule tests plus a fuzz test that plays thousands of random hands and checks no chips are created or lost. |
 | `render.yaml` | Optional Render config (Render can also be set up by hand as above). |

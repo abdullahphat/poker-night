@@ -5,6 +5,7 @@ Recorded sound effects for Abdis Poker Night (short clips cut from the recording
   draw1.wav, draw2.wav, draw3.wav - card draws, played as the flop's three cards land face down.
   flopslide.wav - a soft paper-on-table slide (your recording: one slide cut from it, the harshest top end rolled off, levelled), played as the flop's two cards slide out of the pack onto their spots.
   potwin.wav - a clatter of chips (your recording, the clip from 2 seconds in), played as the winner collects the pot.
+  chipsin.wav - chips being pushed (your recording, the clip from 3 seconds in, about 0.6 s, faded out), played as the bets are pushed into the middle at the end of each betting round.
   slide.wav - a paper slide (your recording, trimmed to the slide itself and levelled to match the draws), played for every hole card dealt to the players, as the turn and river are dealt, as the peel-the-river card arrives, and for each rabbit-hunt card.
   allin.mp3  - a few seconds of music (fade baked in) that starts when a player goes all-in. It fades out quickly
                as soon as an opponent acts, and also stops on a new hand, the win, mute or leaving the page.
