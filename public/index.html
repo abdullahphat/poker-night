@@ -272,8 +272,8 @@
   /* sweating an all-in bluff: the screen edges pulse red with your heartbeat (your phone only) */
   /* a red vignette: only around the border, the middle stays clear */
   #sweat { position: absolute; inset: 0; pointer-events: none; opacity: 0;
-    background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 72%, rgba(200, 10, 25, .35) 86%, rgba(215, 15, 30, .8) 100%);
-    box-shadow: inset 0 0 26px 6px rgba(230, 20, 35, .85); }
+    background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 72%, rgba(120, 0, 8, .45) 86%, rgba(110, 0, 6, .9) 100%);
+    box-shadow: inset 0 0 26px 6px rgba(105, 0, 5, .95); }
   #sweat.on { animation: sweat-beat var(--beat, 900ms) ease-out infinite; }
   @keyframes sweat-beat { 0% { opacity: .25; } 10% { opacity: 1; } 22% { opacity: .45; } 32% { opacity: .9; } 60%, 100% { opacity: .25; } }
   .sweat-heart { position: fixed; pointer-events: none; z-index: 17; font-size: 30px; line-height: 1; transform: translate(-50%, -50%);
