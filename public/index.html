@@ -113,6 +113,7 @@
   .icon-btn { width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,.07);
     display: grid; place-items: center; font-size: 18px; }
   .top-actions { display: flex; gap: 8px; }
+  @media (max-width: 420px) { .top-actions { gap: 5px; } .top-actions .icon-btn { width: 38px; height: 38px; } }
   .conn { font-size: 12px; color: #ffcf7a; text-align: center; height: 0; overflow: visible; position: relative; top: -2px; }
 
   .felt-wrap { flex: 1; position: relative; min-height: 0; margin: 2px 0 0; }
@@ -1173,6 +1174,9 @@
       </button>
       <button class="icon-btn results-btn" id="results-btn" aria-label="Results">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V11M12 20V5M19 20v-7"/></svg>
+      </button>
+      <button class="icon-btn" id="history-btn" aria-label="Hand history">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 3.5v4.5h4.5"/><path d="M12 7.5V12l3 2"/></svg>
       </button>
       <button class="icon-btn" id="sound-btn" aria-label="Sound on or off"></button>
       <button class="icon-btn" id="share-btn" aria-label="Invite friends">
@@ -6325,6 +6329,7 @@ $('share-btn').onclick = async () => {
 };
 $('menu-btn').onclick = () => { sheet = 'menu'; renderSheet(); };
 $('results-btn').onclick = () => { sheet = 'results'; renderSheet(); };
+$('history-btn').onclick = () => { closeSheet(); openHistory(); };
 $('center').addEventListener('click', e => {
   if (!e.target.closest('.board') || !S) return;
   const M = model();
