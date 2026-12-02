@@ -176,7 +176,7 @@ function money(p) {
 // How long each event takes to play on the phone (ms). The bots wait exactly this long before they start
 // "thinking", so these match the phone's real animations (measured): any extra is dead time at the table.
 const ANIM = { start: 380, blind: 210, dealBase: 650, fold: 280, check: 330, chips: 450,
-  collect: 100, flop: 1550, street: 800, runoutPause: 350, reveal: 450, refund: 500, win: 700, showdown: 2300, show: 1100, rabbit: 1750, bounty: 2600, peel: 5500,
+  collect: 550, flop: 1550, street: 800, runoutPause: 350, reveal: 450, refund: 500, win: 700, showdown: 2300, show: 1100, rabbit: 1750, bounty: 2600, peel: 5500,
   squid: 2900, level: 0, out: 400, ante: 500, final3: 500, podium: 300, revenge: 4300, revengePick: 12000, revengeWait: 30000, revengeKeep: 120000,
   closeGap: 100 };   // after the action that closes a betting round, the next thing starts this soon (it may overlap)
 

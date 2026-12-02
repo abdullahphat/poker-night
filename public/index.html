@@ -2874,8 +2874,11 @@ function updateBustScreen() {
   const bust = !!mine && mine.stack === 0 && !(live && mine.inHand && !mine.folded);
   // a revenge pick comes first; the bust screen follows once it's made, skipped or timed out
   const rvOpen = !!$('rv-pick') || (revengeMine() && Date.now() < rvDeadline);
-  const ready = bust && !animating && !P && !rvOpen;
   let el = $('bust');
+  // it first appears once your last hand has finished playing out; after that it stays up while you're bust
+  // (the table keeps dealing behind it: it used to fade out and pop back in every hand)
+  const showing = !!(el && !el.classList.contains('going'));
+  const ready = bust && !rvOpen && (showing || (!animating && !P));
   if (!ready) {
     if (el && !el.classList.contains('going')) {
       el.classList.add('going');
@@ -5607,9 +5610,7 @@ const PLAY = {
     const all = Promise.all(flyers.map((el, i) => land(el, rest ? restOn(rest, el) : deckPoint(), { dur: 480, delay: Math.round((flyers.length - 1 - i) * step), easing: 'cubic-bezier(.45,.05,.3,1)' }, () => {
       if (++landed === flyers.length && P && !P.result) { P.collected = ev.collected; P.inFlight = 0; render(); }
     }, i === 0 ? '#potstack .stack' : null))).then(settle, settle);
-    // the next street is dealt while the chips are still sliding in (0.1 s later, not after they land)
-    if (queue[0] && queue[0].t === 'board') { await sleep(100); return; }
-    if (queue[0] && queue[0].t === 'win') { await sleep(300); return; }   // nearly there: the pot heads to the winner
+    // the next street (or the pot going to the winner) starts the moment the chips have landed in the middle
     await all;
   },
 
