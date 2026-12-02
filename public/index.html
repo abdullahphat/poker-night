@@ -65,7 +65,10 @@
   .btn-dark { background: #1d3a2e; }
   .hint { color: var(--muted); font-size: 13px; margin: 10px 0 0; line-height: 1.4; }
   .err { color: #ff9b91; font-size: 14px; margin-top: 10px; min-height: 1em; }
-  .err.wake { color: #ffe9a8; }   /* "waking the server up" is news, not an error */
+  .err.wake { color: #ffe9a8; }
+  .input.need { border-color: #ff9b91; box-shadow: 0 0 0 3px rgba(255,155,145,.25); }
+  .btn.nope { animation: nope .35s ease; }
+  @keyframes nope { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }   /* "waking the server up" is news, not an error */
   .last-box { border-color: rgba(240,199,94,.45); background: linear-gradient(#173226, var(--panel)); }
   .lb-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
   .lb-label { font-size: 12px; font-weight: 800; color: var(--gold); text-transform: uppercase; letter-spacing: .6px; }
@@ -1135,19 +1138,37 @@ function toggleUnits() {
 function stakeLabel(p) { return inTourney() ? chipsFmt(p) : p < 100 ? p + 'p' : pounds(p); }
 const ordinal = n => n + (['th', 'st', 'nd', 'rd'][((n % 100) - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
 async function post(path, body, timeoutMs = 75000) {
-  // never hang forever (a sleepy server or a dropped mobile connection): give up with a clear message
-  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timer = ctl && setTimeout(() => ctl.abort(), timeoutMs);
-  let res;
-  try { res = await fetch('/api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined }); }
-  catch (e) { throw new Error(e && e.name === 'AbortError' ? 'The server is taking too long to answer. Tap to try again.' : 'No connection. Check your signal and tap to try again.'); }
-  finally { clearTimeout(timer); }
-  const data = await res.json().catch(() => ({ error: 'Network error' }));
-  // the server has been updated since this page loaded (e.g. on the home screen after a table closed): reload
-  const b = res.headers.get('X-Build');
-  if (b) reloadIfOutdated({ build: b, hand: S && S.hand, you: S && S.you, seats: (S && S.seats) || [] });
-  if (!res.ok) throw new Error(data.error || 'Something went wrong');
-  return data;
+  // Never hang forever (a sleepy server or a dropped mobile connection): give up with a clear message.
+  // While Render wakes the server it can answer with its own "starting up" page instead of ours (not JSON,
+  // or a 502/503/504): that never reached the game, so wait a moment and quietly try again until the deadline.
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const left = deadline - Date.now();
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctl && setTimeout(() => ctl.abort(), Math.max(1000, left));
+    let res, data;
+    try {
+      res = await fetch('/api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined, cache: 'no-store' });
+      data = await res.json().catch(() => null);
+    }
+    catch (e) {
+      clearTimeout(timer);
+      if (e && e.name === 'AbortError') throw new Error('The server is taking too long to answer. Tap to try again.');
+      throw new Error('No connection. Check your signal and tap to try again.');
+    }
+    clearTimeout(timer);
+    const waking = [502, 503, 504].includes(res.status) || (!data && (res.ok || res.status >= 500));
+    if (!data && !waking) throw new Error('Something went wrong. Tap to try again.');
+    if (waking) {
+      if (Date.now() + 2500 < deadline) { await new Promise(r => setTimeout(r, 2000)); continue; }
+      throw new Error('The server is taking too long to wake up. Tap to try again.');
+    }
+    // the server has been updated since this page loaded (e.g. on the home screen after a table closed): reload
+    const b = res.headers.get('X-Build');
+    if (b) reloadIfOutdated({ build: b, hand: S && S.hand, you: S && S.you, seats: (S && S.seats) || [] });
+    if (!res.ok) throw new Error(data.error || 'Something went wrong');
+    return data;
+  }
 }
 let toastTimer;
 function toast(msg) {
@@ -1587,7 +1608,15 @@ async function sittingDown(btn, errEl, busyText, work) {
   btn.disabled = true; btn.textContent = busyText; errEl.textContent = '';
   const slow = setTimeout(() => { errEl.classList.add('wake'); errEl.textContent = 'Waking the server up… the first game after a quiet spell can take up to a minute.'; }, 4000);
   try { await work(); errEl.textContent = ''; }
-  catch (e) { errEl.textContent = e.message; }
+  catch (e) {
+    errEl.textContent = e.message;
+    // make sure you see why nothing happened: the message sits under the button, which can be at the very
+    // bottom of the screen; a missing name takes you straight to the name box
+    const nameBox = btn.id === 'join-btn' ? $('join-name') : $('c-name');
+    if (/name/i.test(e.message) && nameBox && !nameBox.value.trim()) { nameBox.scrollIntoView({ block: 'center', behavior: 'smooth' }); nameBox.classList.add('need'); setTimeout(() => nameBox.focus(), 350); }
+    else errEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    btn.classList.remove('nope'); void btn.offsetWidth; btn.classList.add('nope');
+  }
   finally { clearTimeout(slow); errEl.classList.remove('wake'); entering = false; btn.disabled = false; btn.textContent = label; }
 }
 $('create-btn').onclick = () => sittingDown($('create-btn'), $('create-err'), choice.solo && choice.tourney ? 'Starting…' : choice.solo ? 'Dealing you in…' : 'Creating…', async () => {
@@ -6146,25 +6175,59 @@ document.addEventListener('click', e => {
 // =====================================================================
 // boot
 // =====================================================================
+// Change the page above the form without moving what's under your finger: if the page is scrolled, scroll
+// by however much the content below shifted (so Create table doesn't jump away just as you tap it).
+function keepPlace(change) {
+  const anchor = $('create-box'), before = anchor.getBoundingClientRect().top;
+  change();
+  const shift = anchor.getBoundingClientRect().top - before;
+  if (shift && window.scrollY > 0) window.scrollBy(0, shift);
+}
 async function showLastTable() {
   const code = store.get('poker:last');
   if (!code) return;
+  // The box shows straight away (we know the code from this phone), so nothing jumps when the server answers.
+  // It used to appear only once the server replied, which could be many seconds later if the server was
+  // waking up, and it pushed Create table down just as you tapped it.
+  const seated = !!store.get('poker:t:' + code);
+  $('last-code').textContent = code;
+  $('last-info').textContent = 'Checking the table…';
+  $('last-go').textContent = seated ? 'Rejoin' : 'Join';
+  $('last-go').onclick = () => {
+    const token = store.get('poker:t:' + code);
+    if (token) enterTable(code, token); else location.href = '/t/' + code;
+  };
+  $('last-forget').onclick = () => { store.del('poker:last'); keepPlace(() => $('last-box').classList.add('hidden')); };
+  $('last-box').classList.remove('hidden');
   try {
     const info = await post('info', { tableId: code });
-    const seated = !!store.get('poker:t:' + code);
-    $('last-code').textContent = code;
     $('last-info').textContent = `Blinds ${stakeLabel(info.sb)}/${stakeLabel(info.bb)} · ${info.players} seated${info.sevenTwo ? ' · 7-2 game' : ''}${info.squid ? ' · Squid game' : ''}${seated ? ' · your seat is saved' : ''}`;
-    $('last-go').textContent = seated ? 'Rejoin' : 'Join';
-    $('last-go').onclick = () => {
-      const token = store.get('poker:t:' + code);
-      if (token) enterTable(code, token); else location.href = '/t/' + code;
-    };
-    $('last-forget').onclick = () => { store.del('poker:last'); $('last-box').classList.add('hidden'); };
-    $('last-box').classList.remove('hidden');
   } catch (e) {
-    if (/not found/i.test(e.message)) store.del('poker:last');   // the table has closed: forget it
+    if (/not found|closed/i.test(e.message)) {          // the table has closed: forget it
+      store.del('poker:last');
+      keepPlace(() => $('last-box').classList.add('hidden'));
+    } else $('last-info').textContent = 'Couldn\'t check it just now' + (seated ? ' · your seat is saved' : '');
   }
 }
+
+// iPhone: a tap while the page is still gliding after a scroll only stops the scroll, and the button never gets
+// the click. These buttons act on the finger lifting instead, as long as the finger didn't drag.
+function firmTap(el) {
+  let sx = null, sy = 0, t0 = 0;
+  el.addEventListener('touchstart', e => { const t = e.changedTouches[0]; sx = t.clientX; sy = t.clientY; t0 = Date.now(); }, { passive: true });
+  el.addEventListener('touchcancel', () => { sx = null; }, { passive: true });
+  el.addEventListener('touchend', e => {
+    if (sx == null) return;
+    const t = e.changedTouches[0], moved = Math.hypot(t.clientX - sx, t.clientY - sy) > 12; sx = null;
+    const r = el.getBoundingClientRect();
+    const inside = t.clientX >= r.left && t.clientX <= r.right && t.clientY >= r.top && t.clientY <= r.bottom;
+    if (moved || !inside || Date.now() - t0 > 900 || el.disabled) return;
+    e.preventDefault();            // no second, native click
+    el.click();
+  });
+}
+['create-btn', 'join-btn', 'last-go', 'code-btn'].forEach(id => $(id) && firmTap($(id)));
+['c-name', 'join-name'].forEach(id => $(id) && $(id).addEventListener('input', e => e.target.classList.remove('need')));
 
 (function boot() {
   const m = location.pathname.match(/^\/t\/([A-Za-z0-9]{5})$/);

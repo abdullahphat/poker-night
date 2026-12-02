@@ -5,6 +5,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 const { Table, money, ANIM } = require('./game');
 const Bot = require('./bot');
 
@@ -413,11 +414,22 @@ function serveStatic(req, res, urlPath) {
   if (!full.startsWith(PUBLIC)) return send(res, 403, 'Forbidden');
   fs.readFile(full, (err, data) => {
     if (err) return send(res, 404, 'Not found');
-    res.writeHead(200, { 'Content-Type': TYPES[path.extname(full)] || 'application/octet-stream',
-      'Cache-Control': file === '/index.html' ? 'no-cache' : 'public, max-age=3600' });
-    res.end(file === '/index.html' ? data.toString().replace('__BUILD__', BUILD) : data);
+    const type = TYPES[path.extname(full)] || 'application/octet-stream';
+    const body = file === '/index.html' ? Buffer.from(data.toString().replace('__BUILD__', BUILD)) : data;
+    const headers = { 'Content-Type': type, 'Cache-Control': file === '/index.html' ? 'no-cache' : 'public, max-age=3600', 'Vary': 'Accept-Encoding' };
+    // The page is ~430 KB of text: gzipped it's about a quarter of that, so it arrives (and works) much sooner on a phone.
+    if (/text|javascript|json|svg|manifest/.test(type) && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+      const key = full + ':' + BUILD;
+      let gz = GZ.get(key);
+      if (!gz) { gz = zlib.gzipSync(body, { level: 9 }); GZ.set(key, gz); }
+      headers['Content-Encoding'] = 'gzip';
+      res.writeHead(200, headers); return res.end(gz);
+    }
+    res.writeHead(200, headers);
+    res.end(body);
   });
 }
+const GZ = new Map();
 
 // ---------- server ----------
 const server = http.createServer(async (req, res) => {
