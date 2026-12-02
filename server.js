@@ -222,8 +222,11 @@ function scheduleNextHand(entry) {
 }
 
 // A phone has finished showing hand `no`. Once every connected player's phone has, deal 1 s later.
-function markIdle(entry, token, no) {
+function markIdle(entry, token, no, left = 0) {
   const t = entry.table;
+  // how long this phone still has to play of the finished hand (the pot going to the winner); the next hand's
+  // first move allows for the longest of them
+  if (t.hand && t.hand.no === no) entry.idleLeftUntil = Math.max(entry.idleFor === no ? (entry.idleLeftUntil || 0) : 0, Date.now() + Math.max(0, Math.min(3000, +left || 0)));
   if (!t.hand || t.hand.no !== no || t.handActive()) return;
   if (entry.idleFor !== no) { entry.idleFor = no; entry.idle = new Set(); }
   entry.idle.add(token);
@@ -244,7 +247,11 @@ function startNextHandIn(entry, delay) {
       broadcast(entry);
       return;
     }
-    if (t.canStartHand()) { t.startHand(); broadcast(entry); }
+    if (t.canStartHand()) {
+      t.animCarry = Math.max(0, (entry.idleLeftUntil || 0) - Date.now());   // what the phones still have to play
+      entry.idleLeftUntil = 0;
+      t.startHand(); broadcast(entry);
+    }
   }, delay);
 }
 
@@ -387,8 +394,8 @@ const api = {
       case 'idle':
         // a stacked player's phone is done with the hand and showing the picker: start their full pick window
         // now (not from when the server finished the hand), and hold the next hand for it
-        if (t.revengeSeen(p.id)) { markIdle(entry, p.token, Number(body.no)); break; }   // (sends them the new pick window)
-        markIdle(entry, p.token, Number(body.no)); return { ok: true };
+        if (t.revengeSeen(p.id)) { markIdle(entry, p.token, Number(body.no), body.left); break; }   // (sends them the new pick window)
+        markIdle(entry, p.token, Number(body.no), body.left); return { ok: true };
       case 'peeled':
         // everyone still in the hand has turned the river over: no need to wait out the peel time limit
         // ...but never cut short the revenge picker or a revenge that's playing

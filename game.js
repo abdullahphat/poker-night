@@ -175,16 +175,16 @@ function money(p) {
 // timers and the between-hands pause so nobody is rushed while animations play.
 // How long each event takes to play on the phone (ms). The bots wait exactly this long before they start
 // "thinking", so these match the phone's real animations (measured): any extra is dead time at the table.
-const ANIM = { start: 380, blind: 190, dealBase: 650, fold: 280, check: 330, chips: 450,
+const ANIM = { start: 480, blind: 190, dealBase: 650, fold: 280, check: 330, chips: 450, allin: 545,
   collect: 550, flop: 1550, street: 800, runoutPause: 350, reveal: 450, refund: 500, win: 700, showdown: 2300, show: 1100, rabbit: 1750, bounty: 2600, peel: 5500,
-  squid: 2900, level: 0, out: 400, ante: 500, final3: 500, podium: 300, revenge: 4300, revengePick: 12000, revengeWait: 30000, revengeKeep: 120000,
+  squid: 2900, level: 0, out: 400, ante: 650, final3: 500, podium: 300, revenge: 4300, revengePick: 12000, revengeWait: 30000, revengeKeep: 120000,
   closeGap: 100 };   // after the action that closes a betting round, the next thing starts this soon (it may overlap)
 
 // "Normal" speed (the table setting; "Turbo" is ANIM above): every movement 40% slower, the moments of rest the
 // same, and the chips rest 0.1 s after every move (so the flop comes 0.1 s after the bets land in the middle).
 const NORMAL_PACE = 1.4;   // (dealing the hole cards is the same speed in both)
-const ANIM_NORMAL = { ...ANIM, start: 620, blind: 265, dealBase: 650, fold: 400, check: 460, chips: 690, collect: 880,
-  flop: 1960, street: 1010, reveal: 500, refund: 650, win: 860, showdown: 2480, ante: 700, rabbit: 2300 };
+const ANIM_NORMAL = { ...ANIM, start: 680, blind: 265, dealBase: 650, fold: 400, check: 460, chips: 690, allin: 850, collect: 880,
+  flop: 1960, street: 1010, reveal: 500, refund: 650, win: 860, showdown: 2480, ante: 920, rabbit: 2300, out: 300 };
 const SPEEDS = ['turbo', 'normal'];
 
 // Tournament: everyone starts with 10,000 chips; the big blind goes up every 90 seconds through these levels
@@ -487,9 +487,10 @@ class Table {
     const stacks = {};
     for (const id of order) stacks[id] = this.player(id).stack;
     h.startStacks = stacks;
-    // the last hand's leftovers (showdown, peel, revenge) don't count: the phones say they're done with it and
-    // the next hand starts as the pot lands, so only that last push is still playing
-    this.animEndAt = Date.now() + 700;
+    // the last hand's leftovers (showdown, peel, revenge) don't count: the phones said how much of it they still
+    // had to play when they reported in (the pot on its way to the winner), and that's all that's left
+    this.animEndAt = Date.now() + Math.max(0, this.animCarry || 0);
+    this.animCarry = 0;
     this.emit('start', { no: this.handNo, dealerId: dealer.id, order, stacks }, this.A.start);
     if (this.levelUp) { this.emit('level', this.levelUp, this.A.level); this.levelUp = null; }
     if (this.tourney) this.postAntes();
@@ -619,7 +620,7 @@ class Table {
       hp.last = hp.allIn ? 'All-in' : `Call ${this.fmt(pay)}`;
       this.addLog(`${p.name} calls ${this.fmt(pay)}${hp.allIn ? ' (all-in)' : ''}`);
       this.emit('act', { id, action: hp.allIn ? 'allin' : 'call', label: hp.last, add: pay, bet: hp.bet,
-        stack: p.stack, allIn: hp.allIn }, this.A.chips);
+        stack: p.stack, allIn: hp.allIn }, hp.allIn ? this.A.allin : this.A.chips);
     } else if (type === 'raise') {
       if (!legal.canRaise) throw new Error('You cannot raise here');
       amount = Math.floor(Number(amount));
@@ -640,7 +641,7 @@ class Table {
       hp.last = hp.allIn ? 'All-in' : `${prevBet === 0 ? 'Bet' : 'Raise'} ${this.fmt(amount)}`;
       this.addLog(`${p.name} ${verb} ${this.fmt(amount)}${hp.allIn ? ' (all-in)' : ''}`);
       this.emit('act', { id, action: hp.allIn ? 'allin' : (prevBet === 0 ? 'bet' : 'raise'), label: hp.last,
-        add: hp.bet - betBefore, bet: hp.bet, stack: p.stack, allIn: hp.allIn }, this.A.chips);
+        add: hp.bet - betBefore, bet: hp.bet, stack: p.stack, allIn: hp.allIn }, hp.allIn ? this.A.allin : this.A.chips);
     } else {
       throw new Error('Unknown action');
     }
@@ -694,7 +695,7 @@ class Table {
     const last = this.events[this.events.length - 1];
     if (last && last.t === 'act' && !last.closing) {
       if (last.action === 'check') { last.closing = true; this.trimAnim(this.A.check - this.A.closeGap); }
-      else if ((last.action === 'call' || last.action === 'allin') && this.speed !== 'normal') { last.closing = true; this.trimAnim(this.A.chips - 150); }
+      else if ((last.action === 'call' || last.action === 'allin') && this.speed !== 'normal') { last.closing = true; this.trimAnim((last.action === 'allin' ? this.A.allin : this.A.chips) - 150); }
     }
     this.returnUncalled();
     // a refund plays alongside the bets going in, so it adds no time of its own

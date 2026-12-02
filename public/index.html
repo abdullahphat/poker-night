@@ -3059,7 +3059,7 @@ async function runQueue() {
 
 // Tell the server this phone has finished showing the hand, so the next one can be dealt 1 s later
 // instead of waiting out the server's (generous) estimate of how long the animations take.
-let idleSentFor = -1, idleHoldUntil = 0, idleHoldTimer = 0;
+let idleSentFor = -1, idleHoldUntil = 0, idleHoldTimer = 0, idleAnimUntil = 0;   // (when this phone will be done animating the hand)
 function reportIdle(early = false) {
   if (!S || !S.hand || S.hand.street !== 'done') return;
   if (!early && (animating || queue.length)) return;
@@ -3068,7 +3068,7 @@ function reportIdle(early = false) {
   const wait = idleHoldUntil - Date.now();
   if (wait > 0) { clearTimeout(idleHoldTimer); idleHoldTimer = setTimeout(() => reportIdle(true), wait + 10); return; }
   idleSentFor = S.hand.no;
-  post('action', { tableId: me.table, token: me.token, type: 'idle', no: S.hand.no }).catch(() => {});
+  post('action', { tableId: me.table, token: me.token, type: 'idle', no: S.hand.no, left: Math.max(0, Math.round(idleAnimUntil - performance.now())) }).catch(() => {});
 }
 
 async function play(ev) {
@@ -5896,6 +5896,8 @@ const PLAY = {
     const meId = S.you.id;
     const couldShow = P.inHand[meId] && !P.folded[meId] && !(ev.result.shown && ev.result.shown[meId]) && (P.myCards || []).length === 2;
     idleHoldUntil = couldShow ? Date.now() + 2200 : 0;
+    // what's left to play: the pot flying to the winner(s), then a moment's rest
+    idleAnimUntil = performance.now() + D(showdown ? 620 : 480) + 180 * (ev.result.winners.length - 1) + (showdown ? 300 : 150);
     reportIdle(true);
     const rest = potRest();
     const from = rest ? { x: rest.x, y: rest.bottom - 12 } : deckPoint();
