@@ -8,6 +8,24 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Abdis Poker">
 <script>
+  // If the app's code ever fails on a phone, say so (with a way to reload) instead of leaving dead buttons.
+  (function () {
+    let shown = false;
+    function report(msg) {
+      if (shown) return; shown = true;
+      const show = () => {
+        const bar = document.createElement('div');
+        bar.id = 'boot-err';
+        bar.style.cssText = 'position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:9999;background:#7a1f1a;color:#fff;border:1px solid #ff9b91;border-radius:12px;padding:10px 12px;font:600 13px/1.35 -apple-system,system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.5)';
+        bar.innerHTML = 'Something went wrong loading the app. <button style="margin-left:6px;padding:6px 10px;border-radius:8px;border:0;background:#fff;color:#7a1f1a;font-weight:800">Reload</button><div style="opacity:.75;font-weight:500;margin-top:4px;font-size:11.5px;word-break:break-word"></div>';
+        bar.querySelector('div').textContent = String(msg).slice(0, 220);
+        bar.querySelector('button').onclick = () => location.reload();
+        document.body.appendChild(bar);
+      };
+      document.body ? show() : addEventListener('DOMContentLoaded', show);
+    }
+    addEventListener('error', e => { if (e && e.message) report(e.message + (e.lineno ? ' (line ' + e.lineno + ')' : '')); });
+  })();
   if (navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) document.documentElement.classList.add('standalone');
   // From the home screen, some iPhones end the app's area above the home bar already: then the buttons can sit
   // right at the bottom of the app (no extra home-bar padding under them).
@@ -353,6 +371,14 @@
     font-size: 15px; font-weight: 800; white-space: nowrap; box-shadow: 0 6px 18px rgba(0,0,0,.45); animation: hintpulse 1.8s ease-in-out infinite; }
   /* waiting-bar toggles */
   .toggles { display: flex; gap: 8px; flex: none; }
+  .pre-row { flex: 1; min-width: 0; }
+  .pre { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 10px 6px; border-radius: 12px;
+    background: #183327; border: 1px solid rgba(255,255,255,.1); color: var(--muted); font-weight: 700; font-size: 13.5px; white-space: nowrap; }
+  .pre i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #4b6a5b; flex: none; position: relative; }
+  .pre.on { background: #2d6a45; border-color: #7be3a0; color: #eafff1; }
+  .pre.on i { border-color: #7be3a0; background: #7be3a0; }
+  .pre.on i::after { content: ''; position: absolute; left: 3px; top: 0px; width: 3px; height: 7px; border: solid #123a24; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .pre-row .tgl { flex: none; }
   .tgl.tgl-pre.on { background: #2d6a45; border-color: #7be3a0; color: #eafff1; }
   .tgl { display: flex; align-items: center; gap: 7px; padding: 10px 12px; border-radius: 12px; background: #183327; font-weight: 700; font-size: 14px;
     border: 1px solid rgba(255,255,255,.1); color: var(--muted); }
@@ -1057,7 +1083,7 @@
       <button id="code-btn" class="btn btn-dark" style="margin:0">Join</button>
     </div>
   </div>
-  <p class="ver" id="ver"></p>
+  <p class="ver" id="ver">Version __VER__</p>
 </div>
 
 <!-- ============ GAME ============ -->
@@ -1713,7 +1739,6 @@ function connect() {
 // The version of the app this page is (the server stamps it in when it sends the page). If the server has
 // been updated since this page was opened, reload to the new version as soon as you're not playing a hand.
 const BUILD = '__BUILD__';
-try { document.getElementById('ver').textContent = 'Version ' + (BUILD.startsWith('__') ? 'dev' : BUILD.slice(0, 6)); } catch (e) {}
 // Phones only allow sound after a tap, and a reload needs a fresh tap. So the start screen updates itself to the
 // latest version straight away (when the app opens, comes back to the front, and every minute while it's showing),
 // before you tap Create or Join: that tap then switches sound on for the table, instead of the table starting silent.
@@ -2341,16 +2366,23 @@ function renderActions() {
   const you = S.you, t = S.table, h = S.hand;
   const A = animating || pending ? null : S.actions;
   const mine = S.seats.find(p => p.id === you.id);
-  // your turn, with Check ticked in advance: check straight away (no buttons, no chime)
-  if (A && preCheck) {
-    const ok = preCheck.no === h.no && preCheck.street === h.street && A.canCheck;
-    preCheck = null;
-    if (ok) { wasMyTurn = true; send('check'); return; }
+  // your turn, with a pre-action ticked: do it straight away (no buttons, no chime)
+  if (A && preAct) {
+    const pa = preAct; preAct = null;
+    const same = pa.no === h.no && pa.street === h.street;
+    const move = !same ? null
+      : pa.kind === 'check' ? (A.canCheck ? 'check' : null)
+      : pa.kind === 'checkfold' || pa.kind === 'fold' ? (A.canCheck ? 'check' : 'fold')   // never fold for free
+      : pa.kind === 'call' ? (!A.canCheck && A.toCall === pa.amt ? 'call' : null)
+      : pa.kind === 'callany' ? (A.canCheck ? 'check' : 'call') : null;
+    if (move) { wasMyTurn = true; send(move); return; }
   }
-  if (!A && preCheck && h && mine) {
-    const stale = preCheck.no !== h.no || preCheck.street !== h.street || h.street === 'done' || mine.folded;
-    if (stale) preCheck = null;
-    else if ((mine.bet || 0) < (h.currentBet || 0)) { preCheck = null; toast('Someone bet in front of you: your check was cancelled'); }
+  if (!A && preAct && h && mine) {
+    const stale = preAct.no !== h.no || preAct.street !== h.street || h.street === 'done' || mine.folded;
+    const owe = Math.min(Math.max(0, (h.currentBet || 0) - (mine.bet || 0)), mine.stack);
+    if (stale) preAct = null;
+    else if (preAct.kind === 'check' && owe > 0) { preAct = null; toast('Someone bet in front of you: your check was cancelled'); }
+    else if (preAct.kind === 'call' && owe !== preAct.amt) { preAct = null; toast('The bet changed: your call was cancelled'); }
   }
   if (A && !wasMyTurn) Sound.play('turn');
   if (!pending) wasMyTurn = !!A;
@@ -2453,12 +2485,21 @@ function renderActions() {
   let toggles = '';
   if (!btn && mine && S.seats.length >= 2 && !(S.table.tourney && (mine.out || S.table.tourney.over))) {
     const sitPending = !!S.you.sittingOut;
-    // in the hand, waiting, nothing to call: you can tick Check in advance
-    const canPre = !!(live && mine.inHand && !mine.folded && !mine.allIn && h.toAct !== S.you.id && (mine.bet || 0) === (h.currentBet || 0));
-    const preOn = !!(preCheck && h && preCheck.no === h.no && preCheck.street === h.street);
-    toggles = `<div class="toggles">
-      ${canPre ? `<button class="tgl tgl-pre${preOn ? ' on' : ''}" id="t-precheck" aria-pressed="${preOn}"><i></i>Check</button>`
-      : S.seats.length >= 3 ? `<button class="tgl${S.you.straddle ? ' on' : ''}" id="t-straddle" aria-pressed="${!!S.you.straddle}">
+    // in the hand and waiting for your turn: pick what to do in advance (pre-actions)
+    const canPre = !!(live && mine.inHand && !mine.folded && !mine.allIn && h.toAct !== S.you.id);
+    if (canPre) {
+      const owe = Math.min(Math.max(0, (h.currentBet || 0) - (mine.bet || 0)), mine.stack);
+      const cur = preAct && preAct.no === h.no && preAct.street === h.street ? preAct.kind : null;
+      const opts = owe === 0
+        ? [['check', 'Check'], ['checkfold', 'Check/Fold']]
+        : [['fold', 'Fold'], ['call', owe >= mine.stack ? 'Call all in' : `Call ${money(owe)}`], ['callany', 'Call any']];
+      const isOn = k => cur === k || (owe > 0 && k === 'fold' && cur === 'checkfold');
+      toggles = `<div class="toggles pre-row">${opts.map(([k, l]) =>
+        `<button class="pre${isOn(k) ? ' on' : ''}" data-pre="${k}" data-amt="${k === 'call' ? owe : ''}" aria-pressed="${isOn(k)}"><i></i>${esc(l)}</button>`).join('')}
+        <button class="tgl${sitPending ? ' on' : ''}" id="t-sitout"><i></i>Sit out</button></div>`;
+      msg = '';
+    } else toggles = `<div class="toggles">
+      ${S.seats.length >= 3 ? `<button class="tgl${S.you.straddle ? ' on' : ''}" id="t-straddle" aria-pressed="${!!S.you.straddle}">
         <i></i>Straddle</button>` : ''}
       <button class="tgl${sitPending ? ' on' : ''}" id="t-sitout"><i></i>Sit out</button></div>`;
   }
@@ -2478,11 +2519,11 @@ function renderActions() {
     toast(on ? 'Straddle on: you\'ll post 2 BB when you\'re next after the big blind' : 'Straddle off');
   };
   if ($('t-sitout')) $('t-sitout').onclick = () => { send('sitout'); toast('You\'ll sit out from the next hand'); };
-  if ($('t-precheck')) $('t-precheck').onclick = () => {
-    const on = !(preCheck && preCheck.no === h.no && preCheck.street === h.street);
-    preCheck = on ? { no: h.no, street: h.street } : null;
+  box.querySelectorAll('[data-pre]').forEach(b => b.onclick = () => {
+    const kind = b.dataset.pre, on = !b.classList.contains('on');
+    preAct = on ? { kind, no: h.no, street: h.street, amt: kind === 'call' ? Number(b.dataset.amt) : 0 } : null;
     box._statusHtml = ''; renderActions();
-  };
+  });
 }
 
 // squid game: a small pink "button" on a seat showing how many hands in a row that player has won
@@ -2599,7 +2640,7 @@ function waitingMsg() {
 
 // Check in advance: tick it while you wait and you check the moment your turn comes (if nobody bets first).
 // It lasts for this street only, and switches itself off if someone bets in front of you.
-let preCheck = null;   // { no, street }
+let preAct = null;   // a pre-action ticked while you wait: { kind: check|checkfold|fold|call|callany, no, street, amt }
 let foldWarned = 0;
 function confirmFold() {
   if (Date.now() - foldWarned < 3000) return true;

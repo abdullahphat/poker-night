@@ -401,7 +401,7 @@ function serveStatic(req, res, urlPath) {
   fs.readFile(full, (err, data) => {
     if (err) return send(res, 404, 'Not found');
     const type = TYPES[path.extname(full)] || 'application/octet-stream';
-    const body = file === '/index.html' ? Buffer.from(data.toString().replace('__BUILD__', BUILD)) : data;
+    const body = file === '/index.html' ? Buffer.from(data.toString().split('__BUILD__').join(BUILD).split('__VER__').join(BUILD.slice(0, 6))) : data;
     const headers = { 'Content-Type': type, 'Cache-Control': file === '/index.html' ? 'no-cache' : 'public, max-age=3600', 'Vary': 'Accept-Encoding' };
     // The page is ~430 KB of text: gzipped it's about a quarter of that, so it arrives (and works) much sooner on a phone.
     if (/text|javascript|json|svg|manifest/.test(type) && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
