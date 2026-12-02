@@ -5339,6 +5339,7 @@ async function playBin(ev) {
 }
 
 
+let rvRunning = 0;   // revenges playing at once (two players can be stacked in the same hand)
 async function playRevenge(ev) {
   const run = { poo: playPoo, gun: playGun, hose: playHose, knife: playKnife, bin: playBin, slap: playSlap, smoke: playSmoke }[ev.kind];
   if (!run || !S) return;
@@ -5352,12 +5353,15 @@ async function playRevenge(ev) {
   cap.innerHTML = `<b>${esc(youDo ? 'You' : name(ev.from))}</b> ${verb} <b>${esc(ev.to === S.you.id ? 'you' : name(ev.to))}</b>`;
   document.body.appendChild(cap);
   setTimeout(() => cap.remove(), REVENGE_MS);
+  rvRunning++;
   try { await run(ev); }
-  finally { document.querySelectorAll('.rv-stage, .rv-top, .rv-wetfelt, .rv-pool').forEach(x => x.remove()); }
+  finally { if (--rvRunning === 0) document.querySelectorAll('.rv-stage, .rv-top, .rv-wetfelt, .rv-pool').forEach(x => x.remove()); }
 }
 
 const PLAY = {
-  async revenge(ev) { await playRevenge(ev); },
+  // Revenge plays over the game and doesn't hold the queue: the next hand carries on underneath, and only the
+  // target's screen is covered (until they tap).
+  revenge(ev) { playRevenge(ev).catch(e => console.error('revenge', e)); },
 
   async start(ev) {
     Sound.stopMusic();
@@ -5478,7 +5482,7 @@ const PLAY = {
       render();
       Sound.play('check');
       pulse(plateOf(ev.id), 1.07);
-      await sleep(420);
+      await sleep(ev.closing ? 100 : 420);   // the check that closes the round: the next street follows 0.1 s later
       return;
     }
     await chipsIn(ev, ev.action);

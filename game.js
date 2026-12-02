@@ -175,7 +175,8 @@ function money(p) {
 // timers and the between-hands pause so nobody is rushed while animations play.
 const ANIM = { start: 650, blind: 580, dealBase: 800, dealCard: 170, fold: 280, check: 500, chips: 720,
   collect: 850, flop: 2050, street: 1300, runoutPause: 800, reveal: 900, refund: 650, win: 1300, showdown: 3600, show: 1100, rabbit: 2200, bounty: 2600, peel: 7500,
-  squid: 2900, level: 1900, out: 1500, ante: 750, final3: 2100, podium: 400, revenge: 4300, revengePick: 12000, revengeWait: 30000, revengeKeep: 120000 };
+  squid: 2900, level: 1900, out: 1500, ante: 750, final3: 2100, podium: 400, revenge: 4300, revengePick: 12000, revengeWait: 30000, revengeKeep: 120000,
+  closeGap: 100 };   // after the action that closes a betting round, the next thing starts this soon (it may overlap)
 
 // Tournament: everyone starts with 10,000 chips; the big blind goes up every 90 seconds through these levels
 // (small blind = half), then stays at the last one. Last player with chips wins.
@@ -660,6 +661,9 @@ class Table {
     // Betting is closed: hand back any part of the top bet nobody could match (e.g. the others are
     // all-in for less) now, before the chips go to the middle and the board is run out.
     this.returnUncalled();
+    // the check that closed the round: its little "Check" beat overlaps whatever comes next (0.1 s, not 0.5 s)
+    const last = this.events[this.events.length - 1];
+    if (last && last.t === 'act' && last.action === 'check' && !last.closing) { last.closing = true; this.animMs -= ANIM.check - ANIM.closeGap; }
     if (h.order.some(id => h.ps[id].bet > 0)) this.emit('collect', { collected: this.potTotal() }, ANIM.collect);
     for (const id of h.order) {
       const hp = h.ps[id];
@@ -813,6 +817,7 @@ class Table {
   // Is the next hand on hold for revenge? Someone stacked in the hand just finished, still online, who hasn't
   // picked or skipped yet. Returns when the hold ends (ms timestamp) or 0.
   revengeHold(now = Date.now()) {
+    return 0;   // revenge no longer holds the next hand: it's picked and played while the game carries on
     const h = this.hand;
     if (!h || h.street !== 'done') return 0;
     let until = 0;
@@ -836,9 +841,10 @@ class Table {
     if (kind === 'skip') return false;
     const from = this.player(id), to = this.player(r.by);
     this.addLog(`${from.name} ${REVENGES[kind]} ${to.name}`);
-    if (!this.handActive()) this.animMs = 0;
-    else if (this.hand.toAct) this.hand.deadline += ANIM.revenge;   // picked mid-hand: nobody's clock runs while it plays
-    this.emit('revenge', { from: id, to: r.by, kind }, ANIM.revenge);
+    // It never holds up play: the animation runs over the game for everyone, and only the target's screen is
+    // covered (until they tap). So the only clock that stops is the target's own, if it's their turn.
+    if (this.handActive() && this.hand.toAct === r.by && !to.bot) this.hand.deadline += ANIM.revenge;
+    this.emit('revenge', { from: id, to: r.by, kind }, 0);
     return true;
   }
 

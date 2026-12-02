@@ -252,7 +252,8 @@ test('getting stacked lets the loser pick one revenge, aimed at whoever stacked 
     const s = t.hand.stacked.find(x => x.id === ps[0].id);
     assert.ok(s, 'busted player is listed as stacked');
     assert.strictEqual(s.by, ps[1].id);
-    assert.ok(t.revengePending(), 'next hand waits for the pick');
+    assert.ok(!t.revengePending(), 'the next hand never waits for the pick (revenge plays over the game)');
+    assert.ok(t.revengeFor(ps[0].id), 'but the offer is open');
     assert.throws(() => t.revenge(ps[1].id, 'poo'), /only for the player/);
     assert.throws(() => t.revenge(ps[0].id, 'banana'), /Unknown revenge/);
     t.revenge(ps[0].id, 'gun');
@@ -823,3 +824,38 @@ test('tournament: with nobody left in, the AIs play the rest out instantly to a 
 });
 
 console.log(`\n${passed} tests passed`);
+
+test('a revenge never holds up play; only the target (a person, on their turn) gets their clock paused', () => {
+  let done = false;
+  for (let i = 0; i < 200 && !done; i++) {
+    const { t, ps } = makeTable([100, 300, 300], 1, 2, { showEquity: false });
+    ps.forEach(p => { p.connected = 1; });
+    t.startHand();
+    while (t.handActive()) t.act(t.hand.toAct, ps[0].id === t.hand.toAct || ps[1].id === t.hand.toAct ? 'allin' : 'fold');
+    if (ps[0].stack !== 0) continue;
+    done = true;
+    ps[0].stack = 100;                                   // they rebuy and the next hand deals at once
+    assert.ok(t.canStartHand());
+    t.startHand();
+    const anim = t.animMs;
+    const dl = t.hand.deadline, toAct = t.hand.toAct;
+    t.revenge(ps[0].id, 'slap');                         // picked during the next hand
+    assert.strictEqual(t.animMs, anim, 'adds no animation time');
+    assert.strictEqual(t.hand.deadline, toAct === ps[1].id ? dl + 4300 : dl, 'only the target\'s own clock pauses');
+  }
+  assert.ok(done, 'saw a bust');
+});
+
+test('the check that closes a betting round only gets a 0.1 s beat before the next street', () => {
+  const { t, ps } = makeTable([200, 200], 1, 2, { showEquity: false });
+  t.startHand();
+  while (t.hand.street === 'preflop') { const L = t.legalActions(t.hand.toAct); t.act(t.hand.toAct, L.canCheck ? 'check' : 'call'); }
+  // flop: first player checks (normal beat), the second check closes the round
+  t.act(t.hand.toAct, 'check');
+  const first = t.events.filter(e => e.t === 'act' && e.action === 'check').at(-1);
+  t.act(t.hand.toAct, 'check');
+  const acts = t.events.filter(e => e.t === 'act' && e.action === 'check');
+  assert.ok(!first.closing, 'a check that leaves someone to act is normal');
+  assert.ok(acts.at(-1).closing, 'the closing check is marked');
+  assert.strictEqual(t.hand.street, 'turn');
+});

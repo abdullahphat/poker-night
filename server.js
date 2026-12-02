@@ -196,14 +196,8 @@ function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.fl
 // a stacked player (or bot) takes revenge: it plays for ~4 s, then the game carries on
 function takeRevenge(entry, id, kind) {
   const t = entry.table;
-  const played = t.revenge(id, kind);
-  if (played) entry.revengeUntil = Date.now() + ANIM.revenge;
-  if (entry.nextHandTimer && !t.revengePending()) {
-    // never before the hand's own animations (showdown, run-out) have finished on everyone's phone
-    const handAnimsDone = t.hand && t.hand.street === 'done' ? (t.handEndedAt || 0) + t.animMs + HAND_PAUSE_MS : 0;
-    startNextHandIn(entry, Math.max(HAND_PAUSE_MS, (entry.revengeUntil || 0) - Date.now() + 400, handAnimsDone - Date.now()));
-  }
-  return played;
+  // it plays over the game: the next hand isn't held for it (only the target's screen is interrupted)
+  return t.revenge(id, kind);
 }
 
 function scheduleNextHand(entry) {
@@ -219,8 +213,6 @@ function scheduleNextHand(entry) {
   let delay = t.hand
     ? Math.max(400, (t.handEndedAt || Date.now()) + t.animMs + HAND_PAUSE_MS - Date.now())
     : FIRST_HAND_DELAY_MS;
-  // someone just got stacked: hold the next hand while they pick their revenge
-  if (t.revengePending()) delay = Math.max(delay, t.revengeHold() - Date.now() + 200);
   startNextHandIn(entry, delay);
 }
 
@@ -231,7 +223,6 @@ function markIdle(entry, token, no) {
   if (entry.idleFor !== no) { entry.idleFor = no; entry.idle = new Set(); }
   entry.idle.add(token);
   const waiting = t.players.filter(p => p.connected > 0 && !p.bot && !entry.idle.has(p.token));
-  if (t.revengePending() || Date.now() < (entry.revengeUntil || 0)) return;   // revenge picker open / playing
   if (!waiting.length && entry.nextHandTimer && entry.nextHandAt - Date.now() > HAND_PAUSE_MS) startNextHandIn(entry, HAND_PAUSE_MS);
 }
 
@@ -381,18 +372,13 @@ const api = {
       case 'idle':
         // a stacked player's phone is done with the hand and showing the picker: start their full pick window
         // now (not from when the server finished the hand), and hold the next hand for it
-        if (t.revengeSeen(p.id)) {
-          if (entry.nextHandTimer && t.revengePending()) startNextHandIn(entry, Math.max(entry.nextHandAt - Date.now(), t.revengeHold() - Date.now() + 200));
-          markIdle(entry, p.token, Number(body.no));
-          break;
-        }
+        if (t.revengeSeen(p.id)) { markIdle(entry, p.token, Number(body.no)); break; }   // (sends them the new pick window)
         markIdle(entry, p.token, Number(body.no)); return { ok: true };
       case 'peeled':
         // everyone still in the hand has turned the river over: no need to wait out the peel time limit
         // ...but never cut short the revenge picker or a revenge that's playing
-        if (t.peeled(p.id) && entry.nextHandTimer && t.hand.afterPeelMs != null && !t.revengePending()) {
-          startNextHandIn(entry, Math.max((entry.revengeUntil || 0) - Date.now() + 400,
-            Math.min(entry.nextHandAt - Date.now(), t.hand.afterPeelMs + HAND_PAUSE_MS)));
+        if (t.peeled(p.id) && entry.nextHandTimer && t.hand.afterPeelMs != null) {
+          startNextHandIn(entry, Math.min(entry.nextHandAt - Date.now(), t.hand.afterPeelMs + HAND_PAUSE_MS));
         }
         return { ok: true };
       default: throw new Error('Unknown action');
