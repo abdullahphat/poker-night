@@ -126,7 +126,13 @@
   #potstack { height: 24px; min-width: 30px; display: flex; justify-content: center; align-items: flex-end; }
   .pot-line { height: 25px; width: 100%; position: relative; display: flex; justify-content: center; align-items: flex-start; }
   .result-wrap { position: absolute; top: -2px; left: -40px; right: -40px; display: flex; justify-content: center; z-index: 3; }
-  .pot { font-weight: 700; font-size: 14px; background: rgba(0,0,0,.3); padding: 4px 11px; border-radius: 999px; }
+  .pot { font-weight: 700; font-size: 14px; background: rgba(0,0,0,.3); padding: 4px 11px; border-radius: 999px; position: relative; }
+  /* pot odds: a small tag sitting just above the pot (it doesn't move anything when it appears) */
+  .podds { position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+    font-size: 11.5px; font-weight: 700; color: #ffe9a8; background: rgba(0,0,0,.55); border: 1px solid rgba(255,214,110,.35);
+    padding: 2px 8px; border-radius: 999px; animation: podds-in .2s ease-out; }
+  .podds b { color: #fff; }
+  @keyframes podds-in { from { opacity: 0; transform: translate(-50%, 4px); } }
   .result { text-align: center; font-size: 14px; line-height: 1.35; background: rgba(0,0,0,.5);
     padding: 7px 12px; border-radius: 12px; max-width: 100%; }
   .result.pop { animation: pop .3s ease-out; }
@@ -341,6 +347,7 @@
     font-size: 15px; font-weight: 800; white-space: nowrap; box-shadow: 0 6px 18px rgba(0,0,0,.45); animation: hintpulse 1.8s ease-in-out infinite; }
   /* waiting-bar toggles */
   .toggles { display: flex; gap: 8px; flex: none; }
+  .tgl.tgl-pre.on { background: #2d6a45; border-color: #7be3a0; color: #eafff1; }
   .tgl { display: flex; align-items: center; gap: 7px; padding: 10px 12px; border-radius: 12px; background: #183327; font-weight: 700; font-size: 14px;
     border: 1px solid rgba(255,255,255,.1); color: var(--muted); }
   .tgl i { width: 26px; height: 15px; border-radius: 8px; background: #2a3d34; position: relative; flex: none; transition: background .15s; }
@@ -1829,6 +1836,8 @@ function nutsInfo(mine, board) {
   const deck = [];
   for (const r of RANKS) for (const su of 'shdc') if (!used.has(r + su)) deck.push(cInt(r + su));
   const B = board.map(cInt), myv = eval7([...mine.map(cInt), ...B]);
+  const near = nearNuts(mine, board, Math.floor(myv / 16 ** 5));
+  if (near) return { value: myv, cards: near };
   let someoneWorse = false;
   for (let i = 0; i < deck.length; i++) for (let j = i + 1; j < deck.length; j++) {
     const v = eval7([deck[i], deck[j], ...B]);
@@ -1845,6 +1854,33 @@ function nutsInfo(mine, board) {
   };
   pick(0, []);
   return { value: myv, cards: best };
+}
+// Hands that count as "the nuts" for the shine even though something could beat them in theory:
+//  - a set (pocket pair + one on an unpaired board) when no straight and no flush is possible;
+//  - two pair (both your cards pairing an unpaired board) when, on top of that, no flush draw is possible
+//    (flop: rainbow; turn: four different suits; river: no flush possible). A paired board: two pair is normal.
+// Returns the cards that make the hand (three for the set, four for the two pair), or null.
+function boardTexture(board) {
+  const ranks = board.map(c => RANKS.indexOf(c[0]) + 2), suits = {};
+  for (const c of board) suits[c[1]] = (suits[c[1]] || 0) + 1;
+  const maxSuit = Math.max(...Object.values(suits));
+  const paired = new Set(ranks).size < ranks.length;
+  const have = new Set(ranks); if (have.has(14)) have.add(1);
+  let straight = false;                       // can any two cards complete a straight? (3+ board ranks in a 5-rank window)
+  for (let lo = 1; lo <= 10 && !straight; lo++) { let n = 0; for (let r = lo; r < lo + 5; r++) if (have.has(r)) n++; if (n >= 3) straight = true; }
+  const flush = maxSuit >= 3;
+  const flushDraw = board.length < 5 && maxSuit >= 2;
+  return { paired, straight, flush, flushDraw };
+}
+function nearNuts(mine, board, cat) {
+  const T = boardTexture(board);
+  if (T.paired || T.straight || T.flush) return null;
+  const mr = mine.map(c => c[0]), br = board.map(c => c[0]);
+  if (cat === 3 && mr[0] === mr[1] && br.includes(mr[0]))                                    // a set
+    return [...mine, ...board.filter(c => c[0] === mr[0])];
+  if (cat === 2 && !T.flushDraw && mr[0] !== mr[1] && br.includes(mr[0]) && br.includes(mr[1]))  // two pair with both cards
+    return [...mine, ...board.filter(c => c[0] === mr[0] || c[0] === mr[1])];
+  return null;
 }
 let nutsSeen = { no: -1, value: -1 };
 function checkNuts() {
@@ -2020,7 +2056,21 @@ function render() {
       const now = performance.now(), popEl = now - resultAt, pop = popEl < 600;
       potLine = `<div class="pot-line"><div class="result-wrap"><div class="result winner${pop ? ' pop' : ''}"${pop ? ` style="animation-delay:${-Math.round(popEl)}ms"` : ''}>
         <div class="wtitle" style="animation-delay:${-Math.round(now % 2400)}ms">${title}</div>${body}</div></div></div>`;
-    } else potLine = `<div class="pot-line">${total > 0 ? `<div class="pot">Pot ${money(total)}</div>` : ''}</div>`;
+    } else {
+      // pot odds, over the pot: once someone has bet (or raised pre-flop) and you're in the hand with chips to call
+      let odds = '';
+      const myIn = M.inHand[you.id] && !M.folded[you.id] && !M.allIn[you.id];
+      if (myIn && live) {
+        const maxBet = Math.max(0, ...Object.values(M.bets).map(b => b || 0));
+        const betMade = M.boardShown ? maxBet > 0 : maxBet > t.bb;
+        const toCall = Math.min(maxBet - (M.bets[you.id] || 0), M.stacks[you.id] ?? Infinity);
+        if (betMade && toCall > 0) {
+          const ratio = total / toCall, need = Math.round(100 * toCall / (total + toCall));
+          odds = `<div class="podds">Pot odds <b>${ratio >= 10 ? Math.round(ratio) : ratio.toFixed(1)} : 1</b> · ${need}%</div>`;
+        }
+      }
+      potLine = `<div class="pot-line">${total > 0 ? `<div class="pot">${odds}Pot ${money(total)}</div>` : ''}</div>`;
+    }
     patchKeyed(qs('#center .pot-area'), [['ps', `<div id="potstack">${stackHtml(M.collected, 'lg')}</div>`], ['pl', potLine]]);
   } else {
     const others = S.seats.length - 1;
@@ -2185,6 +2235,17 @@ function renderActions() {
   const you = S.you, t = S.table, h = S.hand;
   const A = animating || pending ? null : S.actions;
   const mine = S.seats.find(p => p.id === you.id);
+  // your turn, with Check ticked in advance: check straight away (no buttons, no chime)
+  if (A && preCheck) {
+    const ok = preCheck.no === h.no && preCheck.street === h.street && A.canCheck;
+    preCheck = null;
+    if (ok) { wasMyTurn = true; send('check'); return; }
+  }
+  if (!A && preCheck && h && mine) {
+    const stale = preCheck.no !== h.no || preCheck.street !== h.street || h.street === 'done' || mine.folded;
+    if (stale) preCheck = null;
+    else if ((mine.bet || 0) < (h.currentBet || 0)) { preCheck = null; toast('Someone bet in front of you: your check was cancelled'); }
+  }
   if (A && !wasMyTurn) Sound.play('turn');
   if (!pending) wasMyTurn = !!A;
   // Sat out (by you, or by the turn timer): the way back in is always right there, even while the table is
@@ -2286,8 +2347,12 @@ function renderActions() {
   let toggles = '';
   if (!btn && mine && S.seats.length >= 2 && !(S.table.tourney && (mine.out || S.table.tourney.over))) {
     const sitPending = !!S.you.sittingOut;
+    // in the hand, waiting, nothing to call: you can tick Check in advance
+    const canPre = !!(live && mine.inHand && !mine.folded && !mine.allIn && h.toAct !== S.you.id && (mine.bet || 0) === (h.currentBet || 0));
+    const preOn = !!(preCheck && h && preCheck.no === h.no && preCheck.street === h.street);
     toggles = `<div class="toggles">
-      ${S.seats.length >= 3 ? `<button class="tgl${S.you.straddle ? ' on' : ''}" id="t-straddle" aria-pressed="${!!S.you.straddle}">
+      ${canPre ? `<button class="tgl tgl-pre${preOn ? ' on' : ''}" id="t-precheck" aria-pressed="${preOn}"><i></i>Check</button>`
+      : S.seats.length >= 3 ? `<button class="tgl${S.you.straddle ? ' on' : ''}" id="t-straddle" aria-pressed="${!!S.you.straddle}">
         <i></i>Straddle</button>` : ''}
       <button class="tgl${sitPending ? ' on' : ''}" id="t-sitout"><i></i>Sit out</button></div>`;
   }
@@ -2307,6 +2372,11 @@ function renderActions() {
     toast(on ? 'Straddle on: you\'ll post 2 BB when you\'re next after the big blind' : 'Straddle off');
   };
   if ($('t-sitout')) $('t-sitout').onclick = () => { send('sitout'); toast('You\'ll sit out from the next hand'); };
+  if ($('t-precheck')) $('t-precheck').onclick = () => {
+    const on = !(preCheck && preCheck.no === h.no && preCheck.street === h.street);
+    preCheck = on ? { no: h.no, street: h.street } : null;
+    box._statusHtml = ''; renderActions();
+  };
 }
 
 // squid game: a small pink "button" on a seat showing how many hands in a row that player has won
@@ -2421,6 +2491,9 @@ function waitingMsg() {
   return turn && turn.id !== S.you.id ? `Waiting for ${turn.name}…` : '';
 }
 
+// Check in advance: tick it while you wait and you check the moment your turn comes (if nobody bets first).
+// It lasts for this street only, and switches itself off if someone bets in front of you.
+let preCheck = null;   // { no, street }
 let foldWarned = 0;
 function confirmFold() {
   if (Date.now() - foldWarned < 3000) return true;
@@ -5755,9 +5828,10 @@ async function fold(ev) {
   if (id !== S.you.id) P.holes[id] = 0;
   render();
   const to = deckPoint();
-  await Promise.all(flyers.map((el, i) => move(el, to, { dur: 380, delay: i * 50, s1: 0.6, o1: 0, rot: 20, easing: 'cubic-bezier(.4,0,.6,1)' })));
+  // (quick: folds come fast, so the folded cards zip into the muck)
+  await Promise.all(flyers.map((el, i) => move(el, to, { dur: 220, delay: i * 30, s1: 0.6, o1: 0, rot: 20, easing: 'cubic-bezier(.4,0,.6,1)' })));
   flyers.forEach(el => el.remove());
-  if (!flyers.length) await sleep(id === S.you.id ? 120 : 300);
+  if (!flyers.length) await sleep(id === S.you.id ? 120 : 150);
 }
 
 // =====================================================================

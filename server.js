@@ -115,8 +115,15 @@ function driveBots(entry) {
       if (away) { const L = t.legalActions(p.id); a = { type: L.canCheck ? 'check' : 'fold' }; }
       else try { a = Bot.decide(t, p.id); } catch (e) { console.error('bot decide', e); }
       const think = away ? 700 : Bot.thinkMs(t, p.id);
-      const quick = a && (a.type === 'fold' || a.type === 'check' || a.type === 'call');
-      const wait = quick ? Math.round(think / 3) : think;
+      // a fold takes as long as the animation before it, plus a tiny bit here and there (mostly almost nothing,
+      // sometimes a beat, now and then a short hesitation); checks and calls are quick; bets, raises and all-ins
+      // get the normal pause
+      let wait = think;
+      if (a && a.type === 'fold') {
+        const r = Math.random();
+        wait = Math.round(r < 0.7 ? Math.random() * 60 : r < 0.95 ? 60 + Math.random() * 140 : 300 + Math.random() * 200);
+      }
+      else if (a && (a.type === 'check' || a.type === 'call')) wait = Math.round(think / 3);
       entry.botTimer = setTimeout(() => {
         try {
           if (!t.handActive() || t.hand.toAct !== p.id) return;

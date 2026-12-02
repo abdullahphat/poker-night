@@ -25,6 +25,8 @@ No-limit Texas Hold'em for you and your friends, played online in the browser an
   - The recordings are in `public/sounds/`.
   - There's a mute button in the top bar. On iPhone, the silent switch also mutes them.
   - **Tap for sound:** iPhones only start sound after a tap. The start screen updates itself to the latest version before you sit down (when the app opens, comes back to the front, and every minute), so your tap on Create or Join switches sound on and a new table never starts silent. If a page does have to reload at a table, a "Tap anywhere for sound" reminder shows until you touch the screen.
+- **Check in advance:** while you wait for your turn in a hand with nothing to call, a "Check" switch sits in the bottom bar. Tick it and you check the instant your turn comes (snap check). It's for that street only, and switches itself off (with a note) if someone bets in front of you.
+- **Pot odds:** once someone bets or raises and you're in the hand with chips to call, a small tag above the pot shows your pot odds, e.g. "Pot odds 2.5 : 1 · 29%" (the pot to your call, and the share of the time you need to win to break even).
 - **Betting:** after the flop, there are presets for 33%, 50%, 75% and Pot. Before the flop, the presets are 2x, 2.5x, 3x and Pot. Each preset shows its amount, and there's a slider and an All-in button.
 - **Winner animation:** the winning five cards lift one by one with a gold glow, the rest dim, and a WINNER banner shows the hand and amount.
 - **Results table:** tap the small chart button for live buy-ins, stacks and win/loss for every player, including anyone who has left.
@@ -39,6 +41,9 @@ No-limit Texas Hold'em for you and your friends, played online in the browser an
 - **Shine:**
   - **Premium hand:** if you're dealt TT or better, or AQ/AK, your two cards glow with a light sweep, sparkles and a "Premium hand" tag.
   - **The nuts:** when the flop, turn or river gives you the best possible hand (and your cards are part of it), the five cards that make it shine with "The nuts".
+    It also shines for hands that are as good as the nuts on a safe board:
+    - **a set** (your pocket pair plus one on the board) when no straight and no flush is possible;
+    - **two pair** using both your cards, when the board isn't paired, no straight or flush is possible and there's no flush draw (flop: rainbow; turn: four different suits; river: no flush possible). On a paired board two pair only shines if it's truly the nuts.
   - **Sound:** both come with a quiet shimmer (under 3 s, fading out).
   - **Privacy:** this only ever shows on your own phone, so nobody can tell what you hold.
 - **Straddle:** a toggle in the bottom bar (and in the menu), for tables of 3+ players. When it's on and you're next after the big blind, you post 2 BB before the cards. Action starts with the player after you, you act last pre-flop, and the minimum raise is to twice the straddle. It stays on until you turn it off.
@@ -111,7 +116,7 @@ No-limit Texas Hold'em for you and your friends, played online in the browser an
 - **AI opponents:** the host can tap "🤖 Play against AI" when they're alone, or "Add an AI player" in the menu (as many as there are seats). Each AI is marked 🤖 and has its own playing style.
   - **Fair play:** it only knows what a real player would: its own cards, the board and the betting.
   - **How it plays:** it raises good hands, folds bad ones, weighs pot odds and bluffs now and then.
-  - **Speed:** folds, checks and calls come quickly (about a quarter of a second); bets, raises and all-ins get a normal thinking pause, so a bet still feels like a decision.
+  - **Speed:** a fold takes just as long as the fold animation plus a tiny, varying extra (usually almost nothing, sometimes a beat, now and then a short hesitation); checks and calls come quickly; bets, raises and all-ins get a normal thinking pause, so a bet still feels like a decision.
   - **Between hands:** it rebuys when it's bust, sends the odd emote, and takes its revenge if you stack it.
   - **Removing it:** the host can remove an AI from the menu. AIs leave when the last person does, and nothing deals while no one is connected.
 - **Always the latest version:** when you upload an update, every open phone reloads to the new version by itself as soon as it isn't playing a hand.
