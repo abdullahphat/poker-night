@@ -276,9 +276,10 @@
       rgba(110, 0, 6, .3) 64%, rgba(108, 0, 6, .48) 75%, rgba(105, 0, 5, .68) 86%, rgba(100, 0, 5, .9) 100%);
     box-shadow: inset 0 0 90px 28px rgba(100, 0, 5, .55); }
   #sweat.on { animation: sweat-beat var(--beat, 900ms) ease-out infinite; }
-  @keyframes sweat-beat { 0% { opacity: .25; } 10% { opacity: 1; } 22% { opacity: .45; } 32% { opacity: .9; } 60%, 100% { opacity: .25; } }
+  /* one swell per heartbeat (lub-dub): in on the lub, easing out through the dub */
+  @keyframes sweat-beat { 0% { opacity: .2; animation-timing-function: cubic-bezier(.2,.7,.4,1); } 14% { opacity: 1; animation-timing-function: cubic-bezier(.4,0,.6,1); } 70%, 100% { opacity: .2; } }
   #sweat-wrap { position: fixed; inset: 0; pointer-events: none; z-index: 16; transition: opacity .35s; }
-  #sweat-wrap.fade { transition: opacity 10s cubic-bezier(.3,0,.6,1); opacity: 0; }
+  #sweat-wrap.fade { transition: opacity 13s cubic-bezier(.3,0,.6,1); opacity: 0; }
   #sweat-wrap.out { opacity: 0; }
   .fly { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
   .fly .inner { will-change: transform; }
@@ -1283,7 +1284,7 @@ const Sound = (() => {
   let ctx = null, master = null, noiseBuf = null;
   let on = store.get('poker:sound') !== 'off';
   // Mix: every sound is matched (phone-speaker band, gated loudness) to the chips, never above them.
-  const MIX = { chips: 0.54, check: 0.3, draw: 0.37, drawSoft: 0.33, slide: 0.45, flopslide: 0.3, potwin: 0.6, chipsin: 0.45, sbclack: 0.6, bbclack: 0.6, heartbeat: 0.45, fold: 0.75, dealOne: 1.217, win: 0.165, turn: 0.235, allin: 0.66, shine: 0.3,
+  const MIX = { chips: 0.54, check: 0.3, draw: 0.37, drawSoft: 0.33, slide: 0.45, flopslide: 0.3, potwin: 0.6, chipsin: 0.45, sbclack: 0.6, bbclack: 0.6, heartbeat: 0.65, fold: 0.75, dealOne: 1.217, win: 0.165, turn: 0.235, allin: 0.66, shine: 0.3,
     rv: 0.54 };   // revenge clips are loudness-matched to the chips file, so they play at the chips' level   // all-in music at half its old level
   // master gain -> gentle low-pass (takes the edge off every sound) -> soft peak limiter -> speakers.
   // The limiter only catches overlapping peaks; single sounds pass through it almost untouched.
@@ -2066,8 +2067,8 @@ function bluffing(mine, board) {
   }
   return true;
 }
-// It starts at full strength and fades away straight away (vignette and sound), gone by 10 s.
-const SWEAT_MS = 10000, SWEAT_FADE_MS = 10000;
+// It starts at full strength and fades away straight away (vignette and sound), gone by 13 s.
+const SWEAT_MS = 13000, SWEAT_FADE_MS = 13000;
 let sweatTimer = 0, sweatStarted = 0;
 function sweatStart() {
   sweatStop(true);
