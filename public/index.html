@@ -1139,7 +1139,7 @@ let es = null, clockSkew = 0, raiseOpen = false, raiseAmt = 0, sheet = null;
 let lastSeq = null;    // last animation event we've shown
 let P = null;          // what's on screen while animations play (null = show S directly)
 let queue = [], animating = false, wasMyTurn = false;
-// The table's pace: Turbo (1) or Normal (every movement 50% slower: 1.5). Moments of rest aren't scaled; in
+// The table's pace: Turbo (1) or Normal (every movement 40% slower: 1.4). Moments of rest aren't scaled; in
 // Normal the chips also rest 0.1 s after every move.
 let SPEED = 1;
 const D = ms => Math.round(ms * SPEED);
@@ -1811,7 +1811,7 @@ let lastEmoteSeq = null;
 function receive(st) {
   const prev = S;
   S = st;
-  SPEED = st.table && st.table.speed === 'normal' ? 1.5 : 1;
+  SPEED = st.table && st.table.speed === 'normal' ? 1.4 : 1;
   S._at = Date.now();   // when this view arrived (for countdowns the server gives as 'ms left')
   reloadIfOutdated(st);
   pending = false;
@@ -6321,7 +6321,7 @@ function renderSheet() {
     const speed = S.table.speed === 'normal' ? 'turbo' : 'normal';
     store.set('poker:speed', speed);   // your next tables start at this pace too
     post('action', { tableId: me.table, token: me.token, type: 'speed', speed })
-      .then(() => toast(speed === 'normal' ? 'Speed: Normal (50% slower animations)' : 'Speed: Turbo'), e => toast(e.message));
+      .then(() => toast(speed === 'normal' ? 'Speed: Normal (40% slower animations)' : 'Speed: Turbo'), e => toast(e.message));
     S.table.speed = speed; renderSheet();
   });
   on('m-share', () => { closeSheet(); $('share-btn').click(); });

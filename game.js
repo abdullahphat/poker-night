@@ -180,11 +180,11 @@ const ANIM = { start: 380, blind: 190, dealBase: 650, fold: 280, check: 330, chi
   squid: 2900, level: 0, out: 400, ante: 500, final3: 500, podium: 300, revenge: 4300, revengePick: 12000, revengeWait: 30000, revengeKeep: 120000,
   closeGap: 100 };   // after the action that closes a betting round, the next thing starts this soon (it may overlap)
 
-// "Normal" speed (the table setting; "Turbo" is ANIM above): every movement 50% slower, the moments of rest the
+// "Normal" speed (the table setting; "Turbo" is ANIM above): every movement 40% slower, the moments of rest the
 // same, and the chips rest 0.1 s after every move (so the flop comes 0.1 s after the bets land in the middle).
-const NORMAL_PACE = 1.5;   // (dealing the hole cards is the same speed in both)
-const ANIM_NORMAL = { ...ANIM, start: 660, blind: 290, dealBase: 650, fold: 420, check: 490, chips: 730, collect: 950,
-  flop: 2060, street: 1080, reveal: 520, refund: 700, win: 900, showdown: 2550, ante: 740, rabbit: 2400 };
+const NORMAL_PACE = 1.4;   // (dealing the hole cards is the same speed in both)
+const ANIM_NORMAL = { ...ANIM, start: 620, blind: 265, dealBase: 650, fold: 400, check: 460, chips: 690, collect: 880,
+  flop: 1960, street: 1010, reveal: 500, refund: 650, win: 860, showdown: 2480, ante: 700, rabbit: 2300 };
 const SPEEDS = ['turbo', 'normal'];
 
 // Tournament: everyone starts with 10,000 chips; the big blind goes up every 90 seconds through these levels
