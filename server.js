@@ -480,6 +480,13 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/healthz') return send(res, 200, 'ok');
     // the version this server is running: the start screen checks it so it can update before you sit down
     if (req.method === 'GET' && url.pathname === '/api/build') return send(res, 200, { build: BUILD });
+    if (req.method === 'GET' && url.pathname === '/api/history') {
+      // hand history for one player: the list of hands, or one hand (?no=) to replay
+      const entry = getEntry(url.searchParams.get('table'));
+      const p = auth(entry, url.searchParams.get('token'));
+      const no = url.searchParams.get('no');
+      return send(res, 200, no ? { hand: entry.table.historyHand(p.id, Number(no)) } : { hands: entry.table.historyList(p.id) });
+    }
     if (req.method === 'GET') return serveStatic(req, res, url.pathname);
     send(res, 405, 'Method not allowed');
   } catch (e) {

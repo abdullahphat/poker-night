@@ -186,6 +186,10 @@ const NORMAL_PACE = 1.4;   // (dealing the hole cards is the same speed in both)
 const ANIM_NORMAL = { ...ANIM, start: 680, blind: 265, dealBase: 650, fold: 400, check: 460, chips: 690, allin: 850, collect: 880,
   flop: 1960, street: 1010, reveal: 500, refund: 650, win: 860, showdown: 2480, ante: 920, rabbit: 2300, out: 300 };
 const SPEEDS = ['turbo', 'normal'];
+// Hand history: the moves of each hand, kept per table so anyone can replay them. Only what everyone at the table
+// saw goes in (hidden hole cards never do); your own cards are added when you ask for your history.
+const HISTORY_EVENTS = new Set(['start', 'ante', 'blind', 'deal', 'act', 'collect', 'board', 'refund', 'reveal', 'win', 'show', 'bounty', 'squid']);
+const HISTORY_KEEP = 100;
 
 // Tournament: everyone starts with 10,000 chips; the big blind goes up every 90 seconds through these levels
 // (small blind = half), then stays at the last one. Last player with chips wins.
@@ -243,6 +247,42 @@ class Table {
   // amounts in the log and on seat tags: pounds, or plain chip counts in a tournament
   fmt(x) { return this.tourney ? Math.round(x).toLocaleString('en-GB') : money(x); }
 
+  // ---------- hand history ----------
+  archiveHand(h) {
+    this.history = this.history || [];
+    this.history.push({ no: h.no, at: h.at, sb: this.sb, bb: this.bb, dealerId: h.dealerId, names: h.names, order: h.order,
+      cards: Object.fromEntries(h.order.map(id => [id, (h.ps[id] && h.ps[id].cards || []).slice()])), log: h.log, tourney: !!this.tourney });
+    if (this.history.length > HISTORY_KEEP) this.history.splice(0, this.history.length - HISTORY_KEEP);
+  }
+  // the hands finished so far, oldest first (the one just played counts once it's over)
+  playedHands() {
+    const list = (this.history || []).slice();
+    const h = this.hand;
+    if (h && h.log && h.street === 'done') list.push({ no: h.no, at: h.at, sb: this.sb, bb: this.bb, dealerId: h.dealerId, names: h.names, order: h.order,
+      cards: Object.fromEntries(h.order.map(id => [id, (h.ps[id] && h.ps[id].cards || []).slice()])), log: h.log, tourney: !!this.tourney });
+    return list;
+  }
+  // a short line per hand for the history list: who won what, and how you did
+  historyList(viewerId) {
+    return this.playedHands().map(x => {
+      const start = x.log.find(e => e.t === 'start'), win = x.log.filter(e => e.t === 'win').pop();
+      let end = null;
+      for (const e of x.log) if (e.stacks) end = { ...(end || {}), ...e.stacks }; else if (e.id && e.stack != null) end = { ...(end || {}), [e.id]: e.stack };
+      const inIt = !!(start && start.stacks && viewerId in start.stacks);
+      return { no: x.no, at: x.at,
+        winners: win ? win.result.winners.map(w => ({ name: w.name || x.names[w.id] || '', amount: w.amount })) : [],
+        mine: inIt ? x.cards[viewerId] || [] : null,
+        net: inIt && end && viewerId in end ? end[viewerId] - start.stacks[viewerId] : null };
+    });
+  }
+  // one hand to replay: the public moves, plus your own cards if you were dealt in
+  historyHand(viewerId, no) {
+    const x = this.playedHands().find(y => y.no === no);
+    if (!x) throw new Error('That hand is no longer in the history');
+    return { no: x.no, at: x.at, sb: x.sb, bb: x.bb, dealerId: x.dealerId, names: x.names, order: x.order, tourney: x.tourney,
+      mine: x.order.includes(viewerId) ? x.cards[viewerId] : null, log: x.log };
+  }
+
   // the animation budgets for this table's speed
   get A() { return this.speed === 'normal' ? ANIM_NORMAL : ANIM; }
   setSpeed(speed) {
@@ -253,6 +293,7 @@ class Table {
 
   emit(t, data, ms = 0) {
     this.events.push({ seq: ++this.seq, t, ...data });
+    if (this.hand && this.hand.log && HISTORY_EVENTS.has(t)) this.hand.log.push(JSON.parse(JSON.stringify({ t, ...data })));
     // the betting of the current hand, street by street (the AI reads this to estimate everyone's range)
     if ((t === 'act' || t === 'blind') && this.hand) (this.hand.actions = this.hand.actions || []).push({ street: this.hand.street, t, ...data });
     if (this.events.length > 300) this.events.splice(0, this.events.length - 300);
@@ -469,7 +510,9 @@ class Table {
     // Action order: first seat left of the dealer ... dealer last.
     const order = [...players.slice(di + 1), ...players.slice(0, di + 1)].map(p => p.id);
 
+    if (this.hand && this.hand.log) this.archiveHand(this.hand);
     const h = this.hand = {
+      log: [], at: Date.now(), names: Object.fromEntries(players.map(p => [p.id, p.name])),
       no: this.handNo, deck: newDeck(), board: [], street: 'preflop', order,
       dealerId: dealer.id, ps: {}, currentBet: 0, minRaise: this.bb,
       needsToAct: new Set(), raiseLocked: new Set(), toAct: null, deadline: 0,

@@ -332,6 +332,39 @@
     padding: 10px 16px calc(18px + var(--safe-b)); max-height: 82vh; overflow-y: auto; border-top: 1px solid var(--line); }
   .grab { width: 40px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.25); margin: 0 auto 12px; }
   .sheet h3 { margin: 16px 0 8px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  /* hand history replay */
+  #hh { position: fixed; inset: 0; z-index: 60; background: linear-gradient(#0c1f17, #07140f); display: flex; flex-direction: column;
+    padding: calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom)); color: var(--text); }
+  #hh .hh-top { display: flex; align-items: center; gap: 8px; }
+  #hh .hh-title { flex: 1; font-weight: 800; font-size: 17px; }
+  #hh .hh-title small { display: block; font-weight: 600; font-size: 12px; color: var(--muted); }
+  #hh .hh-x { width: 38px; height: 38px; border-radius: 50%; background: #183327; font-size: 18px; }
+  #hh .hh-board { display: flex; gap: 6px; justify-content: center; margin: 12px 0 4px; min-height: 60px; }
+  #hh .hh-board .c.empty { background: rgba(255,255,255,.06); border: 1px dashed rgba(255,255,255,.15); box-shadow: none; }
+  #hh .hh-pot { text-align: center; font-weight: 700; font-size: 14px; color: #ffe9a8; min-height: 20px; }
+  #hh .hh-step { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: rgba(0,0,0,.35); border: 1px solid rgba(240,199,94,.35);
+    font-weight: 700; font-size: 15px; text-align: center; min-height: 22px; }
+  #hh .hh-step small { display: block; font-weight: 600; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  #hh .hh-players { display: flex; flex-direction: column; gap: 5px; overflow-y: auto; flex: 1; min-height: 0; }
+  #hh .hh-p { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; background: #12271e; border: 1px solid transparent; }
+  #hh .hh-p.act { border-color: #f0c75e; background: #1b3427; }
+  #hh .hh-p.out { opacity: .45; }
+  #hh .hh-p.won { border-color: #7be3a0; }
+  #hh .hh-cards { display: flex; gap: 3px; width: 63px; flex: none; }
+  #hh .hh-name { flex: 1; min-width: 0; font-weight: 700; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #hh .hh-name small { display: block; font-weight: 600; font-size: 11.5px; color: var(--muted); }
+  #hh .hh-d { display: inline-block; width: 16px; height: 16px; line-height: 16px; border-radius: 50%; background: #fff; color: #111; font-size: 10px; font-weight: 800; text-align: center; margin-left: 4px; vertical-align: 1px; }
+  #hh .hh-r { text-align: right; flex: none; font-size: 13px; font-weight: 700; }
+  #hh .hh-r small { display: block; color: #ffe9a8; font-size: 12px; }
+  #hh .hh-log { max-height: 22vh; overflow-y: auto; margin-top: 8px; font-size: 13px; border-top: 1px solid rgba(255,255,255,.08); padding-top: 6px; }
+  #hh .hh-log div { padding: 4px 6px; border-radius: 6px; color: var(--muted); }
+  #hh .hh-log div.st { color: #ffe9a8; font-weight: 700; margin-top: 4px; }
+  #hh .hh-log div.on { background: #1b3427; color: var(--text); }
+  #hh .hh-ctrl { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 6px; margin-top: 8px; }
+  #hh .hh-ctrl button { padding: 13px 4px; border-radius: 12px; background: #183327; font-weight: 800; font-size: 15px; }
+  #hh .hh-ctrl button.big { background: #2d6a45; font-size: 20px; }
+  #hh .hh-ctrl button:disabled { opacity: .35; }
+  #hh .hh-empty { margin: auto; color: var(--muted); text-align: center; }
   .menu-btn { display: block; width: 100%; text-align: left; padding: 14px; border-radius: 12px; background: #183327; margin-bottom: 8px; font-weight: 600; font-size: 16px; }
   .menu-btn.danger { color: #ff9b91; }
   /* peel reveal */
@@ -6170,6 +6203,143 @@ const canRebuy = () => !midHand() && rebuyAmount() > 0;
 function closeSheet() { sheet = null; $('sheet-root').innerHTML = ''; chatBuilt = false; }
 
 // =====================================================================
+// hand history: replay any hand played at this table, move by move
+// =====================================================================
+const HH = { list: [], idx: -1, hand: null, steps: [], k: 0, cache: {} };
+async function hhGet(q) {
+  const r = await fetch(`/api/history?table=${encodeURIComponent(me.table)}&token=${encodeURIComponent(me.token)}${q || ''}`, { cache: 'no-store' });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'Could not load the hand history');
+  return d;
+}
+async function openHistory() {
+  let el = $('hh');
+  if (!el) { el = document.createElement('div'); el.id = 'hh'; document.body.appendChild(el); }
+  el.innerHTML = '<div class="hh-top"><div class="hh-title">Hand history</div><button class="hh-x" id="hh-x" aria-label="Close">✕</button></div><div class="hh-empty">Loading…</div>';
+  $('hh-x').onclick = closeHistory;
+  try {
+    HH.list = (await hhGet('')).hands || [];
+    if (!HH.list.length) { el.querySelector('.hh-empty').textContent = 'No hands finished yet. Play a hand and it will be here.'; return; }
+    await hhShow(HH.list.length - 1);   // the latest hand, from the start
+  } catch (e) { const em = el.querySelector('.hh-empty'); if (em) em.textContent = e.message; }
+}
+function closeHistory() { const el = $('hh'); if (el) el.remove(); }
+async function hhShow(idx) {
+  idx = Math.max(0, Math.min(HH.list.length - 1, idx));
+  const no = HH.list[idx].no;
+  const hand = HH.cache[no] || (HH.cache[no] = (await hhGet('&no=' + no)).hand);
+  HH.idx = idx; HH.hand = hand; HH.steps = hhSteps(hand); HH.k = 0;
+  hhRender();
+}
+// the moves worth stepping through (bets going into the pot happen between them)
+function hhSteps(hand) {
+  const nm = id => hand.names[id] || '?';
+  const fmt = x => hand.tourney ? chipsFmt(x) : money(x);
+  const steps = [];
+  let street = 'Preflop';
+  hand.log.forEach((e, i) => {
+    let text = '', sub = '', actor = null;
+    if (e.t === 'blind') { actor = e.id; text = `${nm(e.id)} posts ${e.label === 'SB' ? 'the small blind' : e.label === 'BB' ? 'the big blind' : 'a straddle'} ${fmt(e.add)}`; }
+    else if (e.t === 'ante') text = 'Everyone puts in the ante';
+    else if (e.t === 'deal') text = 'The cards are dealt';
+    else if (e.t === 'act') {
+      actor = e.id;
+      const verb = { fold: 'folds', check: 'checks', call: `calls ${fmt(e.add)}`, bet: `bets ${fmt(e.bet)}`, raise: `raises to ${fmt(e.bet)}`, allin: `is all-in (${fmt(e.bet)})` }[e.action] || e.label;
+      text = `${nm(e.id)} ${verb}`;
+    }
+    else if (e.t === 'board') { street = e.street === 'flop' ? 'Flop' : e.street === 'turn' ? 'Turn' : 'River'; text = `${street}: ${(e.street === 'flop' ? e.cards : e.cards.slice(-1)).map(cardName).join(' ')}`; }
+    else if (e.t === 'reveal') text = 'Everyone all-in turns their cards over';
+    else if (e.t === 'refund') { actor = e.id; text = `${fmt(e.amount)} goes back to ${nm(e.id)} (nobody called it)`; }
+    else if (e.t === 'win') {
+      const ws = e.result.winners || [];
+      text = ws.map(w => `${nm(w.id)} wins ${fmt(w.amount)}`).join(' · ');
+      sub = ws.map(w => w.hand).filter(Boolean).join(' · ');
+      street = 'Result';
+    }
+    else if (e.t === 'show') { actor = e.id; text = `${nm(e.id)} shows ${e.cards.filter(c => c !== '??').map(cardName).join(' ')}`; }
+    else if (e.t === 'bounty') { actor = e.id; text = `${nm(e.id)} collects the 7-2 bounty`; }
+    else if (e.t === 'squid') { actor = e.id; text = `${nm(e.id)} wins the squid bonus`; }
+    else return;
+    steps.push({ i, text, sub, actor, street });
+  });
+  return steps;
+}
+// the table as it stood after log entry `upto`
+function hhState(hand, upto) {
+  const st = { stacks: {}, bets: {}, folded: {}, label: {}, board: [], pot: 0, shown: {}, winners: null };
+  for (let i = 0; i <= upto; i++) {
+    const e = hand.log[i];
+    if (e.t === 'start') st.stacks = { ...e.stacks };
+    else if (e.t === 'ante') { Object.assign(st.stacks, e.stacks || {}); st.pot = e.collected || st.pot; }
+    else if (e.t === 'blind' || e.t === 'act') {
+      st.stacks[e.id] = e.stack; st.bets[e.id] = e.bet; st.label[e.id] = e.label;
+      if (e.action === 'fold') st.folded[e.id] = true;
+    }
+    else if (e.t === 'collect') { st.pot = e.collected; st.bets = {}; }
+    else if (e.t === 'board') { st.board = e.cards.slice(); for (const id in st.label) if (!/Fold|All-in/.test(st.label[id])) st.label[id] = ''; }
+    else if (e.t === 'refund') { st.stacks[e.id] = e.stack; if (e.fromBet) st.bets[e.id] = Math.max(0, (st.bets[e.id] || 0) - e.amount); else st.pot = Math.max(0, st.pot - e.amount); }
+    else if (e.t === 'reveal') Object.assign(st.shown, e.cards || {});
+    else if (e.t === 'win') {
+      Object.assign(st.stacks, e.stacks || {}); st.winners = e.result.winners || [];
+      for (const [id, x] of Object.entries(e.result.shown || {})) if (x && x.cards) st.shown[id] = x.cards;
+      st.pot = st.pot + Object.values(st.bets).reduce((a, b) => a + (b || 0), 0); st.bets = {};
+    }
+    else if (e.t === 'show') st.shown[e.id] = e.cards;
+    else if ((e.t === 'bounty' || e.t === 'squid') && e.stack != null) st.stacks[e.id] = e.stack;
+  }
+  return st;
+}
+function hhRender() {
+  const el = $('hh'), hand = HH.hand;
+  if (!el || !hand) return;
+  const step = HH.steps[HH.k] || { i: hand.log.length - 1, text: '', street: '' };
+  const st = hhState(hand, step.i);
+  const fmt = x => hand.tourney ? chipsFmt(x) : money(x);
+  const meId = S && S.you && S.you.id;
+  const start = hand.log.find(e => e.t === 'start');
+  const order = (start && start.order) || hand.order;
+  const board = [0, 1, 2, 3, 4].map(j => cardHtml(st.board[j] || null, 'sm')).join('');
+  const winIds = new Set((st.winners || []).map(w => w.id));
+  const rows = order.map(id => {
+    const mine = id === meId;
+    const cards = mine && hand.mine && hand.mine.length ? hand.mine : st.shown[id] || null;
+    const cardsHtml = st.folded[id] && !mine ? '' : (cards || ['??', '??']).map(c => cardHtml(c, 'sm')).join('');
+    const bet = st.bets[id] || 0;
+    return `<div class="hh-p${step.actor === id ? ' act' : ''}${st.folded[id] ? ' out' : ''}${winIds.has(id) ? ' won' : ''}">
+      <div class="hh-cards">${cardsHtml}</div>
+      <div class="hh-name">${esc(hand.names[id] || '?')}${mine ? ' (you)' : ''}${id === hand.dealerId ? '<span class="hh-d">D</span>' : ''}<small>${esc(st.label[id] || '')}</small></div>
+      <div class="hh-r">${fmt(st.stacks[id] || 0)}${bet ? `<small>bet ${fmt(bet)}</small>` : ''}</div></div>`;
+  }).join('');
+  const when = new Date(hand.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  let lastStreet = '';
+  const log = HH.steps.map((x, j) => {
+    const head = x.street !== lastStreet ? `<div class="st">${esc(x.street)}</div>` : '';
+    lastStreet = x.street;
+    return `${head}<div data-k="${j}" class="${j === HH.k ? 'on' : ''}">${esc(x.text)}</div>`;
+  }).join('');
+  el.innerHTML = `<div class="hh-top"><div class="hh-title">Hand #${hand.no}<small>${HH.idx + 1} of ${HH.list.length} · ${when} · blinds ${fmt(hand.sb)}/${fmt(hand.bb)}</small></div>
+      <button class="hh-x" id="hh-x" aria-label="Close">✕</button></div>
+    <div class="hh-board">${board}</div>
+    <div class="hh-pot">${st.pot ? `Pot ${fmt(st.pot)}` : ''}</div>
+    <div class="hh-step">${esc(step.text)}${step.sub ? `<small>${esc(step.sub)}</small>` : ''}<small>Step ${HH.k + 1} of ${HH.steps.length}</small></div>
+    <div class="hh-players">${rows}</div>
+    <div class="hh-log">${log}</div>
+    <div class="hh-ctrl">
+      <button id="hh-prev" ${HH.idx <= 0 ? 'disabled' : ''}>⏮ Prev</button>
+      <button class="big" id="hh-back" ${HH.k <= 0 ? 'disabled' : ''} aria-label="Back">◀</button>
+      <button class="big" id="hh-fwd" ${HH.k >= HH.steps.length - 1 ? 'disabled' : ''} aria-label="Forward">▶</button>
+      <button id="hh-next" ${HH.idx >= HH.list.length - 1 ? 'disabled' : ''}>Next ⏭</button>
+    </div>`;
+  $('hh-x').onclick = closeHistory;
+  $('hh-back').onclick = () => { if (HH.k > 0) { HH.k--; hhRender(); } };
+  $('hh-fwd').onclick = () => { if (HH.k < HH.steps.length - 1) { HH.k++; hhRender(); } };
+  $('hh-prev').onclick = () => hhShow(HH.idx - 1).catch(e => toast(e.message));
+  $('hh-next').onclick = () => hhShow(HH.idx + 1).catch(e => toast(e.message));
+  el.querySelectorAll('.hh-log [data-k]').forEach(d => d.onclick = () => { HH.k = +d.dataset.k; hhRender(); });
+  const on = el.querySelector('.hh-log .on'); if (on) on.scrollIntoView({ block: 'nearest' });
+}
+
+// =====================================================================
 // chat
 // =====================================================================
 let lastChatSeq = null, unread = 0, chatBuilt = false;
@@ -6336,6 +6506,7 @@ function renderSheet() {
       ${mine.sittingOut ? `<button class="menu-btn" id="m-sitin">Sit back in</button>` : `<button class="menu-btn" id="m-sitout">Sit out from next hand</button>`}
       ${S.seats.length >= 3 ? `<button class="menu-btn" id="m-straddle">Straddle: ${S.you.straddle ? 'On' : 'Off'}</button>` : ''}
       <button class="menu-btn" id="m-results">${t.tourney ? 'Standings' : 'Results'}</button>
+      <button class="menu-btn" id="m-history">Hand history</button>
       ${canRebuy() ? `<button class="menu-btn" id="m-rebuy">${rebuyLabel()}</button>` : ''}
       <button class="menu-btn" id="m-sound">Sound: ${Sound.on ? 'On' : 'Off'}</button>
       ${S.you.isHost || !S.seats.some(p => !p.bot && p.id !== S.you.id) ? `<button class="menu-btn" id="m-speed">Speed: ${t.speed === 'normal' ? 'Normal' : 'Turbo'}</button>` : ''}
@@ -6360,6 +6531,7 @@ function renderSheet() {
   on('m-straddle', () => { post('action', { tableId: me.table, token: me.token, type: 'straddle', on: !S.you.straddle }).catch(e => toast(e.message)); closeSheet(); });
   on('m-rebuy', () => { send('rebuy'); closeSheet(); toast(`Rebought ${money(rebuyAmount())}`); });
   on('m-results', () => { sheet = 'results'; renderSheet(); });
+  on('m-history', () => { closeSheet(); openHistory(); });
   on('m-sound', () => { Sound.toggle(); renderSoundBtn(); renderSheet(); });
   on('m-speed', () => {
     const speed = S.table.speed === 'normal' ? 'turbo' : 'normal';
