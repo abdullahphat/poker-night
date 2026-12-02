@@ -66,6 +66,7 @@
   .hint { color: var(--muted); font-size: 13px; margin: 10px 0 0; line-height: 1.4; }
   .err { color: #ff9b91; font-size: 14px; margin-top: 10px; min-height: 1em; }
   .err.wake { color: #ffe9a8; }
+  .ver { text-align: center; color: rgba(255,255,255,.28); font-size: 11px; margin: 14px 0 4px; letter-spacing: .04em; }
   .input.need { border-color: #ff9b91; box-shadow: 0 0 0 3px rgba(255,155,145,.25); }
   .btn.nope { animation: nope .35s ease; }
   @keyframes nope { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }   /* "waking the server up" is news, not an error */
@@ -1056,6 +1057,7 @@
       <button id="code-btn" class="btn btn-dark" style="margin:0">Join</button>
     </div>
   </div>
+  <p class="ver" id="ver"></p>
 </div>
 
 <!-- ============ GAME ============ -->
@@ -1711,6 +1713,7 @@ function connect() {
 // The version of the app this page is (the server stamps it in when it sends the page). If the server has
 // been updated since this page was opened, reload to the new version as soon as you're not playing a hand.
 const BUILD = '__BUILD__';
+try { document.getElementById('ver').textContent = 'Version ' + (BUILD.startsWith('__') ? 'dev' : BUILD.slice(0, 6)); } catch (e) {}
 // Phones only allow sound after a tap, and a reload needs a fresh tap. So the start screen updates itself to the
 // latest version straight away (when the app opens, comes back to the front, and every minute while it's showing),
 // before you tap Create or Join: that tap then switches sound on for the table, instead of the table starting silent.
@@ -1725,6 +1728,21 @@ function checkVersionOnHome() {
   }).catch(() => {});
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersionOnHome(); });
+// iPhone home-screen app: reopening it often brings back the old page from memory, sometimes with a connection
+// that no longer works, so taps could go nowhere and the update check never got through. On the start screens,
+// coming back after more than a minute away loads the page fresh (latest version, working connection).
+// Never at a table: that has its own reconnect.
+let hiddenAt = 0;
+function freshStart() {
+  if (!$('game').classList.contains('hidden') || entering || reloadIfOutdated.going) return false;
+  reloadIfOutdated.going = true; location.reload(); return true;
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (hiddenAt && Date.now() - hiddenAt > 60e3) freshStart();
+  hiddenAt = 0;
+});
+window.addEventListener('pageshow', e => { if (e.persisted) freshStart(); });   // restored from the back-forward cache
 window.addEventListener('pageshow', checkVersionOnHome);
 setInterval(checkVersionOnHome, 60e3);
 setTimeout(checkVersionOnHome, 400);
