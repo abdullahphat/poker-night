@@ -1520,18 +1520,6 @@ const Sound = (() => {
     chipsIn(t, level = 1) { sample('chipsin', t, { gain: MIX.chipsin * level }); },
     // a heartbeat: one lub-dub from your recording (the first beat in it)
     heartbeat(t, level = 1) { sample('heartbeat', t, { gain: MIX.heartbeat * level }); },
-    // the nuts: a bright rising chime (four quick bell notes up a major chord, the top one ringing on with a shimmer),
-    // over a warm low note
-    nuts(t) {
-      const notes = [784, 988, 1175, 1568];                 // G5 B5 D6 G6
-      notes.forEach((f, i) => {
-        const at = t + i * 0.075, last = i === notes.length - 1;
-        tone(at, { freq: f, dur: last ? 0.9 : 0.28, gain: last ? 0.2 : 0.16, attack: 0.004, type: 'triangle' });
-        tone(at, { freq: f * 2, dur: last ? 0.6 : 0.16, gain: 0.05, attack: 0.003 });     // bell overtone
-      });
-      tone(t + 0.225, { freq: 1568 * 1.5, dur: 0.7, gain: 0.04, attack: 0.02 });        // shimmer above the top note
-      tone(t, { freq: 196, dur: 0.7, gain: 0.14, attack: 0.01 });                         // warm G3 underneath
-    },
     // a deep boom (MONSTER POT)
     boom(t) { tone(t, { freq: 62, to: 28, dur: 0.7, gain: 0.9, attack: 0.005 }); tone(t, { freq: 124, to: 50, dur: 0.35, gain: 0.35, attack: 0.004 }); },
     // the blinds going in: one chip clack each (your recording: the 3rd clack for the small blind, the 1st for the big)
@@ -2273,7 +2261,7 @@ function checkNuts() {
   nutsSeen = { no: M.no, value: info.value };
   const els = [...myCardEls().filter(el => info.cards.includes(el.dataset.c)),
     ...[...document.querySelectorAll('.board .slot .c:not(.empty)')].filter(el => info.cards.includes(el.dataset.c))];
-  if (shineCards(els, 'The nuts')) Sound.play('nuts');
+  shineCards(els, 'The nuts');
 }
 const myCardEls = () => [...document.querySelectorAll('#me-area .slot .c:not(.ghost):not(.back)')];
 // Gold glow + light sweep over the cards, a few sparkles, a small label and the shine sound. Drawn on the effects
@@ -5755,7 +5743,7 @@ function monsterPot(total, who) {
     { duration: 420, delay: D(480), iterations: Math.max(4, Math.floor((fxMs - D(480) - 420) / 420)), direction: 'alternate', easing: 'ease-in-out' });
   setTimeout(() => el.animate([{ transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }, { transform: 'translate(-50%,-62%) scale(1.08)', opacity: 0 }],
     { duration: 420, easing: 'ease-in', fill: 'forwards' }).finished.then(() => el.remove(), () => el.remove()), fxMs - 420);
-  Sound.play('boom'); Sound.play('potWin', 0.05, 1.4); Sound.play('chips', 0.18, 0.5);
+  Sound.play('boom'); Sound.play('shine'); Sound.play('potWin', 0.05, 1.4); Sound.play('chips', 0.18, 0.5);   // shine: the nuts sound
   setTimeout(() => shakeScreen(10, 520), 120);
   // a quick flash across the whole screen as the pot is won
   const flash = document.createElement('div');
