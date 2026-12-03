@@ -279,6 +279,8 @@
   .monster .mp-sub { display: inline-block; margin-top: 12px; padding: 5px 14px; border-radius: 999px; background: rgba(0,0,0,.6);
     border: 1px solid rgba(255,214,110,.6); color: #fff; font-weight: 800; font-size: 17px; white-space: nowrap; }
   .monster .mp-sub b { color: #ffd34d; }
+  .mp-flash { position: fixed; inset: 0; z-index: 31; pointer-events: none; opacity: 0;
+    background: radial-gradient(circle at 50% 42%, #fffbe6 0%, #ffe27a 45%, rgba(255,200,60,.85) 100%); }
   .mp-chip { position: fixed; z-index: 29; pointer-events: none; width: 22px; height: 22px; border-radius: 50%; transform: translate(-50%, -50%);
     background: radial-gradient(circle, var(--c) 0 38%, #fff 39% 46%, var(--c) 47% 100%); border: 2px dashed rgba(255,255,255,.85); box-shadow: 0 2px 4px rgba(0,0,0,.5); }
   /* sweating an all-in bluff: the screen edges pulse red with your heartbeat (your phone only) */
@@ -5741,16 +5743,24 @@ function monsterPot(total, who) {
     { duration: 420, easing: 'ease-in', fill: 'forwards' }).finished.then(() => el.remove(), () => el.remove()), D(480) + 1900);
   Sound.play('boom'); Sound.play('potWin', 0.05, 1.4); Sound.play('chips', 0.18, 0.5);
   setTimeout(() => shakeScreen(10, 520), 120);
-  // the table flashes gold for as long as the banner is up
+  // a quick flash across the whole screen as the pot is won
+  const flash = document.createElement('div');
+  flash.className = 'mp-flash';
+  document.body.appendChild(flash);
+  flash.animate([{ opacity: 0 }, { opacity: 0.9, offset: 0.25 }, { opacity: 0 }], { duration: 260, easing: 'ease-out', fill: 'both' })
+    .finished.then(() => flash.remove(), () => flash.remove());
+  // the table flashes gold a few times, then holds solid gold for as long as the banner is up
   const gold = qs('.felt.felt-gold');
   if (gold) {
     const total = D(480) + 1900 + 420, base = +getComputedStyle(gold).opacity || 0, kf = [{ opacity: base, filter: 'brightness(1)', boxShadow: 'none' }];
     const glow = a => `0 0 0 2px #2a1a06, 0 0 ${Math.round(30 * a)}px ${Math.round(8 * a)}px rgba(255,205,60,${(0.85 * a).toFixed(2)}), inset 0 0 70px rgba(60,30,0,.45)`;
-    const beats = Math.max(4, Math.round((total - 420) / 260));
-    for (let i = 1; i <= beats; i++) {
+    const flashes = 5, flashMs = 120;
+    for (let i = 1; i <= flashes; i++) {
       const on = i % 2 === 1;
-      kf.push({ opacity: on ? 1 : 0.72, filter: `brightness(${on ? 1.5 : 1.05})`, boxShadow: glow(on ? 1 : 0.45), offset: (i / beats) * (total - 420) / total });
+      kf.push({ opacity: on ? 1 : 0.55, filter: `brightness(${on ? 1.55 : 1})`, boxShadow: glow(on ? 1 : 0.4), offset: i * flashMs / total });
     }
+    const hold = { opacity: 1, filter: 'brightness(1.2)', boxShadow: glow(0.8) };
+    kf.push({ ...hold, offset: (flashes * flashMs + 80) / total }, { ...hold, offset: (total - 300) / total });
     kf.push({ opacity: base, filter: 'brightness(1)', boxShadow: 'none' });
     gold.animate(kf, { duration: total, easing: 'ease-in-out' });
   }
