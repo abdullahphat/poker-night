@@ -279,6 +279,43 @@
   .monster .mp-sub { display: inline-block; margin-top: 12px; padding: 5px 14px; border-radius: 999px; background: rgba(0,0,0,.6);
     border: 1px solid rgba(255,214,110,.6); color: #fff; font-weight: 800; font-size: 17px; white-space: nowrap; }
   .monster .mp-sub b { color: #ffd34d; }
+  /* throwables */
+  .tw-btn { position: absolute; left: 8px; bottom: 4px; z-index: 6; width: 42px; height: 42px; border-radius: 50%; border: 1.5px solid rgba(255,220,120,.55);
+    background: radial-gradient(circle at 35% 30%, #2c5a43, #14301f); box-shadow: 0 3px 10px rgba(0,0,0,.45); font-size: 21px; line-height: 1; padding: 0;
+    display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; }
+  .tw-btn:active { transform: scale(.9); }
+  #tw-shade { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.25); }
+  #tw-menu { position: fixed; left: 10px; right: 10px; bottom: calc(150px + var(--safe-b, 0px)); z-index: 41; background: #10261b; border: 1.5px solid rgba(255,220,120,.45);
+    border-radius: 18px; padding: 10px 8px 12px; box-shadow: 0 10px 30px rgba(0,0,0,.6); animation: tw-in .22s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes tw-in { from { transform: translateY(14px) scale(.96); opacity: 0; } }
+  #tw-menu .tw-title { color: #f1e6c8; font-weight: 800; font-size: 14px; text-align: center; margin-bottom: 8px; }
+  #tw-menu .tw-opts { display: flex; justify-content: space-between; gap: 4px; }
+  #tw-menu button { flex: 1; min-width: 0; background: #1c3d2c; border: 0; border-radius: 14px; padding: 8px 2px 7px; color: #e9e2cc; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  #tw-menu button:active { transform: scale(.92); background: #275139; }
+  #tw-menu small { font: 700 10px/1.1 -apple-system, system-ui, sans-serif; text-align: center; }
+  .tw-ic { font-size: 28px; line-height: 30px; height: 30px; display: inline-flex; align-items: center; }
+  #tw-pick { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.28); }
+  #tw-pick .tw-hint { position: fixed; left: 50%; top: calc(60px + var(--safe-t, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; white-space: nowrap;
+    background: #10261b; border: 1.5px solid rgba(255,220,120,.6); color: #fff; font-weight: 800; font-size: 15px; padding: 6px 8px 6px 14px; border-radius: 22px; }
+  #tw-pick .tw-hint .tw-ic { font-size: 22px; height: 24px; }
+  #tw-pick .tw-hint .tw-ic svg { width: 22px; height: 22px; }
+  #tw-pick .tw-x { background: #2a3b33; color: #e9e2cc; border: 0; border-radius: 14px; font-weight: 700; font-size: 13px; padding: 6px 10px; }
+  .tw-ring { position: fixed; border-radius: 16px; border: 2.5px solid #ffd34d; box-shadow: 0 0 16px rgba(255,211,77,.8); animation: tw-ring 0.9s ease-in-out infinite alternate; }
+  @keyframes tw-ring { from { opacity: .45; transform: scale(.97); } to { opacity: 1; transform: scale(1.04); } }
+  .tw-layer { position: fixed; inset: 0; z-index: 33; pointer-events: none; overflow: hidden; perspective: 600px; }
+  .tw-obj { position: absolute; left: 0; top: 0; line-height: 1; will-change: transform; }
+  .tw-banana { font-size: 34px; filter: drop-shadow(0 3px 2px rgba(0,0,0,.45)); }
+  .tw-beer { font-size: 36px; filter: drop-shadow(0 4px 3px rgba(0,0,0,.5)); }
+  .tw-fish { font-size: 32px; filter: drop-shadow(0 3px 2px rgba(0,0,0,.45)); }
+  .tw-svg { filter: drop-shadow(0 3px 2px rgba(0,0,0,.4)); }
+  .tw-svg svg { display: block; }
+  .tw-star { color: #ffd84a; font-size: 17px; text-shadow: 0 0 6px rgba(255,220,80,.9), 0 1px 1px rgba(0,0,0,.6); }
+  .tw-spark { color: #fff7c2; font-size: 30px; text-shadow: 0 0 12px #ffe680; }
+  .tw-flash { width: 70px; height: 70px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,220,.95), rgba(140,230,120,.5) 50%, transparent 70%); }
+  .tw-streak { position: absolute; height: 5px; border-radius: 3px; transform-origin: 0 50%; background: linear-gradient(90deg, rgba(255,240,200,0), rgba(255,236,190,.45)); }
+  .tw-foam { width: 7px; height: 7px; border-radius: 50%; background: #fffaf0; box-shadow: 0 0 3px rgba(255,255,255,.8); }
+  .tw-rodsvg { position: absolute; left: 0; top: 0; overflow: visible; filter: drop-shadow(0 3px 2px rgba(0,0,0,.45)); }
+  .rv-caption.tw-caption { border-color: #ffd34d; box-shadow: 0 4px 18px rgba(0,0,0,.5), 0 0 16px rgba(255,211,77,.4); background: rgba(16,30,22,.92); }
   .mp-flash { position: fixed; inset: 0; z-index: 31; pointer-events: none; opacity: 0;
     background: radial-gradient(circle at 50% 42%, #fffbe6 0%, #ffe27a 45%, rgba(255,200,60,.85) 100%); }
   .mp-chip { position: fixed; z-index: 29; pointer-events: none; width: 22px; height: 22px; border-radius: 50%; transform: translate(-50%, -50%);
@@ -1209,6 +1246,7 @@
   <div class="felt-wrap" id="felt-wrap">
     <div class="felt"></div>
     <div class="felt felt-gold"></div>
+    <button class="tw-btn" id="tw-btn" aria-label="Throw something">🍌</button>
     <div class="center" id="center"></div>
     <div id="seats"></div>
   </div>
@@ -1520,6 +1558,24 @@ const Sound = (() => {
     chipsIn(t, level = 1) { sample('chipsin', t, { gain: MIX.chipsin * level }); },
     // a heartbeat: one lub-dub from your recording (the first beat in it)
     heartbeat(t, level = 1) { sample('heartbeat', t, { gain: MIX.heartbeat * level }); },
+    // throwables (synthesised): the whoosh of something flying, a banana's squish, a cash bundle bursting into notes,
+    // a horseshoe's clang and the dizzy twinkle, a glass sliding then clinking, and the fishing rod's splash, reel and snap
+    twWhoosh(t, level = 1) { noise(t, { dur: 0.3, type: 'bandpass', freq: 600, to: 2600, q: 0.9, gain: 0.32 * level, attack: 0.07 }); },
+    twSquish(t) { noise(t, { dur: 0.14, type: 'lowpass', freq: 900, to: 300, q: 0.7, gain: 0.55, attack: 0.004 }); tone(t, { freq: 210, to: 95, dur: 0.14, gain: 0.25, attack: 0.004 }); },
+    twCash(t) {
+      noise(t, { dur: 0.09, type: 'lowpass', freq: 1400, q: 0.6, gain: 0.5, attack: 0.003 }); tone(t, { freq: 140, to: 70, dur: 0.12, gain: 0.2, attack: 0.003 });
+      for (let i = 0; i < 9; i++) noise(t + 0.04 + i * 0.06 + Math.random() * 0.03, { dur: 0.06, type: 'bandpass', freq: 3800 + Math.random() * 2500, q: 1.4, gain: 0.16 * (1 - i / 12), attack: 0.004 });
+    },
+    twClang(t) {
+      noise(t, { dur: 0.03, freq: 5200, q: 2, gain: 0.35, attack: 0.001 });
+      [[1180, 0.18, 0.9], [1660, 0.11, 0.7], [2430, 0.08, 0.55], [3290, 0.05, 0.4]].forEach(([f, g, d]) => tone(t, { freq: f, dur: d, gain: g, attack: 0.002, type: 'triangle' }));
+    },
+    twDizzy(t) { for (let i = 0; i < 8; i++) tone(t + i * 0.16, { freq: i % 2 ? 2637 : 2093, dur: 0.12, gain: 0.05, attack: 0.01 }); },
+    twSlide(t) { noise(t, { dur: 0.95, type: 'bandpass', freq: 700, to: 260, q: 0.8, gain: 0.3, attack: 0.05 }); },
+    twClink(t) { tone(t, { freq: 2950, dur: 0.28, gain: 0.12, attack: 0.002 }); tone(t, { freq: 4410, dur: 0.2, gain: 0.06, attack: 0.002 }); tone(t + 0.07, { freq: 3120, dur: 0.18, gain: 0.05, attack: 0.002 }); },
+    twSplash(t) { noise(t, { dur: 0.4, type: 'bandpass', freq: 1800, to: 500, q: 0.6, gain: 0.4, attack: 0.01 }); },
+    twReel(t) { for (let i = 0; i < 26; i++) noise(t + i * 0.095, { dur: 0.014, freq: 3400, q: 6, gain: 0.28, attack: 0.001 }); },
+    twSnap(t) { noise(t, { dur: 0.05, type: 'highpass', freq: 2500, q: 0.7, gain: 0.4, attack: 0.001 }); tone(t, { freq: 900, to: 300, dur: 0.1, gain: 0.08, attack: 0.002 }); },
     // a deep boom (MONSTER POT)
     boom(t) { tone(t, { freq: 62, to: 28, dur: 0.7, gain: 0.9, attack: 0.005 }); tone(t, { freq: 124, to: 50, dur: 0.35, gain: 0.35, attack: 0.004 }); },
     // the blinds going in: one chip clack each (your recording: the 3rd clack for the small blind, the 1st for the big)
@@ -1924,6 +1980,7 @@ function receive(st) {
   const em = st.emotes || [];
   if (lastEmoteSeq !== null) em.filter(e => e.seq > lastEmoteSeq).forEach(e => setTimeout(() => showEmote(e), 0));
   lastEmoteSeq = em.reduce((m, e) => Math.max(m, e.seq), lastEmoteSeq || 0);
+  twReceive(st);
   const ch = st.chat || [];
   if (lastChatSeq !== null) { const fresh = ch.filter(m => m.seq > lastChatSeq); if (fresh.length) onNewChat(fresh); }
   lastChatSeq = ch.reduce((m, x) => Math.max(m, x.seq), lastChatSeq || 0);
@@ -5749,6 +5806,323 @@ async function playRevenge(ev) {
   finally { if (--rvRunning === 0) document.querySelectorAll('.rv-stage, .rv-top, .rv-wetfelt, .rv-pool').forEach(x => x.remove()); }
 }
 
+// =====================================================================
+// THROWABLES: just for fun, any time. Tap the little circle, pick something, tap a player: everyone at the table
+// sees it fly from your seat and land on theirs. Never touches the game.
+// =====================================================================
+const THROWABLES = {
+  banana: { icon: '🍌', name: 'Banana', a: 'a banana' },
+  cash: { icon: '💵', name: 'Stack of cash', a: 'a stack of cash' },
+  horseshoe: { icon: null, name: 'Horseshoe', a: 'a horseshoe' },
+  beer: { icon: '🍺', name: 'Beer', a: 'a beer' },
+  fish: { icon: '🎣', name: 'Fish', a: 'a fishing rod' },
+};
+const TW_SVG = {
+  horseshoe: s => `<svg width="${s}" height="${s}" viewBox="0 0 40 40"><path d="M9 5 C2 14 3 26 11 32 C17 37 23 37 29 32 C37 26 38 14 31 5" fill="none" stroke="#4d5660" stroke-width="8"/>
+    <path d="M9 5 C2 14 3 26 11 32 C17 37 23 37 29 32 C37 26 38 14 31 5" fill="none" stroke="#c3ccd5" stroke-width="4.5"/>
+    <path d="M8 8 C4 15 4 24 10 29" fill="none" stroke="#fff" stroke-width="1.2" opacity=".7"/>
+    ${[[6.3, 13], [5.6, 21], [8.6, 28], [33.7, 13], [34.4, 21], [31.4, 28]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.3" fill="#3a424a"/>`).join('')}</svg>`,
+  bundle: () => `<svg width="48" height="30" viewBox="0 0 48 30"><rect x="1" y="8" width="46" height="21" rx="2" fill="#24632f"/><rect x="1" y="4.5" width="46" height="21" rx="2" fill="#3b8f4b"/>
+    <rect x="1" y="1" width="46" height="21" rx="2" fill="#62bd71" stroke="#24632f"/><rect x="4.5" y="4" width="39" height="15" rx="1.5" fill="none" stroke="#24632f"/>
+    <circle cx="24" cy="11.5" r="5" fill="#24632f" opacity=".5"/><rect x="19" y="0" width="10" height="29.5" fill="#efdfae" stroke="#b39552"/></svg>`,
+  bill: () => `<svg width="26" height="14" viewBox="0 0 26 14"><rect x=".5" y=".5" width="25" height="13" rx="1.5" fill="#6cc27a" stroke="#24632f"/>
+    <rect x="3" y="3" width="20" height="8" rx="1" fill="none" stroke="#24632f" stroke-width=".8"/><circle cx="13" cy="7" r="2.6" fill="#24632f" opacity=".55"/></svg>`,
+};
+const twIcon = k => THROWABLES[k].icon || TW_SVG[k](26);
+
+// ---- picking ----
+let twPicking = null;
+function twOpenMenu() {
+  if (!S || !S.you) return;
+  twClose();
+  const m = document.createElement('div');
+  m.id = 'tw-menu';
+  m.innerHTML = `<div class="tw-title">Throw something</div><div class="tw-opts">${Object.keys(THROWABLES).map(k =>
+    `<button data-k="${k}"><span class="tw-ic">${twIcon(k)}</span><small>${THROWABLES[k].name}</small></button>`).join('')}</div>`;
+  const shade = document.createElement('div');
+  shade.id = 'tw-shade';
+  shade.onclick = twClose;
+  document.body.append(shade, m);
+  m.querySelectorAll('button').forEach(b => b.onclick = () => twPickTarget(b.dataset.k));
+}
+function twClose() {
+  twPicking = null;
+  document.querySelectorAll('#tw-menu, #tw-shade, #tw-pick').forEach(e => e.remove());
+}
+function twPickTarget(item) {
+  twClose();
+  const others = S.seats.filter(p => p.id !== S.you.id && plateOf(p.id));
+  if (!others.length) { toast('Nobody else at the table yet'); return; }
+  twPicking = item;
+  const o = document.createElement('div');
+  o.id = 'tw-pick';
+  o.innerHTML = `<div class="tw-hint"><span class="tw-ic">${twIcon(item)}</span> Tap a player <button class="tw-x">Cancel</button></div>`;
+  for (const p of others) {
+    const r = plateOf(p.id).getBoundingClientRect(), ring = document.createElement('div');
+    ring.className = 'tw-ring';
+    Object.assign(ring.style, { left: r.left - 6 + 'px', top: r.top - 6 + 'px', width: r.width + 12 + 'px', height: r.height + 12 + 'px' });
+    ring.dataset.id = p.id;
+    o.appendChild(ring);
+  }
+  o.onclick = e => {
+    const x = e.clientX, y = e.clientY;
+    let best = null, bd = 1e9;
+    for (const p of others) {
+      const pl = plateOf(p.id); if (!pl) continue;
+      const r = pl.getBoundingClientRect();
+      const d = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+      if (d < bd) { bd = d; best = p.id; }
+    }
+    twClose();
+    if (best && bd < 40 && !e.target.closest('.tw-x')) {
+      if (me.table) post('action', { tableId: me.table, token: me.token, type: 'throw', item, to: best }).catch(err => toast(err.message));
+    }
+  };
+  document.body.appendChild(o);
+}
+
+// ---- playing (on every phone) ----
+let lastThrowSeq = null;
+function twReceive(st) {
+  const th = st.throws || [];
+  if (lastThrowSeq !== null) th.filter(e => e.seq > lastThrowSeq).forEach(e => setTimeout(() => playThrow(e), 0));
+  lastThrowSeq = th.reduce((m, e) => Math.max(m, e.seq), lastThrowSeq || 0);
+}
+function twLayer() {
+  const l = document.createElement('div');
+  l.className = 'tw-layer';
+  document.body.appendChild(l);
+  return l;
+}
+function twMk(layer, html, cls = '') {
+  const d = document.createElement('div');
+  d.className = 'tw-obj ' + cls;
+  d.innerHTML = html;
+  layer.appendChild(d);
+  return d;
+}
+const twAt = (x, y, extra = '') => `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) ${extra}`;
+const twWait = ms => new Promise(r => setTimeout(r, ms));
+const twDone = a => a.finished.catch(() => {});
+// a flight along an arc (a -> b, bowed up by lift), spinning `turns` times
+function twFly(el, a, b, { lift = 80, turns = 1, ms = 600, s0 = 1, s1 = 1, ease = t => t, endRot = 0 } = {}) {
+  const path = rvArc(a, b, lift), kf = [];
+  for (let i = 0; i <= 14; i++) {
+    const t = ease(i / 14), p = path(t);
+    kf.push({ transform: twAt(p.x, p.y, `rotate(${(t * turns * 360 + endRot * t).toFixed(0)}deg) scale(${(s0 + (s1 - s0) * t).toFixed(3)})`) });
+  }
+  return el.animate(kf, { duration: ms, fill: 'forwards' });
+}
+async function playThrow(ev) {
+  if (!S || !THROWABLES[ev.item]) return;
+  const fromPl = plateOf(ev.from), toPl = plateOf(ev.to);
+  if (!toPl) return;
+  const fr = fromPl ? fromPl.getBoundingClientRect() : null, r = toPl.getBoundingClientRect();
+  const from = fr ? { x: fr.left + fr.width / 2, y: fr.top + fr.height / 2 } : { x: innerWidth / 2, y: 70 };
+  const head = { x: r.left + r.width / 2, y: r.top, r };
+  // who threw what at whom, in a small line under the top bar
+  const name = id => id === S.you.id ? null : (S.seats.find(p => p.id === id) || {}).name || '';
+  const cap = document.createElement('div');
+  cap.className = 'rv-caption tw-caption';
+  const who = name(ev.from), at = name(ev.to);
+  cap.innerHTML = `<b>${esc(who || 'You')}</b> ${who ? 'throws' : 'throw'} ${THROWABLES[ev.item].a} at <b>${esc(at || 'you')}</b>`;
+  const others = document.querySelectorAll('.rv-caption').length;
+  if (others) cap.style.marginTop = (others * 40) + 'px';
+  document.body.appendChild(cap);
+  setTimeout(() => cap.remove(), 2600);
+  const layer = twLayer();
+  try { await ({ banana: twBanana, cash: twCash, horseshoe: twHorseshoe, beer: twBeer, fish: twFish })[ev.item](layer, from, head, toPl); }
+  catch (e) { console.error('throw', e); }
+  finally { layer.remove(); }
+}
+function twBump(plate, dx = 0, dy = 4) {
+  const seat = plate.closest('.seat') || plate;
+  seat.animate([{ translate: '0 0' }, { translate: `${dx}px ${dy}px`, offset: 0.3 }, { translate: `${-dx * 0.4}px ${-dy * 0.4}px`, offset: 0.65 }, { translate: '0 0' }],
+    { duration: 300, easing: 'ease-out' });
+}
+
+// Banana: flies over spinning, lands on their name plate with a squish and sits there for 3 s, then slides off.
+async function twBanana(layer, from, head, plate) {
+  const el = twMk(layer, '🍌', 'tw-banana');
+  const land = { x: head.x + 4, y: head.y - 6 };
+  Sound.play('twWhoosh');
+  await twDone(twFly(el, from, land, { lift: Math.max(70, Math.hypot(land.x - from.x, land.y - from.y) * 0.35), turns: 2, ms: 650, endRot: -25, s0: 0.8, s1: 1 }));
+  Sound.play('twSquish'); twBump(plate, 0, 5);
+  const sit = (sx, sy, rot, y = 0) => ({ transform: twAt(land.x, land.y + y, `rotate(${rot}deg) scale(${sx}, ${sy})`) });
+  await twDone(el.animate([sit(1, 1, -25), sit(1.25, 0.7, -25, 4), sit(0.92, 1.1, -25), sit(1.04, 0.96, -25), sit(1, 1, -25)], { duration: 320, fill: 'forwards' }));
+  el.animate([sit(1, 1, -25), sit(1, 1, -19), sit(1, 1, -27), sit(1, 1, -23), sit(1, 1, -25)], { duration: 1500, iterations: 2, easing: 'ease-in-out' });
+  await twWait(3000);
+  await twDone(el.animate([sit(1, 1, -25), { transform: twAt(land.x + 26, land.y + 34, 'rotate(40deg)'), opacity: 0 }], { duration: 380, easing: 'ease-in', fill: 'forwards' }));
+}
+
+// Stack of cash: the bundle hits them and bursts into notes that flutter down around them for a couple of seconds.
+async function twCash(layer, from, head, plate) {
+  const r = head.r, hit = { x: head.x, y: r.top + r.height / 2 };
+  const el = twMk(layer, TW_SVG.bundle(), 'tw-svg');
+  Sound.play('twWhoosh');
+  await twDone(twFly(el, from, hit, { lift: Math.max(60, Math.hypot(hit.x - from.x, hit.y - from.y) * 0.3), turns: 1.25, ms: 560, s0: 0.85, s1: 1.1 }));
+  el.remove();
+  Sound.play('twCash'); twBump(plate, 0, 5);
+  const flash = twMk(layer, '', 'tw-flash');
+  flash.animate([{ transform: twAt(hit.x, hit.y, 'scale(.3)'), opacity: 0.9 }, { transform: twAt(hit.x, hit.y, 'scale(1.6)'), opacity: 0 }], { duration: 320, fill: 'forwards' });
+  const jobs = [];
+  for (let i = 0; i < 28; i++) {
+    const b = twMk(layer, TW_SVG.bill(), 'tw-svg');
+    const a = (i / 28) * Math.PI * 2 + Math.random() * 0.3, d = 40 + Math.random() * 80;
+    const bx = hit.x + Math.cos(a) * d, by = hit.y + Math.sin(a) * d * 0.7 - 30 - Math.random() * 30;
+    const fall = 70 + Math.random() * 90, dur = 2100 + Math.random() * 700, sway = 10 + Math.random() * 16, ph = Math.random() * 6;
+    const kf = [{ transform: twAt(hit.x, hit.y, 'rotate(0deg) scale(.4)'), opacity: 1, offset: 0 }];
+    kf.push({ transform: twAt(bx, by, `rotate(${(Math.random() * 360 - 180).toFixed(0)}deg) scale(1)`), opacity: 1, offset: 0.13, easing: 'ease-in-out' });
+    for (let k = 1; k <= 8; k++) {
+      const t = k / 8;
+      kf.push({ transform: twAt(bx + Math.sin(ph + t * 7) * sway, by + fall * t, `rotate(${(Math.sin(ph + t * 7) * 35).toFixed(0)}deg) rotateX(${(t * 540).toFixed(0)}deg)`),
+        opacity: t > 0.75 ? 1 - (t - 0.75) * 4 : 1, offset: 0.13 + 0.87 * t });
+    }
+    jobs.push(twDone(b.animate(kf, { duration: dur, delay: Math.random() * 60, fill: 'forwards' })));
+  }
+  await Promise.all(jobs);
+}
+
+// Horseshoe: flies in fast, clangs off their head and bounces away; dizzy stars circle their seat for a few seconds.
+async function twHorseshoe(layer, from, head, plate) {
+  const hit = { x: head.x, y: head.y + 6 };
+  const el = twMk(layer, TW_SVG.horseshoe(40), 'tw-svg');
+  Sound.play('twWhoosh', 0, 1.3);
+  await twDone(twFly(el, from, hit, { lift: 25, turns: 2.5, ms: 330, s0: 0.9, s1: 1.1 }));
+  Sound.play('twClang'); twBump(plate, 0, 7);
+  const spark = twMk(layer, '✦', 'tw-spark');
+  spark.animate([{ transform: twAt(hit.x, hit.y - 4, 'scale(.4) rotate(0deg)'), opacity: 1 }, { transform: twAt(hit.x, hit.y - 4, 'scale(2.2) rotate(60deg)'), opacity: 0 }], { duration: 300, fill: 'forwards' });
+  const away = { x: hit.x + (hit.x < innerWidth / 2 ? -1 : 1) * 70 + (hit.x - from.x) * 0.2, y: hit.y - 90 };
+  twDone(el.animate([{ transform: twAt(hit.x, hit.y, 'rotate(900deg) scale(1.1)'), opacity: 1 }, { transform: twAt(away.x, away.y, 'rotate(1340deg) scale(.8)'), opacity: 0 }],
+    { duration: 380, easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'forwards' })).then(() => el.remove());
+  // dizzy stars: an orbit around the top of their seat
+  const c = { x: head.x, y: head.y - 4 }, rx = Math.max(30, head.r.width * 0.48), ry = 11, n = 5, lap = 900, total = 2700;
+  const jobs = [];
+  for (let i = 0; i < n; i++) {
+    const s = twMk(layer, i % 2 ? '✦' : '★', 'tw-star');
+    const kf = [];
+    for (let k = 0; k <= 16; k++) {
+      const a = (k / 16) * Math.PI * 2 + (i / n) * Math.PI * 2, front = Math.sin(a);
+      kf.push({ transform: twAt(c.x + Math.cos(a) * rx, c.y + front * ry, `scale(${(0.75 + 0.35 * (front + 1) / 2).toFixed(2)})`), zIndex: front > 0 ? 2 : 0 });
+    }
+    s.animate(kf, { duration: lap, iterations: Infinity });
+    jobs.push(twDone(s.animate([{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }], { duration: total, fill: 'forwards' })));
+  }
+  Sound.play('twDizzy', 0.2);
+  await Promise.all(jobs);
+}
+
+// Beer: a full glass slides across the table and stops next to them, sloshes, and sits there for 3 s.
+async function twBeer(layer, from, head, plate) {
+  const r = head.r, cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const mid = innerWidth / 2, side = Math.abs(cx - mid) < 24 ? 1 : Math.sign(mid - cx);
+  const stop = { x: cx + side * (r.width / 2 + 22), y: r.top - 8 };   // beside their name, clear of their bet
+  const start = { x: from.x + (stop.x - from.x) * 0.08, y: from.y + (stop.y - from.y) * 0.08 };
+  const el = twMk(layer, '🍺', 'tw-beer');
+  const lean = Math.sign(stop.x - start.x) * 8 || 8;
+  // the wet streak it leaves on the felt
+  const len = Math.hypot(stop.x - start.x, stop.y - start.y), ang = Math.atan2(stop.y - start.y, stop.x - start.x) * 180 / Math.PI;
+  const streak = twMk(layer, '', 'tw-streak');
+  Object.assign(streak.style, { width: len + 'px', left: start.x + 'px', top: start.y + 10 + 'px', transform: `rotate(${ang}deg) scaleX(0)` });
+  streak.animate([{ transform: `rotate(${ang}deg) scaleX(0)`, opacity: 0.55 }, { transform: `rotate(${ang}deg) scaleX(1)`, opacity: 0.45, offset: 0.25 }, { transform: `rotate(${ang}deg) scaleX(1)`, opacity: 0 }],
+    { duration: 3800, easing: 'ease-out', fill: 'forwards' });
+  Sound.play('twSlide');
+  await twDone(el.animate([{ transform: twAt(start.x, start.y, `rotate(${-lean}deg) scale(.9)`), opacity: 0 }, { transform: twAt(start.x, start.y, `rotate(${-lean}deg) scale(.95)`), opacity: 1, offset: 0.06 },
+    { transform: twAt(stop.x, stop.y, 'rotate(0deg) scale(1)'), opacity: 1 }], { duration: 950, easing: 'cubic-bezier(.12,.75,.3,1)', fill: 'forwards' }));
+  Sound.play('twClink');
+  const at = rot => ({ transform: twAt(stop.x, stop.y, `rotate(${rot}deg)`) });
+  el.animate([at(0), at(lean * 1.2), at(-lean * 0.7), at(lean * 0.35), at(0)], { duration: 520, easing: 'ease-out', fill: 'forwards' });
+  for (let i = 0; i < 5; i++) {   // a little foam slops over the top
+    const f = twMk(layer, '', 'tw-foam'), dx = (Math.random() - 0.5) * 30;
+    f.animate([{ transform: twAt(stop.x, stop.y - 16, 'scale(1)'), opacity: 1 }, { transform: twAt(stop.x + dx, stop.y + 10 + Math.random() * 8, 'scale(.6)'), opacity: 0 }],
+      { duration: 500 + Math.random() * 200, delay: 40 + i * 40, easing: 'ease-in', fill: 'forwards' });
+  }
+  await twWait(3000);
+  await twDone(el.animate([at(0), { transform: twAt(stop.x, stop.y, 'scale(.85)'), opacity: 0 }], { duration: 350, fill: 'forwards' }));
+}
+
+// Fish: a fishing rod appears by the thrower and casts at the target; something heavy bites, the rod bends and
+// strains while the fish wriggles about on their seat, then the line snaps and it all goes.
+async function twFish(layer, from, head, plate) {
+  const W = innerWidth, H = innerHeight;
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'tw-rodsvg'); svg.setAttribute('width', W); svg.setAttribute('height', H);
+  svg.innerHTML = `<path class="tw-line" fill="none" stroke="rgba(235,235,235,.9)" stroke-width="1.2"/>
+    <path class="tw-rod" fill="none" stroke="#3b2414" stroke-width="5" stroke-linecap="round"/>
+    <path class="tw-rod2" fill="none" stroke="#a9773f" stroke-width="2.4" stroke-linecap="round"/>
+    <path class="tw-grip" fill="none" stroke="#1c1c1c" stroke-width="8" stroke-linecap="round"/>
+    <circle class="tw-reel" r="6" fill="#9aa4ad" stroke="#4a5158" stroke-width="2"/>`;
+  layer.appendChild(svg);
+  const line = svg.querySelector('.tw-line'), rod = svg.querySelector('.tw-rod'), rod2 = svg.querySelector('.tw-rod2'),
+    grip = svg.querySelector('.tw-grip'), reel = svg.querySelector('.tw-reel');
+  const fishAt = { x: head.x, y: head.y + 2 };
+  // the rod: from just beside the thrower's seat, angled up and towards the target
+  const toT = { x: fishAt.x - from.x, y: fishAt.y - from.y }, d0 = Math.hypot(toT.x, toT.y) || 1;
+  const ux = toT.x / d0, uy = toT.y / d0, L = Math.min(120, Math.max(80, d0 * 0.45));
+  const base = { x: from.x + ux * 22, y: from.y + uy * 22 - 6 };
+  const up = (a, rot) => { const c = Math.cos(rot), s = Math.sin(rot); return { x: a.x * c - a.y * s, y: a.x * s + a.y * c }; };
+  // tilt the rod up from the line to the target (towards the top of the screen)
+  const tilt = (ux >= 0 ? -1 : 1) * 0.55;
+  const dirRod = up({ x: ux, y: uy }, tilt);
+  const fish = twMk(layer, '🐟', 'tw-fish');
+  fish.style.opacity = 0;
+  let hook = { ...base };
+  const draw = (back, bend, f, taut) => {
+    // back: 0 normal .. 1 drawn back for the cast; bend: how far the tip is pulled towards the fish
+    const dr = up(dirRod, (ux >= 0 ? -1 : 1) * back * 0.9);
+    const tip0 = { x: base.x + dr.x * L, y: base.y + dr.y * L };
+    const pull = { x: f.x - tip0.x, y: f.y - tip0.y }, pd = Math.hypot(pull.x, pull.y) || 1;
+    const tip = { x: tip0.x + pull.x / pd * bend * L * 0.45, y: tip0.y + pull.y / pd * bend * L * 0.45 };
+    const ctl = { x: base.x + dr.x * L * 0.55, y: base.y + dr.y * L * 0.55 };
+    const g0 = { x: base.x - dr.x * 14, y: base.y - dr.y * 14 }, g1 = { x: base.x + dr.x * 16, y: base.y + dr.y * 16 };
+    const P = (p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+    rod.setAttribute('d', `M${P(g0)} Q${P(ctl)} ${P(tip)}`);
+    rod2.setAttribute('d', `M${P(g1)} Q${P(ctl)} ${P(tip)}`);
+    grip.setAttribute('d', `M${P(g0)} L${P(g1)}`);
+    reel.setAttribute('cx', (base.x + dr.x * 4 - dr.y * 7).toFixed(1)); reel.setAttribute('cy', (base.y + dr.y * 4 + dr.x * 7).toFixed(1));
+    const sag = taut ? 0 : Math.min(40, Math.hypot(f.x - tip.x, f.y - tip.y) * 0.18);
+    const m = { x: (tip.x + f.x) / 2, y: (tip.y + f.y) / 2 + sag };
+    line.setAttribute('d', `M${P(tip)} Q${P(m)} ${P(f)}`);
+  };
+  const frame = fn => new Promise(res => {
+    const t0 = performance.now();
+    const step = now => { if (!layer.isConnected) return res(); if (fn(now - t0) === false) return res(); requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+  svg.style.opacity = 0;
+  svg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: 'forwards' });
+  // wind up, then cast: the hook flies out on the line to the target
+  Sound.play('twWhoosh', 0.3, 0.9);
+  const cast = rvArc(base, fishAt, Math.max(60, d0 * 0.3));
+  await frame(ms => {
+    if (ms < 300) { const k = ms / 300; draw(k, 0, base, false); return; }
+    const k = Math.min(1, (ms - 300) / 480), e = 1 - (1 - k) * (1 - k), back = Math.max(-0.15, 1 - k * 3);
+    hook = cast(e); draw(back, 0, hook, false);
+    return k < 1;
+  });
+  // the bite: the rod bends, the fish wriggles about on their seat, being hauled at and fighting back
+  Sound.play('twSplash'); Sound.play('twReel', 0.15); twBump(plate, 0, -5);
+  fish.style.opacity = 1;
+  const STRUGGLE = 2600;
+  await frame(ms => {
+    const t = ms / 1000, k = Math.min(1, ms / STRUGGLE);
+    const heave = Math.abs(Math.sin(t * 3.4));
+    const fx = fishAt.x + Math.sin(t * 23) * 4 + Math.sin(t * 5) * 6;
+    const fy = fishAt.y - 6 - heave * 22 + Math.sin(t * 31) * 2;
+    const rot = Math.sin(t * 19) * 32 + (fx < fishAt.x ? -10 : 10);
+    fish.style.transform = twAt(fx, fy, `rotate(${rot.toFixed(0)}deg) scaleX(${fishAt.x < base.x ? 1 : -1})`);
+    draw(-0.12 - heave * 0.1, 0.25 + heave * 0.45 + Math.sin(t * 27) * 0.03, { x: fx - 10 * (fishAt.x < base.x ? 1 : -1), y: fy - 2 }, true);
+    return k < 1;
+  });
+  // snap: the line goes, the fish flops back down and everything fades
+  Sound.play('twSnap');
+  const lastF = fish.style.transform;
+  fish.animate([{ transform: lastF, opacity: 1 }, { transform: twAt(fishAt.x, fishAt.y + 14, 'rotate(160deg)'), opacity: 0 }], { duration: 420, easing: 'ease-in', fill: 'forwards' });
+  await frame(ms => { const k = Math.min(1, ms / 260); draw(-0.1 + k * 0.2, 0, hook, false); line.style.opacity = 1 - k; return k < 1; });
+  await twDone(svg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }));
+}
+
 // ---------- MONSTER POT: someone wins a pot of 400 big blinds or more (everyone sees it) ----------
 const MONSTER_BB = 400;
 function monsterPotCheck(ev) {
@@ -6460,6 +6834,7 @@ $('share-btn').onclick = async () => {
 $('menu-btn').onclick = () => { sheet = 'menu'; renderSheet(); };
 $('results-btn').onclick = () => { sheet = 'results'; renderSheet(); };
 $('history-btn').onclick = () => { closeSheet(); openHistory(); };
+$('tw-btn').onclick = e => { e.stopPropagation(); closeSheet(); twOpenMenu(); };
 $('center').addEventListener('click', e => {
   if (!e.target.closest('.board') || !S) return;
   const M = model();

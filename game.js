@@ -202,6 +202,7 @@ const SEVEN_TWO_BB = 5;   // the 7-2 bounty each player pays, in big blinds
 const REVENGES = { poo: 'throws poo at', gun: 'empties a revolver at', hose: 'hoses down', knife: 'stabs', bin: 'dumps a bin of rotten fruit on', slap: 'slaps', smoke: 'blows smoke at' };
 
 // End-of-hand emotes (key -> emoji). One per player per hand.
+const THROWABLES = ['banana', 'cash', 'horseshoe', 'beer', 'fish'];
 const EMOTES = { confused: '😕', angry: '😡', laughing: '😂', freezing: '🥶', fire: '🔥', exploding: '🤯', fighting: '🥊',
   middlefinger: '🖕', vomit: '🤮', shock: '😲', thinking: '🤔',
   nicehand: '👏', gg: '🤝', thanks: '🙏', sorry: '😬', ggs: 'GG', heart: '❤️', kiss: '😘', phew: '😮‍💨' };
@@ -236,6 +237,8 @@ class Table {
     this.departed = [];     // results of players who have left
     this.emotes = [];       // recent emotes, shown on every phone straight away
     this.emoteSeq = 0;
+    this.throws = [];       // recent throwables (banana, cash, ...), played on every phone straight away
+    this.throwSeq = 0;
     this.revenges = {};   // loser id -> { by, hand, until, seen } : a revenge they're still owed
     this.chat = [];         // recent chat messages
     this.chatSeq = 0;
@@ -476,6 +479,19 @@ class Table {
     if (!EMOTES[key]) throw new Error('Unknown emote');
     this.emotes.push({ seq: ++this.emoteSeq, id, key, at: Date.now() });
     if (this.emotes.length > 20) this.emotes.shift();
+  }
+
+  // A throwable: just for fun, any time, at anyone else at the table. Never touches the game.
+  throwItem(id, item, to) {
+    const p = this.player(id);
+    if (!p) throw new Error('Not at this table');
+    if (!THROWABLES.includes(item)) throw new Error('Unknown throwable');
+    if (to === id || !this.player(to)) throw new Error('Pick another player');
+    const now = Date.now();
+    if (p.lastThrow && now - p.lastThrow < 1200) throw new Error('Slow down a little');
+    p.lastThrow = now;
+    this.throws.push({ seq: ++this.throwSeq, from: id, to, item, at: now });
+    if (this.throws.length > 20) this.throws.shift();
   }
 
   addLog(msg) {
@@ -1220,6 +1236,7 @@ class Table {
       log: this.log.slice(-15),
       departed: this.departed,
       emotes: this.emotes.slice(-10),
+      throws: this.throws.slice(-10),
       chat: this.chat.slice(-40),
       shownAfter: h && h.shownAfter ? Object.keys(h.shownAfter) : [],
       now: Date.now(),

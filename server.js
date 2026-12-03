@@ -368,6 +368,7 @@ const api = {
         if (entry.nextHandTimer) startNextHandIn(entry, Math.max(entry.nextHandAt - Date.now(), t.animMs + 1200));
         break;
       case 'emote': t.emote(p.id, String(body.emote || '')); break;
+      case 'throw': t.throwItem(p.id, String(body.item || ''), String(body.to || '')); break;
       case 'rabbit':
         t.rabbit(p.id);
         if (entry.nextHandTimer) startNextHandIn(entry, Math.max(entry.nextHandAt - Date.now(), t.animMs + 1500));
