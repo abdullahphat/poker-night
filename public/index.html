@@ -5738,7 +5738,7 @@ function monsterPot(total, who) {
   el.animate([{ transform: 'translate(-50%,-50%) scale(.2) rotate(8deg)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1.25) rotate(-3deg)', opacity: 1, offset: 0.55 },
     { transform: 'translate(-50%,-50%) scale(.94) rotate(1deg)', offset: 0.8 }, { transform: 'translate(-50%,-50%) scale(1) rotate(0deg)', opacity: 1 }],
     { duration: D(480), easing: 'cubic-bezier(.2,.8,.3,1.2)', fill: 'both' });
-  const flashes = 5, flashMs = 120, holdMs = 3000, fxMs = flashes * flashMs + 80 + holdMs + 300;  // flashes, 3 s of solid gold, fade
+  const flashMs = 350, holdMs = 3000, fxMs = flashMs + holdMs + 300;  // one bright flash, 3 s of solid gold, fade
   el.querySelector('.mp-t').animate([{ filter: 'drop-shadow(0 5px 0 #2a1400) drop-shadow(0 0 14px rgba(255,196,40,.6))' }, { filter: 'drop-shadow(0 5px 0 #2a1400) drop-shadow(0 0 34px rgba(255,220,90,1))' }],
     { duration: 420, delay: D(480), iterations: Math.max(4, Math.floor((fxMs - D(480) - 420) / 420)), direction: 'alternate', easing: 'ease-in-out' });
   setTimeout(() => el.animate([{ transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }, { transform: 'translate(-50%,-62%) scale(1.08)', opacity: 0 }],
@@ -5751,17 +5751,14 @@ function monsterPot(total, who) {
   document.body.appendChild(flash);
   flash.animate([{ opacity: 0 }, { opacity: 0.9, offset: 0.25 }, { opacity: 0 }], { duration: 260, easing: 'ease-out', fill: 'both' })
     .finished.then(() => flash.remove(), () => flash.remove());
-  // the table flashes gold a few times, then holds solid gold for 3 seconds while the banner is up
+  // the table lights up in one bright gold flash, then holds solid gold for 3 seconds while the banner is up
   const gold = qs('.felt.felt-gold');
   if (gold) {
     const base = +getComputedStyle(gold).opacity || 0, kf = [{ opacity: base, filter: 'brightness(1)', boxShadow: 'none' }];
     const glow = a => `0 0 0 2px #2a1a06, 0 0 ${Math.round(30 * a)}px ${Math.round(8 * a)}px rgba(255,205,60,${(0.85 * a).toFixed(2)}), inset 0 0 70px rgba(60,30,0,.45)`;
-    for (let i = 1; i <= flashes; i++) {
-      const on = i % 2 === 1;
-      kf.push({ opacity: on ? 1 : 0.55, filter: `brightness(${on ? 1.55 : 1})`, boxShadow: glow(on ? 1 : 0.4), offset: i * flashMs / fxMs });
-    }
+    kf.push({ opacity: 1, filter: 'brightness(1.8)', boxShadow: glow(1.2), offset: 90 / fxMs });   // the flash
     const hold = { opacity: 1, filter: 'brightness(1.2)', boxShadow: glow(0.8) };
-    kf.push({ ...hold, offset: (flashes * flashMs + 80) / fxMs }, { ...hold, offset: (fxMs - 300) / fxMs });
+    kf.push({ ...hold, offset: flashMs / fxMs }, { ...hold, offset: (fxMs - 300) / fxMs });
     kf.push({ opacity: base, filter: 'brightness(1)', boxShadow: 'none' });
     gold.animate(kf, { duration: fxMs, easing: 'ease-in-out' });
   }
