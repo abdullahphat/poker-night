@@ -2555,6 +2555,7 @@ function render() {
   updateRevengePicker();
   updateBustScreen();
   updatePodium();
+  placeTwBtn();
 }
 
 // With 6+ players on a narrow phone the upper side seats can cover the ends of the board. Shrink the board
@@ -5833,6 +5834,17 @@ const TW_SVG = {
 };
 const twIcon = k => THROWABLES[k].icon || TW_SVG[k](26);
 
+// the button sits just to the left of your own name box
+function placeTwBtn() {
+  const btn = $('tw-btn'), pl = S && S.you && plateOf(S.you.id);
+  if (!btn) return;
+  if (!pl) { btn.style.left = btn.style.top = ''; btn.style.bottom = ''; return; }
+  const w = $('felt-wrap').getBoundingClientRect(), r = pl.getBoundingClientRect();
+  if (!r.width) return;
+  btn.style.left = Math.max(4, r.left - w.left - 42 - 8) + 'px';
+  btn.style.top = (r.top - w.top + r.height / 2 - 21) + 'px';
+  btn.style.bottom = 'auto';
+}
 // ---- picking ----
 let twPicking = null;
 function twOpenMenu() {
