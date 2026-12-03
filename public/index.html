@@ -323,7 +323,7 @@
   .fb-flame { position: absolute; left: 0; top: 0; border-radius: 50% 50% 45% 45% / 62% 62% 38% 38%;
     background: radial-gradient(ellipse 50% 60% at 50% 68%, #fffbe0 0%, #ffe066 22%, #ff9a1f 48%, rgba(240,60,0,.75) 70%, rgba(200,20,0,0) 100%); will-change: transform, opacity; }
   .fb-flame.deep { background: radial-gradient(ellipse 50% 60% at 50% 68%, #ffd04a 0%, #ffae2a 30%, #ff6a00 62%, rgba(200,40,0,0) 100%); }
-  .fb-blaze { position: absolute; left: 0; top: 0; overflow: visible; will-change: transform, opacity; opacity: 0; }
+  .fb-blaze { position: absolute; overflow: visible; opacity: 0; pointer-events: none; z-index: 5; }
   .fb-blaze-g { transform-box: fill-box; transform-origin: 50% 100%; }
   .fb-local { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
   .fb-ember { position: absolute; left: 0; top: 0; border-radius: 50%; background: #ffcf5a; box-shadow: 0 0 6px 2px rgba(255,130,20,.9); will-change: transform, opacity; }
@@ -6604,13 +6604,17 @@ function cardBlaze(getEl, { ms = 3000, level = 0.7 } = {}) {
       ${layerPath(M * 0.45, T * 0.78, `url(#${id}b)`, ' stroke="#b33a00" stroke-width="1.4" stroke-linejoin="round"')}
       ${layerPath(M * 0.85, T * 0.5, `url(#${id}c)`, '')}
     </g></g>`;
-  layer.appendChild(svg);
+  // The fire lives INSIDE the card element (sized in % of it), so wherever the card goes (peeled, flown into its
+  // spot, lifted as a winning card, flipped) the fire goes with it, frame for frame: it can never come apart.
+  Object.assign(svg.style, { left: `${(vb.x).toFixed(2)}%`, top: `${(vb.y / 142 * 100).toFixed(2)}%`,
+    width: `${(vb.w).toFixed(2)}%`, height: `${(vb.h / 142 * 100).toFixed(2)}%` });
   const t0 = performance.now();
   let glowEl = null, nextEmber = 0;
   return new Promise(resolve => {
     const frame = () => {
       const el = getEl(), now = performance.now() - t0;
-      if (!el || now > ms || !layer.isConnected) { layer.remove(); resolve(); return; }
+      if (!el || now > ms || !layer.isConnected) { svg.remove(); layer.remove(); resolve(); return; }
+      if (svg.parentNode !== el) el.appendChild(svg);   // (re-homed if the table redraws the card)
       if (el !== glowEl) {
         glowEl = el;
         // it glows, and its edges scorch brown as it burns (gone again as the fire dies)
@@ -6621,9 +6625,7 @@ function cardBlaze(getEl, { ms = 3000, level = 0.7 } = {}) {
           { boxShadow: '0 0 0 rgba(255,110,20,0), inset 0 0 0 0 rgba(90,30,0,0)' }],
           { duration: Math.max(300, ms - now), easing: 'ease-out' });
       }
-      const r = el.getBoundingClientRect(), sc = r.width / 100, scy = r.height / 142;
-      svg.style.transform = `translate(${(r.left + vb.x * sc).toFixed(1)}px, ${(r.top + vb.y * scy).toFixed(1)}px)`;
-      svg.style.width = (vb.w * sc).toFixed(1) + 'px'; svg.style.height = (vb.h * scy).toFixed(1) + 'px';
+      const r = el.getBoundingClientRect(), sc = r.width / 100;
       // it roars up, flickers (taller and shorter), then dies down over the last half-second
       const up = Math.min(1, now / 220), down = now < ms - 500 ? 1 : Math.max(0, (ms - now) / 500);
       const step = Math.floor(now / 83) * 83;   // the flicker steps ~12 times a second, like the shape
