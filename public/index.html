@@ -313,6 +313,8 @@
   .tw-spark { color: #fff7c2; font-size: 30px; text-shadow: 0 0 12px #ffe680; }
   .tw-flash { width: 70px; height: 70px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,220,.95), rgba(140,230,120,.5) 50%, transparent 70%); }
   .tw-streak { position: absolute; height: 5px; border-radius: 3px; transform-origin: 0 50%; background: linear-gradient(90deg, rgba(255,240,200,0), rgba(255,236,190,.45)); }
+  .tw-drop { border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: radial-gradient(circle at 35% 30%, #fff, #9ad8ff 45%, #3d9be0); box-shadow: 0 0 3px rgba(160,220,255,.7); }
+  .tw-ripple { width: 60px; height: 60px; border-radius: 50%; border: 3px solid rgba(170,225,255,.85); }
   .tw-foam { width: 7px; height: 7px; border-radius: 50%; background: #fffaf0; box-shadow: 0 0 3px rgba(255,255,255,.8); }
   .tw-rodsvg { position: absolute; left: 0; top: 0; overflow: visible; filter: drop-shadow(0 3px 2px rgba(0,0,0,.45)); }
   .rv-caption.tw-caption { border-color: #ffd34d; box-shadow: 0 4px 18px rgba(0,0,0,.5), 0 0 16px rgba(255,211,77,.4); background: rgba(16,30,22,.92); }
@@ -1573,6 +1575,7 @@ const Sound = (() => {
     twDizzy(t) { for (let i = 0; i < 8; i++) tone(t + i * 0.16, { freq: i % 2 ? 2637 : 2093, dur: 0.12, gain: 0.05, attack: 0.01 }); },
     twSlide(t) { noise(t, { dur: 0.95, type: 'bandpass', freq: 700, to: 260, q: 0.8, gain: 0.3, attack: 0.05 }); },
     twClink(t) { tone(t, { freq: 2950, dur: 0.28, gain: 0.12, attack: 0.002 }); tone(t, { freq: 4410, dur: 0.2, gain: 0.06, attack: 0.002 }); tone(t + 0.07, { freq: 3120, dur: 0.18, gain: 0.05, attack: 0.002 }); },
+    twPlop(t) { tone(t, { freq: 520, to: 1300, dur: 0.09, gain: 0.12, attack: 0.003 }); noise(t, { dur: 0.1, type: 'bandpass', freq: 1200, q: 1.2, gain: 0.18, attack: 0.004 }); },
     twSplash(t) { noise(t, { dur: 0.4, type: 'bandpass', freq: 1800, to: 500, q: 0.6, gain: 0.4, attack: 0.01 }); },
     twReel(t) { for (let i = 0; i < 26; i++) noise(t + i * 0.095, { dur: 0.014, freq: 3400, q: 6, gain: 0.28, attack: 0.001 }); },
     twSnap(t) { noise(t, { dur: 0.05, type: 'highpass', freq: 2500, q: 0.7, gain: 0.4, attack: 0.001 }); tone(t, { freq: 900, to: 300, dur: 0.1, gain: 0.08, attack: 0.002 }); },
@@ -6041,8 +6044,22 @@ async function twBeer(layer, from, head, plate) {
   await twDone(el.animate([at(0), { transform: twAt(stop.x, stop.y, 'scale(.85)'), opacity: 0 }], { duration: 350, fill: 'forwards' }));
 }
 
-// Fish: a fishing rod appears by the thrower and casts at the target; something heavy bites, the rod bends and
-// strains while the fish wriggles about on their seat, then the line snaps and it all goes.
+// Fish: a fishing rod appears by the thrower and casts at the target. Something heavy bites (no fish yet: the rod
+// bends and strains), then a fish bursts up out of their seat in a splash of water and flaps about on the line,
+// dripping, like it's just come out of the water. Then the line snaps and it all goes.
+// water drops bursting up from p and falling
+function twDrops(layer, p, n, { up = 80, spread = 60, size = 6, fall = 110 } = {}) {
+  for (let i = 0; i < n; i++) {
+    const d = twMk(layer, '', 'tw-drop'), s = size * (0.6 + Math.random() * 0.7);
+    d.style.width = s.toFixed(1) + 'px'; d.style.height = (s * 1.3).toFixed(1) + 'px';
+    const vx = (Math.random() - 0.5) * 2 * spread, peak = up * (0.5 + Math.random() * 0.6), dur = 520 + Math.random() * 320, kf = [];
+    for (let k = 0; k <= 10; k++) {
+      const t = k / 10, y = p.y - peak * 4 * t * (1 - t) * (t < 0.5 ? 1 : 1) + (t > 0.5 ? fall * (t - 0.5) * (t - 0.5) * 4 : 0);
+      kf.push({ transform: twAt(p.x + vx * t, y, `rotate(${(Math.atan2(vx, -peak * (1 - 2 * t) * 4 + 1) * -57).toFixed(0)}deg)`), opacity: t > 0.7 ? (1 - t) / 0.3 : 1 });
+    }
+    d.animate(kf, { duration: dur, delay: Math.random() * 60, fill: 'forwards' });
+  }
+}
 async function twFish(layer, from, head, plate) {
   const W = innerWidth, H = innerHeight;
   const NS = 'http://www.w3.org/2000/svg';
@@ -6101,24 +6118,55 @@ async function twFish(layer, from, head, plate) {
     hook = cast(e); draw(back, 0, hook, false);
     return k < 1;
   });
-  // the bite: the rod bends, the fish wriggles about on their seat, being hauled at and fighting back
-  Sound.play('twSplash'); Sound.play('twReel', 0.15); twBump(plate, 0, -5);
-  fish.style.opacity = 1;
-  const STRUGGLE = 2600;
+  // the hook drops in and something heavy bites: no fish yet, just the rod bending and straining as it's hauled at
+  Sound.play('twPlop'); Sound.play('twReel', 0.25);
+  twDrops(layer, fishAt, 4, { up: 30, spread: 26, size: 5 });
+  twBump(plate, 0, -3);
+  const HEAVE = 1000;
   await frame(ms => {
-    const t = ms / 1000, k = Math.min(1, ms / STRUGGLE);
-    const heave = Math.abs(Math.sin(t * 3.4));
-    const fx = fishAt.x + Math.sin(t * 23) * 4 + Math.sin(t * 5) * 6;
-    const fy = fishAt.y - 6 - heave * 22 + Math.sin(t * 31) * 2;
-    const rot = Math.sin(t * 19) * 32 + (fx < fishAt.x ? -10 : 10);
-    fish.style.transform = twAt(fx, fy, `rotate(${rot.toFixed(0)}deg) scaleX(${fishAt.x < base.x ? 1 : -1})`);
-    draw(-0.12 - heave * 0.1, 0.25 + heave * 0.45 + Math.sin(t * 27) * 0.03, { x: fx - 10 * (fishAt.x < base.x ? 1 : -1), y: fy - 2 }, true);
+    const t = ms / 1000, k = Math.min(1, ms / HEAVE);
+    const strain = k * k;
+    if (ms > 350 && !plate._twShook) { plate._twShook = 1; twBump(plate, 0, -6); }
+    draw(-0.1 - strain * 0.15, 0.2 + strain * 0.75 + Math.sin(t * 44) * 0.05 * (0.4 + strain), { x: fishAt.x + Math.sin(t * 37) * 1.5, y: fishAt.y - strain * 5 }, true);
+    return k < 1;
+  });
+  delete plate._twShook;
+  // out it pops: the fish bursts up out of their seat in a splash of water, hanging off the line by its mouth
+  Sound.play('twSplash'); twBump(plate, 0, -8);
+  twDrops(layer, { x: fishAt.x, y: fishAt.y - 4 }, 16, { up: 120, spread: 90, size: 7 });
+  const ring = twMk(layer, '', 'tw-ripple');
+  ring.animate([{ transform: twAt(fishAt.x, fishAt.y + 2, 'scale(.3, .12)'), opacity: 0.9 }, { transform: twAt(fishAt.x, fishAt.y + 2, 'scale(1.6, .55)'), opacity: 0 }], { duration: 600, easing: 'ease-out', fill: 'forwards' });
+  const hang = { x: fishAt.x, y: fishAt.y - 48 };
+  const facing = fishAt.x < base.x ? 1 : -1;
+  const mouthOf = (x, y, a) => ({ x: x - 17 * Math.cos(a * Math.PI / 180), y: y - 17 * Math.sin(a * Math.PI / 180) });
+  fish.style.opacity = 1;
+  const POP = 300;
+  await frame(ms => {
+    const k = Math.min(1, ms / POP), e = 1 - Math.pow(1 - k, 3);
+    const y = fishAt.y + (hang.y - fishAt.y) * e - Math.sin(k * Math.PI) * 14, x = fishAt.x, a = 90 + (1 - e) * 60 * facing, sc = 0.4 + 0.7 * e - 0.1 * k;
+    fish.style.transform = twAt(x, y, `rotate(${a.toFixed(0)}deg) scale(${sc.toFixed(2)})`);
+    draw(-0.25, 0.9 - 0.3 * e, mouthOf(x, y, a), true);
+    return k < 1;
+  });
+  // flapping about like it's just been pulled out of the water: thrashing, flipping over, dripping
+  const FLOP = 2600;
+  let nextDrip = 250, flipAt = 0, flip = 1;
+  await frame(ms => {
+    const t = ms / 1000, k = Math.min(1, ms / FLOP);
+    if (ms > flipAt) { flip = -flip; flipAt = ms + 260 + Math.random() * 380; }
+    const thrash = Math.sin(t * 15) * 34 + Math.sin(t * 6.3) * 18 + Math.sin(t * 29) * 6;
+    const swing = Math.sin(t * 3.2) * 10;
+    const x = hang.x + swing + Math.sin(t * 21) * 2, y = hang.y + Math.abs(Math.sin(t * 7.5)) * -6 + Math.sin(t * 2.4) * 3;
+    const a = 90 + thrash, bendBody = 1 - Math.abs(Math.sin(t * 15)) * 0.16;
+    fish.style.transform = twAt(x, y, `rotate(${a.toFixed(0)}deg) scale(${bendBody.toFixed(2)}, ${flip})`);
+    draw(-0.22 - Math.abs(Math.sin(t * 7.5)) * 0.06, 0.55 + Math.abs(Math.sin(t * 7.5)) * 0.25 + Math.sin(t * 15) * 0.04, mouthOf(x, y, a), true);
+    if (ms > nextDrip) { nextDrip = ms + 220 + Math.random() * 260; twDrops(layer, { x: x + (Math.random() - 0.5) * 14, y: y + 6 }, 1 + (Math.random() < 0.4), { up: 6, spread: 10, size: 4, fall: 70 }); }
     return k < 1;
   });
   // snap: the line goes, the fish flops back down and everything fades
   Sound.play('twSnap');
   const lastF = fish.style.transform;
-  fish.animate([{ transform: lastF, opacity: 1 }, { transform: twAt(fishAt.x, fishAt.y + 14, 'rotate(160deg)'), opacity: 0 }], { duration: 420, easing: 'ease-in', fill: 'forwards' });
+  fish.animate([{ transform: lastF, opacity: 1 }, { transform: twAt(hang.x, fishAt.y + 10, 'rotate(200deg)'), opacity: 0 }], { duration: 420, easing: 'ease-in', fill: 'forwards' });
   await frame(ms => { const k = Math.min(1, ms / 260); draw(-0.1 + k * 0.2, 0, hook, false); line.style.opacity = 1 - k; return k < 1; });
   await twDone(svg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }));
 }
