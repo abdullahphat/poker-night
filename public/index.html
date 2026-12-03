@@ -6384,7 +6384,9 @@ function fireFx(kind, el) {
   const done = (kind === 'fire' ? fireball(el) : cardEmbers(el)) || Promise.resolve();
   if (kind === 'fire') bigFxHold(done);
   if (kind === 'fire') { const victims = (P.fireVictims || []).slice(); setTimeout(() => victims.forEach(id => steamOff(id)), 900); }
-  P.fxWait = Promise.race([done, sleep(4000)]);   // never hold the hand up for more than 4 s
+  // never hold the hand up for more than 4 s; after the runner-runner embers the river comes a second before
+  // they've quite finished (they take about 2.8 s)
+  P.fxWait = Promise.race([done, sleep(kind === 'fire' ? 4000 : 1800)]);
   return P.fxWait;
 }
 async function fxSettled() { if (P && P.fxWait) { const w = P.fxWait; await w; if (P && P.fxWait === w) P.fxWait = null; } }
