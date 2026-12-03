@@ -823,6 +823,29 @@ test('tournament: with nobody left in, the AIs play the rest out instantly to a 
   assert.deepStrictEqual(t.events.map(e => e.t), ['podium']);   // phones skip straight to the result
 });
 
+test('tournament: once every person is out, it just ends (no AIs playing it out, no podium)', () => {
+  const Bot = require('../bot');
+  const t = new Table({ id: 'TL', tournament: true });
+  const me = t.addPlayer('Me', 'tokme');
+  for (let i = 0; i < 4; i++) t.addBot('B' + i, Bot.persona(Bot.PROFILE_KEYS[i % Bot.PROFILE_KEYS.length]));
+  t.startHand(); playOut(t);
+  const p = t.player(me.id || me);
+  p.stack = 0; t.tourneyAfterHand();
+  assert.ok(p.out >= 2 && !t.tourney.over);
+  t.endNoPeople();
+  assert.ok(t.tourney.over && t.tourney.lost);
+  assert.ok(!t.canStartHand());
+  assert.ok(t.view(p.id).table.tourney.lost);
+  assert.ok(!t.tourney.podium);
+  // and when an AI wins it outright, it's a loss for the people too: no podium screen for them
+  const u = new Table({ id: 'TW', tournament: true });
+  const me2 = u.addPlayer('Me', 'tok2');
+  u.addBot('B', Bot.persona(Bot.PROFILE_KEYS[0]));
+  u.startHand(); playOut(u);
+  const q = u.player(me2.id || me2); q.stack = 0; u.tourneyAfterHand();
+  assert.ok(u.tourney.over && u.tourney.lost);
+});
+
 console.log(`\n${passed} tests passed`);
 
 test('a revenge never holds up play; only the target (a person, on their turn) gets their clock paused', () => {

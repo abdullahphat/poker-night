@@ -250,8 +250,8 @@ function startNextHandIn(entry, delay) {
   entry.nextHandTimer = setTimeout(() => {
     entry.nextHandTimer = null;
     if (t.tourney && !t.tourney.over && !t.handActive() && !t.players.some(p => !p.bot && !p.out)) {
-      // every person at the table has been knocked out: the AIs finish it off instantly, straight to the podium
-      try { t.simulateRest(Bot.decide); } catch (e) { console.error('simulate', e); }
+      // every person at the table has been knocked out: the tournament ends there (no AIs playing it out)
+      t.endNoPeople();
       broadcast(entry);
       return;
     }

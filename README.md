@@ -110,8 +110,8 @@ No-limit Texas Hold'em for you and your friends, played online in the browser an
   - **No rebuys:** when someone runs out of chips they're knocked out, with a banner showing their finishing place. If two go out in the same hand, whoever started the hand with more chips finishes higher. Sitting out doesn't stop the blinds: you're dealt in and folded. Quitting counts as being knocked out.
   - **AI revenge:** when an AI is knocked out or loses a big pot, it's a 50/50 whether it takes revenge, and if it does, it happens straight away.
   - **Final 3:** when it's down to the last three, a gold "FINAL 3" banner names them and the table fades from green to gold for the rest of the tournament ("Heads-up" if two go out at once and it jumps straight to two).
-  - **When you're knocked out:** you can only start a new tournament or exit. The AIs play the rest out instantly, so you go straight to the final podium.
-  - **The end:** the last player with chips wins. A podium shows 1st, 2nd and 3rd (with confetti if you won) and where you finished, with "New tournament" and "Exit".
+  - **When you're knocked out:** once the hand has played out (and you've had your revenge pick, if you were stacked), you get the "You're out" screen with where you finished, and **Try again** (a fresh tournament) or **Quit**. If you were the last person in it, the tournament just ends there: the AIs don't play it out and there's no podium. If friends are still in, the game carries on for them behind your screen.
+  - **The end:** the last player with chips wins. If that's a person, a podium shows 1st, 2nd and 3rd (with confetti if you won) and where everyone finished, with "New tournament" and "Exit". If an AI wins, the people just get their "You're out" screen.
   - **Standings:** the chart button shows everyone still in by chips, then everyone knocked out by finishing place.
 - **Player profiles (for practising exploits):** in solo mode, pick an opponent type, or "🎲 Mixed" for a different type in every seat. The host can also add any type from the menu. Each AI wears a badge showing its type.
   - **🧠 REG:** an estimated GTO style (see below). Balanced and hard to exploit.

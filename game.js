@@ -504,7 +504,7 @@ class Table {
       .sort((a, b) => a.seat - b.seat);
   }
 
-  canStartHand() { return !this.handActive() && this.eligible().length >= 2; }
+  canStartHand() { return !this.handActive() && !(this.tourney && this.tourney.over) && this.eligible().length >= 2; }
   handActive() { return !!this.hand && this.hand.street !== 'done'; }
 
   // ---------- hand flow ----------
@@ -1137,11 +1137,22 @@ class Table {
       w.out = 1;
       T.out.push({ id: w.id, name: w.name, place: 1, bot: w.bot ? ((w.persona && w.persona.profile) || 'casual') : false });
       this.addLog(`${w.name} wins the tournament!`);
+      if (w.bot) T.lost = true;   // an AI won it: the people at the table just get their "you're out" screen, no podium
     }
     T.podium = [1, 2, 3].map(n => T.out.find(o => o.place === n)).filter(Boolean);
     this.emit('podium', { podium: T.podium }, this.A.podium);
   }
-  // Nobody (no person) is left in: play the rest out instantly, AIs only, so everyone sees the final podium.
+  // Every person at the table has been knocked out: the tournament just ends there. The AIs don't play it out
+  // and there's no podium; the people who were in it get their "you're out" screen (try again or quit).
+  endNoPeople() {
+    const T = this.tourney;
+    if (!T || T.over) return;
+    T.over = true;
+    T.lost = true;
+    T.pausedAt = T.pausedAt || Date.now();
+    this.addLog('Tournament over');
+  }
+  // (Old behaviour, no longer used: play the rest out instantly, AIs only, so everyone sees the final podium.)
   // Each hand counts as 25 s on the blinds clock.
   simulateRest(decide) {
     const T = this.tourney;
@@ -1179,7 +1190,7 @@ class Table {
       level: T.level + 1, levels: TOURNEY_BBS.length, sb: this.sb, bb: this.bb,
       nextBB: TOURNEY_BBS[T.level + 1] || null, nextIn: this.tourneyNextIn(),
       paused: !!T.pausedAt && !T.over, started: !!T.startedAt, entrants: T.entrants || this.players.length,
-      alive: this.alive().length, over: T.over, podium: T.podium, fast: T.fast,
+      alive: this.alive().length, over: T.over, podium: T.podium, fast: T.fast, lost: !!T.lost,
       out: T.out.map(o => ({ ...o })), place: me && me.out ? me.out : 0, stack: TOURNEY_STACK,
       difficulty: T.difficulty || null, ante: this.anteAmount(), final3: !!T.final3,
     };

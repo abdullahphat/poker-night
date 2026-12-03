@@ -2964,7 +2964,7 @@ function endOfHandBar(box) {
   if (key === endBarKey && box.querySelector('.endbar')) return true;   // don't rebuild under a finger
   endBarKey = key;
   box.innerHTML = `<div class="endbar">
-    ${faceUp || waiting ? '<div class="eb-note">Next hand coming up…</div>' : `<button class="show-btn" id="b-show"><span>👁</span>${showLabel}</button>`}
+    ${faceUp || waiting ? `<div class="eb-note">${S.table.tourney && S.table.tourney.over ? 'Tournament over' : 'Next hand coming up…'}</div>` : `<button class="show-btn" id="b-show"><span>👁</span>${showLabel}</button>`}
     <div class="emotes">${choices.map(k => `<button data-k="${k}" ${canEmote ? '' : 'disabled'} aria-label="${EMOTE_CAPTION[k] || k}">${emoteFace(k)}${EMOTE_CAPTION[k] ? `<small class="em-cap">${EMOTE_CAPTION[k]}</small>` : ''}</button>`).join('')}</div>
   </div>`;
   if ($('b-rebuy')) $('b-rebuy').onclick = () => { send('rebuy'); endBarKey = ''; };
@@ -3148,7 +3148,7 @@ function updatePodium() {
   let el = $('podium');
   const T = S && S.table && S.table.tourney;
   const rvOpen = !!$('rv-pick') || (revengeMine() && Date.now() < rvDeadline);
-  const ready = !!(T && T.over && T.podium && !animating && !P && !rvOpen);
+  const ready = !!(T && T.over && !T.lost && T.podium && !animating && !P && !rvOpen);
   if (!ready) {
     if (el && !(T && T.over)) { el.remove(); podiumKey = ''; }
     return;
@@ -3236,9 +3236,9 @@ function updateBustScreen() {
   }
   if (el && el.classList.contains('going')) { el.remove(); el = null; }
   const T = S.table.tourney;
-  if (T && T.over) { if (el) el.remove(); bustKey = ''; return; }   // the podium takes over
+  if (T && T.over && !T.lost) { if (el) el.remove(); bustKey = ''; return; }   // the podium takes over (when someone won it)
   const bb = S.table.bb, lead = S.you.matchLeader || 0;
-  const key = T ? ['T', T.place, T.alive, unitBB].join('|') : [lead, bb].join('|');
+  const key = T ? ['T', T.place, T.entrants].join('|') : [lead, bb].join('|');
   if (!el) {
     el = document.createElement('div');
     el.id = 'bust';
@@ -3249,14 +3249,12 @@ function updateBustScreen() {
   if (key === bustKey) return;
   bustKey = key;
   if (T) {
-    const people = S.seats.some(p => !p.bot && !p.out && p.stack > 0);
     el.querySelector('.bust-card').classList.add('tq-card');
     el.querySelector('.bust-card').innerHTML = `
       <div class="bust-title">💀 You're out</div>
       <div class="bust-sub">${T.place ? `Finished ${ordinal(T.place)} of ${T.entrants}` : 'Knocked out'}</div>
-      ${people ? '' : '<div class="bust-wait"><i></i>Playing out the rest…</div>'}
-      <button class="btn btn-gold" id="bu-new">🏆 New tournament</button>
-      <button class="btn bust-exit" id="bu-exit">Exit</button>`;
+      <button class="btn btn-gold" id="bu-new">🏆 Try again</button>
+      <button class="btn bust-exit" id="bu-exit">Quit</button>`;
     $('bu-new').onclick = e => { e.currentTarget.disabled = true; newTourney(); };
     $('bu-exit').onclick = () => send('leave');
     return;
