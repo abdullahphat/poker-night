@@ -63,6 +63,7 @@ No-limit Texas Hold'em for you and your friends, played online in the browser an
     It also shines for hands that are as good as the nuts on a safe board:
     - **a set** (your pocket pair plus one on the board) when no straight and no flush is possible;
     - **two pair** using both your cards, when the board isn't paired and no straight or flush is possible (a flush draw doesn't stop it). On a paired board two pair only shines if it's truly the nuts.
+    - **any full house** made with your cards (not one that's all on the board), on any street.
     - on the flop or turn, **any straight** when the board isn't paired and no flush is possible, and **any flush** when the board isn't paired and no straight flush is possible, even a small one using just one of your cards.
   - **Sound:** both come with a quiet shimmer (under 3 s, fading out).
   - **Privacy:** this only ever shows on your own phone, so nobody can tell what you hold.

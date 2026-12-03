@@ -2273,6 +2273,7 @@ function nutsInfo(mine, board) {
 //  - a set (pocket pair + one on an unpaired board) when no straight and no flush is possible;
 //  - two pair (both your cards pairing an unpaired board) under the same conditions: no straight and no flush
 //    possible (a flush draw is fine). A paired board: two pair is normal.
+//  - any full house made with your cards (not one that's all on the board), on any street
 //  - on the flop or turn, any straight when the board isn't paired and no flush is possible, and any flush when
 //    the board isn't paired and no straight flush is possible: the best kind of hand anyone can have there, even if
 //    it's a small one using one of your cards.
@@ -2308,6 +2309,8 @@ function bestFive(mine, board) {
   return best;
 }
 function nearNuts(mine, board, cat) {
+  // any full house made with your cards (not one that's all on the board), on any street
+  if (cat === 6 && (board.length < 5 || eval7([...mine, ...board].map(cInt)) > eval7(board.map(cInt)))) return bestFive(mine, board);
   const T = boardTexture(board);
   if (board.length < 5 && !T.paired) {
     if (cat === 4 && !T.flush) return bestFive(mine, board);              // a straight, and no flush possible
