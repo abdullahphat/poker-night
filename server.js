@@ -90,7 +90,17 @@ function broadcast(entry) {
     const p = entry.table.players.find(x => x.token === c.token);
     const payload = p ? entry.table.view(p.id) : { gone: true };
     payload.build = BUILD;
-    c.res.write(`data: ${JSON.stringify(payload)}\n\n`);
+    if (!p) { c.res.write(`data: ${JSON.stringify(payload)}\n\n`); continue; }
+    // Animation events: the view carries the last 150 (~85% of every update, ~20 KB), but a phone only ever plays
+    // the ones newer than what it has already had. So the first update on a connection carries the full list as
+    // before, and after that each update only carries the new ones. Every update is numbered (`id:`) with the
+    // newest event it covers: if the connection drops and the browser reconnects by itself, it sends that number
+    // back (Last-Event-ID) and gets exactly what it missed. The phone sees the same events either way.
+    const evs = payload.events;
+    const newest = evs.length ? evs[evs.length - 1].seq : 0;
+    if (c.sentSeq != null) payload.events = evs.filter(e => e.seq > c.sentSeq);
+    c.sentSeq = Math.max(c.sentSeq || 0, newest);
+    c.res.write(`id: ${c.sentSeq}\ndata: ${JSON.stringify(payload)}\n\n`);
   }
   scheduleNextHand(entry);
   driveBots(entry);
@@ -443,24 +453,41 @@ function serveStatic(req, res, urlPath) {
   let file = urlPath === '/' || urlPath.startsWith('/t/') ? '/index.html' : urlPath;
   const full = path.normalize(path.join(PUBLIC, file));
   if (!full.startsWith(PUBLIC)) return send(res, 403, 'Forbidden');
-  fs.readFile(full, (err, data) => {
-    if (err) return send(res, 404, 'Not found');
-    const type = TYPES[path.extname(full)] || 'application/octet-stream';
-    const body = file === '/index.html' ? Buffer.from(data.toString().split('__BUILD__').join(BUILD).split('__VER__').join(BUILD.slice(0, 6))) : data;
-    const headers = { 'Content-Type': type, 'Cache-Control': file === '/index.html' ? 'no-cache' : 'public, max-age=3600', 'Vary': 'Accept-Encoding' };
-    // The page is ~430 KB of text: gzipped it's about a quarter of that, so it arrives (and works) much sooner on a phone.
-    if (/text|javascript|json|svg|manifest/.test(type) && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
-      const key = full + ':' + BUILD;
-      let gz = GZ.get(key);
-      if (!gz) { gz = zlib.gzipSync(body, { level: 9 }); GZ.set(key, gz); }
-      headers['Content-Encoding'] = 'gzip';
-      res.writeHead(200, headers); return res.end(gz);
-    }
-    res.writeHead(200, headers);
-    res.end(body);
+  // Each file is read (and, for the page, stamped with the build and gzipped) once, and kept in memory until it
+  // changes on disk. Every response carries an ETag, so a phone that already has the file (the page, which it
+  // re-checks every time the app opens, or a sound after its hour in the cache) gets a tiny "304 Not Modified"
+  // instead of downloading it again.
+  fs.stat(full, (err, st) => {
+    if (err || !st.isFile()) return send(res, 404, 'Not found');
+    const ver = st.mtimeMs + ':' + st.size;
+    const hit = FILES.get(full);
+    const ready = f => {
+      const zip = f.zip && /\bgzip\b/.test(req.headers['accept-encoding'] || '');
+      const etag = zip ? f.etag.slice(0, -1) + '-gz"' : f.etag;   // (the gzipped copy is a different file, so its own tag)
+      const headers = { 'Content-Type': f.type, 'Cache-Control': file === '/index.html' ? 'no-cache' : 'public, max-age=3600', 'Vary': 'Accept-Encoding', 'ETag': etag };
+      if ((req.headers['if-none-match'] || '').split(/\s*,\s*/).includes(etag)) { res.writeHead(304, headers); return res.end(); }
+      // The page is ~430 KB of text: gzipped it's about a quarter of that, so it arrives (and works) much sooner on a phone.
+      if (zip) {
+        if (!f.gz) f.gz = zlib.gzipSync(f.body, { level: 9 });
+        headers['Content-Encoding'] = 'gzip';
+        res.writeHead(200, headers); return res.end(f.gz);
+      }
+      res.writeHead(200, headers);
+      res.end(f.body);
+    };
+    if (hit && hit.ver === ver) return ready(hit);
+    fs.readFile(full, (err2, data) => {
+      if (err2) return send(res, 404, 'Not found');
+      const type = TYPES[path.extname(full)] || 'application/octet-stream';
+      const body = file === '/index.html' ? Buffer.from(data.toString().split('__BUILD__').join(BUILD).split('__VER__').join(BUILD.slice(0, 6))) : data;
+      const f = { ver, type, body, gz: null, zip: /text|javascript|json|svg|manifest/.test(type),
+        etag: '"' + crypto.createHash('sha1').update(body).digest('base64url').slice(0, 20) + '"' };
+      FILES.set(full, f);
+      ready(f);
+    });
   });
 }
-const GZ = new Map();
+const FILES = new Map();   // full path -> { ver, type, body, gz, etag, zip }
 
 // ---------- server ----------
 const server = http.createServer(async (req, res) => {
@@ -474,7 +501,10 @@ const server = http.createServer(async (req, res) => {
         Connection: 'keep-alive', 'X-Accel-Buffering': 'no',
       });
       res.write('retry: 2000\n\n');
-      const client = { res, token: p.token };
+      // sentSeq: the newest animation event this connection has been sent (see broadcast). A browser reconnecting
+      // by itself says how far it got (Last-Event-ID); a brand-new connection gets the full list first.
+      const lastId = Number(req.headers['last-event-id']);
+      const client = { res, token: p.token, sentSeq: Number.isFinite(lastId) && lastId >= 0 && lastId <= entry.table.seq && req.headers['last-event-id'] !== '' ? lastId : null };
       entry.clients.add(client);
       p.connected++;
       broadcast(entry);
