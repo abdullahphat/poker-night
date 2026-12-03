@@ -6532,21 +6532,49 @@ function cardBlaze(getEl, { ms = 3000, level = 0.7 } = {}) {
   // card-relative units: the card is 100 x 142 at (0, 0)
   const M = 16 + 10 * level, T = 60 + 50 * level;             // fire round the sides / above the top
   const vb = { x: -M - 14, y: -T - 14, w: 100 + 2 * M + 28, h: 142 + T + M + 28 };
-  // a fire shape: a rounded body round the card with flame tongues all along the top, inset by `i`
-  const shape = (i, peakH) => {
-    const x0 = -M + i, x1 = 100 + M - i, yb = 142 + M - i, ys = -i * 0.2 + 18;
-    const n = 6, pts = [];
-    for (let k = 0; k <= n; k++) {
-      const x = x0 + (x1 - x0) * k / n, mid = 1 - Math.abs(k / n - 0.5) * 1.3;
-      pts.push([x, -peakH * (0.55 + 0.45 * mid) * (k % 2 ? 0.55 : 1) + i * 0.6]);
+  // A fire shape hugging the card: a rounded body all round it, licking bumps up both sides and tall, uneven flame
+  // tongues along the top (tallest in the middle), inset by `i`. `rnd` makes each pose a little different.
+  const shape = (i, peakH, rnd) => {
+    const x0 = -M + i, x1 = 100 + M - i, yb = 142 + M - i, ys = 10 - i * 0.2, side = Math.max(0, 1 - i / M);
+    const f = v => v.toFixed(1);
+    let d = `M${f(x0 + 16)},${f(yb)} Q${f(x0)},${f(yb)} ${f(x0)},${f(yb - 16)} `;
+    // up the left side: three bumps licking outwards and upwards
+    const sideBumps = (xEdge, dir, up) => {
+      let out = '';
+      for (let k = 0; k < 3; k++) {
+        const ya = up ? yb - 16 - (yb - 16 - ys) * k / 3 : ys + (yb - 16 - ys) * k / 3;
+        const yz = up ? yb - 16 - (yb - 16 - ys) * (k + 1) / 3 : ys + (yb - 16 - ys) * (k + 1) / 3;
+        const w = (5 + rnd() * 6) * side;
+        out += `Q${f(xEdge + dir * w)},${f((ya + yz) / 2 + (up ? 6 : -6))} ${f(xEdge)},${f(yz)} `;
+      }
+      return out;
+    };
+    d += sideBumps(x0, -1, true);
+    // the tongues along the top
+    const n = 7;
+    let px = x0, py = ys;
+    for (let k = 0; k < n; k++) {
+      const t = (k + 0.5) / n, prof = 1 - Math.abs(t - 0.5) * 1.1;
+      const tipX = x0 + (x1 - x0) * t + (rnd() - 0.5) * 6;
+      const tipY = -peakH * prof * (0.6 + rnd() * 0.45) + i * 0.6;
+      const valX = x0 + (x1 - x0) * (k + 1) / n, valY = ys - 6 - rnd() * 12 + i * 0.4;
+      const lean = (rnd() - 0.5) * 10;
+      // up to the tip (a slight curl), and back down into the valley
+      d += `Q${f((px + tipX) / 2 - lean)},${f((py + tipY) / 2 + 8)} ${f(tipX)},${f(tipY)} `;
+      d += `Q${f((tipX + valX) / 2 + lean)},${f((tipY + valY) / 2 + 10)} ${f(k === n - 1 ? x1 : valX)},${f(k === n - 1 ? ys : valY)} `;
+      px = valX; py = valY;
     }
-    let d = `M${x0},${yb - 18} L${x0},${ys} `;
-    for (let k = 0; k < pts.length; k++) {
-      const [x, y] = pts[k], px = k ? pts[k - 1][0] : x0;
-      d += `Q${((px + x) / 2).toFixed(1)},${(y + 26).toFixed(1)} ${x.toFixed(1)},${y.toFixed(1)} `;
-    }
-    d += `L${x1},${ys} L${x1},${yb - 18} Q${x1},${yb} ${x1 - 18},${yb} L${x0 + 18},${yb} Q${x0},${yb} ${x0},${yb - 18} Z`;
+    d += sideBumps(x1, 1, false);
+    d += `L${f(x1)},${f(yb - 16)} Q${f(x1)},${f(yb)} ${f(x1 - 16)},${f(yb)} Z`;
     return d;
+  };
+  // four poses per layer; the fire jumps between them (with the warp on top) ~8 times a second
+  let seed = auraSeq * 97 + 13;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed % 1000) / 1000; };
+  const poses = (i, peakH) => [0, 1, 2, 3].map(() => shape(i, peakH, rnd));
+  const layerPath = (i, peakH, fill, stroke) => {
+    const ps = poses(i, peakH);
+    return `<path d="${ps[0]}" fill="${fill}"${stroke}><animate attributeName="d" dur="0.5s" values="${ps.join(';')}" calcMode="discrete" repeatCount="indefinite"/></path>`;
   };
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('class', 'fb-blaze');
@@ -6556,22 +6584,25 @@ function cardBlaze(getEl, { ms = 3000, level = 0.7 } = {}) {
       <filter id="${id}f" x="-15%" y="-15%" width="130%" height="130%">
         <!-- sharp, crisp-edged flames: no blur, and the shape jumps between poses ~12 times a second (a hand-drawn,
              lower frame-rate look) instead of melting smoothly -->
-        <feTurbulence type="turbulence" baseFrequency="0.028 0.055" numOctaves="1" seed="${auraSeq % 9}" result="n">
+        <!-- fractalNoise is centred, so the warp wobbles the flames in place instead of pushing the whole fire off
+             the card (it hugs the card's outline) -->
+        <feTurbulence type="fractalNoise" baseFrequency="0.03 0.06" numOctaves="1" seed="${auraSeq % 9}" result="n">
           <animate attributeName="seed" dur="0.66s" values="1;4;7;2;9;5;8;3" calcMode="discrete" repeatCount="indefinite"/>
         </feTurbulence>
-        <feDisplacementMap in="SourceGraphic" in2="n" scale="${(16 + 10 * level).toFixed(0)}" xChannelSelector="R" yChannelSelector="G"/>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="${(14 + 8 * level).toFixed(0)}" xChannelSelector="R" yChannelSelector="G"/>
       </filter>
       <linearGradient id="${id}a" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff4a00"/><stop offset=".6" stop-color="#e83200"/><stop offset="1" stop-color="#c41c00"/></linearGradient>
       <linearGradient id="${id}b" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffa21f"/><stop offset=".65" stop-color="#ff7300"/><stop offset="1" stop-color="#ff5a00"/></linearGradient>
       <linearGradient id="${id}c" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff6c4"/><stop offset=".55" stop-color="#ffdc55"/><stop offset="1" stop-color="#ffb41f"/></linearGradient>
-      <mask id="${id}m" maskUnits="userSpaceOnUse" x="${vb.x}" y="${vb.y}" width="${vb.w}" height="${vb.h}">
-        <rect x="${vb.x}" y="${vb.y}" width="${vb.w}" height="${vb.h}" fill="#fff"/><rect x="1" y="1" width="98" height="140" rx="7" fill="#000"/>
+      <radialGradient id="${id}h" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ff9a1e" stop-opacity=".55"/><stop offset=".55" stop-color="#ff5a00" stop-opacity=".25"/><stop offset="1" stop-color="#ff3c00" stop-opacity="0"/></radialGradient>
+      <mask id="${id}m" maskUnits="userSpaceOnUse" x="-200" y="-260" width="500" height="600">
+        <rect x="-200" y="-260" width="500" height="600" fill="#fff"/><rect x="1" y="1" width="98" height="140" rx="7" fill="#000"/>
       </mask>
     </defs>
-    <g mask="url(#${id}m)"><g filter="url(#${id}f)" class="fb-blaze-g">
-      <path d="${shape(0, T)}" fill="url(#${id}a)" stroke="#6e0c00" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="${shape(M * 0.45, T * 0.78)}" fill="url(#${id}b)" stroke="#b33a00" stroke-width="1.4" stroke-linejoin="round"/>
-      <path d="${shape(M * 0.85, T * 0.5)}" fill="url(#${id}c)"/>
+    <g mask="url(#${id}m)"><ellipse cx="50" cy="50" rx="${(95 + 25 * level).toFixed(0)}" ry="${(125 + 30 * level).toFixed(0)}" fill="url(#${id}h)"/><g filter="url(#${id}f)" class="fb-blaze-g">
+      ${layerPath(0, T, `url(#${id}a)`, ' stroke="#6e0c00" stroke-width="2.6" stroke-linejoin="round"')}
+      ${layerPath(M * 0.45, T * 0.78, `url(#${id}b)`, ' stroke="#b33a00" stroke-width="1.4" stroke-linejoin="round"')}
+      ${layerPath(M * 0.85, T * 0.5, `url(#${id}c)`, '')}
     </g></g>`;
   layer.appendChild(svg);
   const t0 = performance.now();
@@ -6582,7 +6613,12 @@ function cardBlaze(getEl, { ms = 3000, level = 0.7 } = {}) {
       if (!el || now > ms || !layer.isConnected) { layer.remove(); resolve(); return; }
       if (el !== glowEl) {
         glowEl = el;
-        el.animate([{ boxShadow: '0 0 0 rgba(255,110,20,0)' }, { boxShadow: '0 0 30px 10px rgba(255,110,20,.85)', offset: 0.1 }, { boxShadow: '0 0 24px 8px rgba(255,80,10,.7)', offset: 0.85 }, { boxShadow: '0 0 0 rgba(255,110,20,0)' }],
+        // it glows, and its edges scorch brown as it burns (gone again as the fire dies)
+        const sc = w => Math.round(w * (el.getBoundingClientRect().width / 100));
+        el.animate([{ boxShadow: '0 0 0 rgba(255,110,20,0), inset 0 0 0 0 rgba(90,30,0,0)' },
+          { boxShadow: `0 0 30px 10px rgba(255,110,20,.85), inset 0 0 ${sc(6)}px ${sc(1)}px rgba(110,40,0,.35)`, offset: 0.1 },
+          { boxShadow: `0 0 24px 8px rgba(255,80,10,.7), inset 0 0 ${sc(16)}px ${sc(4)}px rgba(90,30,0,.6)`, offset: 0.85 },
+          { boxShadow: '0 0 0 rgba(255,110,20,0), inset 0 0 0 0 rgba(90,30,0,0)' }],
           { duration: Math.max(300, ms - now), easing: 'ease-out' });
       }
       const r = el.getBoundingClientRect(), sc = r.width / 100, scy = r.height / 142;
@@ -6593,6 +6629,7 @@ function cardBlaze(getEl, { ms = 3000, level = 0.7 } = {}) {
       const step = Math.floor(now / 83) * 83;   // the flicker steps ~12 times a second, like the shape
       const flick = 1 + 0.05 * Math.sin(step / 55) + 0.04 * Math.sin(step / 23);
       svg.style.opacity = (up * down).toFixed(2);
+
       svg.firstElementChild.nextElementSibling.firstElementChild.style.transform = `scale(${(1 + 0.02 * Math.sin(step / 70)).toFixed(3)}, ${(flick * (0.55 + 0.45 * up) * (0.6 + 0.4 * down)).toFixed(3)})`;
       if (now > nextEmber) { nextEmber = now + 90; emberAt(layer, r.left + Math.random() * r.width, r.top - Math.random() * r.height * 0.3, { dist: 30 + 40 * sc, dur: 900 }); }
       requestAnimationFrame(frame);
