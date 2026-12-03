@@ -6363,6 +6363,10 @@ function suckoutFlop(flop) {
     n++; if (!tie && who === w) hit++;
   }
   if (hit / n > 0.15) return null;
+  // the card that did it: one that pairs their hand (else the middle one)
+  const wc = (hands.find(h => h.id === w) || { cards: [] }).cards.map(c => c[0]);
+  P.fireFlopIdx = Math.max(0, flop.findIndex(c => wc.includes(c[0])));
+  if (!flop.some(c => wc.includes(c[0]))) P.fireFlopIdx = 1;
   const best = Math.max(...Object.values(vb));
   P.fireVictims = Object.keys(vb).filter(id => vb[id] === best && id !== w);
   return 'fire';
@@ -6410,7 +6414,8 @@ function bigFxHold(p) { bigFx = Promise.all([bigFx, Promise.race([p, sleep(4000)
 function fireFx(kind, el, follow = null) {
   if (!el) return Promise.resolve();
   const getEl = follow || (() => el);
-  const done = (kind === 'fire' ? fireball(el) : kind === 'rrfire' ? cardBlaze(getEl) : cardOnFire(getEl, { ms: 1900, level: 0.25, sound: 'embers' })) || Promise.resolve();
+  // every big reveal (2-outers, long-shot flops, runner-runner) sets that card on fire; the turn's embers are just catching
+  const done = (kind === 'fire' ? cardBlaze(getEl, { level: 0.8 }) : kind === 'rrfire' ? cardBlaze(getEl) : cardOnFire(getEl, { ms: 1900, level: 0.25, sound: 'embers' })) || Promise.resolve();
   if (kind !== 'embers') bigFxHold(done);
   if (kind !== 'embers') { const victims = (P.fireVictims || []).slice(); setTimeout(() => victims.forEach(id => steamOff(id)), 900); }
   // never hold the hand up for more than 4 s; after the runner-runner embers the river comes a second before
@@ -6484,7 +6489,9 @@ function cardOnFire(getEl, { ms = 3000, level = 0.7, sound = 'fireball' } = {}) 
       const k = now < ms - 500 ? 1 : Math.max(0, (ms - now) / 500);
       const big = Math.min(local ? 2.6 : 2.2, Math.max(r.width, r.height) / 70);
       const cls = low ? 'deep' : '';
-      const n = low ? 2 : 2;
+      // the turn's catching fire settles down towards the end: fewer and fewer flames and sparks
+      const calm = low ? Math.max(0, 1 - now / ms) : 1;
+      const n = low ? (Math.random() < calm ? 1 : 0) + (Math.random() < calm * calm ? 1 : 0) : 2;
       for (let i = 0; i < n; i++) {
         const size = (low ? 8 + Math.random() * 4 : 12 + Math.random() * 8 + 10 * level) * big * (0.5 + 0.5 * k);
         const side = Math.random(), e = Math.random();
@@ -6501,13 +6508,13 @@ function cardOnFire(getEl, { ms = 3000, level = 0.7, sound = 'fireball' } = {}) 
         flameAt(layer, x, y, { size, rise, dur: 360 + Math.random() * 240 + 120 * level, cls, drift });
       }
       // a small flame off the top edge now and then
-      if (now >= nextTop) {
-        nextTop = now + (low ? 300 : 200);
+      if (now >= nextTop && Math.random() < calm) {
+        nextTop = now + (low ? 300 / Math.max(0.3, calm) : 200);
         const size = (low ? 8 + Math.random() * 3 : 10 + Math.random() * 6) * big * (0.5 + 0.5 * k);
         const lift = local && Math.random() < 0.34 ? 10 + Math.random() * 10 : 0;   // on the peeled card, some start well above it
         flameAt(layer, r.left + r.width * (0.15 + Math.random() * 0.7), r.top - size * 0.1 - lift, { size, rise: 0.3 * r.height, dur: 420, cls });
       }
-      if (Math.random() < (low ? 0.55 : 0.5)) emberAt(local ? screen : screen, (local ? 0 : 0) + (() => { const b = el.getBoundingClientRect(); return b.left + Math.random() * b.width; })(),
+      if (Math.random() < (low ? 0.55 * calm * calm : 0.5)) emberAt(local ? screen : screen, (local ? 0 : 0) + (() => { const b = el.getBoundingClientRect(); return b.left + Math.random() * b.width; })(),
         (() => { const b = el.getBoundingClientRect(); return b.top + Math.random() * b.height * 0.3; })(), { dist: 30 * big + 15, dur: 900 + 300 * (1 - level) });
       setTimeout(tick, 45);
     };
@@ -6547,22 +6554,23 @@ function cardBlaze(getEl, { ms = 3000, level = 0.7 } = {}) {
   svg.setAttribute('preserveAspectRatio', 'none');
   svg.innerHTML = `<defs>
       <filter id="${id}f" x="-15%" y="-15%" width="130%" height="130%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.035 0.075" numOctaves="2" seed="${auraSeq % 9}" result="n">
-          <animate attributeName="baseFrequency" dur="0.9s" values="0.035 0.075;0.042 0.095;0.03 0.07;0.035 0.075" repeatCount="indefinite"/>
+        <!-- sharp, crisp-edged flames: no blur, and the shape jumps between poses ~12 times a second (a hand-drawn,
+             lower frame-rate look) instead of melting smoothly -->
+        <feTurbulence type="turbulence" baseFrequency="0.028 0.055" numOctaves="1" seed="${auraSeq % 9}" result="n">
+          <animate attributeName="seed" dur="0.66s" values="1;4;7;2;9;5;8;3" calcMode="discrete" repeatCount="indefinite"/>
         </feTurbulence>
-        <feDisplacementMap in="SourceGraphic" in2="n" scale="${(22 + 12 * level).toFixed(0)}" xChannelSelector="R" yChannelSelector="G"/>
-        <feGaussianBlur stdDeviation="1.6"/>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="${(16 + 10 * level).toFixed(0)}" xChannelSelector="R" yChannelSelector="G"/>
       </filter>
-      <linearGradient id="${id}a" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff4a00"/><stop offset=".55" stop-color="#e83200"/><stop offset="1" stop-color="#b01400" stop-opacity="0"/></linearGradient>
-      <linearGradient id="${id}b" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff9a1a"/><stop offset=".6" stop-color="#ff6a00"/><stop offset="1" stop-color="#ff4a00" stop-opacity="0"/></linearGradient>
-      <linearGradient id="${id}c" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff2b0"/><stop offset=".5" stop-color="#ffd24a"/><stop offset="1" stop-color="#ffab1a" stop-opacity="0"/></linearGradient>
+      <linearGradient id="${id}a" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff4a00"/><stop offset=".6" stop-color="#e83200"/><stop offset="1" stop-color="#c41c00"/></linearGradient>
+      <linearGradient id="${id}b" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffa21f"/><stop offset=".65" stop-color="#ff7300"/><stop offset="1" stop-color="#ff5a00"/></linearGradient>
+      <linearGradient id="${id}c" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff6c4"/><stop offset=".55" stop-color="#ffdc55"/><stop offset="1" stop-color="#ffb41f"/></linearGradient>
       <mask id="${id}m" maskUnits="userSpaceOnUse" x="${vb.x}" y="${vb.y}" width="${vb.w}" height="${vb.h}">
         <rect x="${vb.x}" y="${vb.y}" width="${vb.w}" height="${vb.h}" fill="#fff"/><rect x="1" y="1" width="98" height="140" rx="7" fill="#000"/>
       </mask>
     </defs>
     <g mask="url(#${id}m)"><g filter="url(#${id}f)" class="fb-blaze-g">
-      <path d="${shape(0, T)}" fill="url(#${id}a)"/>
-      <path d="${shape(M * 0.45, T * 0.78)}" fill="url(#${id}b)"/>
+      <path d="${shape(0, T)}" fill="url(#${id}a)" stroke="#6e0c00" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="${shape(M * 0.45, T * 0.78)}" fill="url(#${id}b)" stroke="#b33a00" stroke-width="1.4" stroke-linejoin="round"/>
       <path d="${shape(M * 0.85, T * 0.5)}" fill="url(#${id}c)"/>
     </g></g>`;
   layer.appendChild(svg);
@@ -6582,9 +6590,10 @@ function cardBlaze(getEl, { ms = 3000, level = 0.7 } = {}) {
       svg.style.width = (vb.w * sc).toFixed(1) + 'px'; svg.style.height = (vb.h * scy).toFixed(1) + 'px';
       // it roars up, flickers (taller and shorter), then dies down over the last half-second
       const up = Math.min(1, now / 220), down = now < ms - 500 ? 1 : Math.max(0, (ms - now) / 500);
-      const flick = 1 + 0.05 * Math.sin(now / 55) + 0.04 * Math.sin(now / 23);
+      const step = Math.floor(now / 83) * 83;   // the flicker steps ~12 times a second, like the shape
+      const flick = 1 + 0.05 * Math.sin(step / 55) + 0.04 * Math.sin(step / 23);
       svg.style.opacity = (up * down).toFixed(2);
-      svg.firstElementChild.nextElementSibling.firstElementChild.style.transform = `scale(${(1 + 0.02 * Math.sin(now / 70)).toFixed(3)}, ${(flick * (0.55 + 0.45 * up) * (0.6 + 0.4 * down)).toFixed(3)})`;
+      svg.firstElementChild.nextElementSibling.firstElementChild.style.transform = `scale(${(1 + 0.02 * Math.sin(step / 70)).toFixed(3)}, ${(flick * (0.55 + 0.45 * up) * (0.6 + 0.4 * down)).toFixed(3)})`;
       if (now > nextEmber) { nextEmber = now + 90; emberAt(layer, r.left + Math.random() * r.width, r.top - Math.random() * r.height * 0.3, { dist: 30 + 40 * sc, dur: 900 }); }
       requestAnimationFrame(frame);
     };
@@ -7036,7 +7045,7 @@ const PLAY = {
       P.boardShown = start + 3;
       render();                                                   // the real board takes over, pixel for pixel
       els.forEach(el => el.remove());
-      if (fx) fireFx(fx, qs('.board .slot[data-i="1"] .c') || qs('.board .slot[data-i="1"]'));   // the moment all three are showing
+      if (fx) { const k = P.fireFlopIdx ?? 1; fireFx(fx, qs(`.board .slot[data-i="${k}"] .c`), () => qs(`.board .slot[data-i="${k}"] .c`)); }   // the moment all three are showing
     } else if (ev.peel && fresh.length === 1) {
       // all-in river: a big face-down card covers the table and you peel it yourself
       const fx = (ev.runout || ev.peel) ? suckoutOn(P.board.slice(0, start), fresh[0]) : null;
