@@ -270,6 +270,17 @@
 
   /* animation layer */
   #fx { position: fixed; inset: 0; pointer-events: none; z-index: 15; overflow: hidden; }
+  /* MONSTER POT: a pot of 400 big blinds or more */
+  .monster { position: fixed; left: 50%; top: 38%; z-index: 30; pointer-events: none; text-align: center; transform: translate(-50%, -50%); }
+  .monster .mp-t { font: 900 58px/0.9 Impact, 'Arial Black', system-ui, sans-serif; letter-spacing: 1px; transform: rotate(-5deg);
+    background: linear-gradient(180deg, #fff6c8 0%, #ffd34d 38%, #f0a400 62%, #ffde72 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+    -webkit-text-stroke: 3px #3a1d00; filter: drop-shadow(0 5px 0 #2a1400) drop-shadow(0 0 22px rgba(255, 196, 40, .85)); white-space: nowrap; }
+  .monster .mp-t span { display: block; }
+  .monster .mp-sub { display: inline-block; margin-top: 12px; padding: 5px 14px; border-radius: 999px; background: rgba(0,0,0,.6);
+    border: 1px solid rgba(255,214,110,.6); color: #fff; font-weight: 800; font-size: 17px; white-space: nowrap; }
+  .monster .mp-sub b { color: #ffd34d; }
+  .mp-chip { position: fixed; z-index: 29; pointer-events: none; width: 22px; height: 22px; border-radius: 50%; transform: translate(-50%, -50%);
+    background: radial-gradient(circle, var(--c) 0 38%, #fff 39% 46%, var(--c) 47% 100%); border: 2px dashed rgba(255,255,255,.85); box-shadow: 0 2px 4px rgba(0,0,0,.5); }
   /* sweating an all-in bluff: the screen edges pulse red with your heartbeat (your phone only) */
   /* a red vignette: only around the border, the middle stays clear */
   #sweat { position: absolute; inset: 0; pointer-events: none; opacity: 0;
@@ -1507,6 +1518,8 @@ const Sound = (() => {
     chipsIn(t, level = 1) { sample('chipsin', t, { gain: MIX.chipsin * level }); },
     // a heartbeat: one lub-dub from your recording (the first beat in it)
     heartbeat(t, level = 1) { sample('heartbeat', t, { gain: MIX.heartbeat * level }); },
+    // a deep boom (MONSTER POT)
+    boom(t) { tone(t, { freq: 62, to: 28, dur: 0.7, gain: 0.9, attack: 0.005 }); tone(t, { freq: 124, to: 50, dur: 0.35, gain: 0.35, attack: 0.004 }); },
     // the blinds going in: one chip clack each (your recording: the 3rd clack for the small blind, the 1st for the big)
     sbClack(t) { sample('sbclack', t, { gain: MIX.sbclack }); },
     bbClack(t) { sample('bbclack', t, { gain: MIX.bbclack }); },
@@ -5686,6 +5699,48 @@ async function playRevenge(ev) {
   finally { if (--rvRunning === 0) document.querySelectorAll('.rv-stage, .rv-top, .rv-wetfelt, .rv-pool').forEach(x => x.remove()); }
 }
 
+// ---------- MONSTER POT: someone wins a pot of 400 big blinds or more (everyone sees it) ----------
+const MONSTER_BB = 400;
+function monsterPotCheck(ev) {
+  const total = (ev.result.winners || []).reduce((a, w) => a + (w.amount || 0), 0);
+  const bb = S && S.table && S.table.bb;
+  if (!bb || total < MONSTER_BB * bb) return;
+  const nm = id => (S.seats.find(p => p.id === id) || {}).name || '';
+  const names = [...new Set(ev.result.winners.map(w => w.id))].map(id => id === S.you.id ? 'You' : nm(id));
+  monsterPot(total, names.join(' & '));
+}
+function monsterPot(total, who) {
+  // the banner slams in, holds with a pulsing glow, then lifts away (it plays over the pot going to the winner)
+  const el = document.createElement('div');
+  el.className = 'monster';
+  el.innerHTML = `<div class="mp-t"><span>MONSTER</span><span>POT!</span></div><div class="mp-sub">${esc(who)} ${who === 'You' ? 'win' : 'wins'} <b>${money(total)}</b></div>`;
+  document.body.appendChild(el);
+  el.animate([{ transform: 'translate(-50%,-50%) scale(.2) rotate(8deg)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1.25) rotate(-3deg)', opacity: 1, offset: 0.55 },
+    { transform: 'translate(-50%,-50%) scale(.94) rotate(1deg)', offset: 0.8 }, { transform: 'translate(-50%,-50%) scale(1) rotate(0deg)', opacity: 1 }],
+    { duration: D(480), easing: 'cubic-bezier(.2,.8,.3,1.2)', fill: 'both' });
+  el.querySelector('.mp-t').animate([{ filter: 'drop-shadow(0 5px 0 #2a1400) drop-shadow(0 0 14px rgba(255,196,40,.6))' }, { filter: 'drop-shadow(0 5px 0 #2a1400) drop-shadow(0 0 34px rgba(255,220,90,1))' }],
+    { duration: 420, delay: D(480), iterations: 4, direction: 'alternate', easing: 'ease-in-out' });
+  setTimeout(() => el.animate([{ transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }, { transform: 'translate(-50%,-62%) scale(1.08)', opacity: 0 }],
+    { duration: 420, easing: 'ease-in', fill: 'forwards' }).finished.then(() => el.remove(), () => el.remove()), D(480) + 1900);
+  Sound.play('boom'); Sound.play('potWin', 0.05, 1.4); Sound.play('chips', 0.18, 0.5);
+  setTimeout(() => shakeScreen(10, 520), 120);
+  // a shower of chips bursting out of the middle of the table
+  const c = qs('#potstack') ? center(qs('#potstack')) : { x: innerWidth / 2, y: innerHeight * 0.42 };
+  const cols = ['#d93636', '#2f6fd6', '#1f9d55', '#222', '#c58b1a', '#8e44ad'];
+  for (let i = 0; i < 34; i++) {
+    const d = document.createElement('div'); d.className = 'mp-chip';
+    d.style.setProperty('--c', cols[i % cols.length]); d.style.left = c.x + 'px'; d.style.top = c.y + 'px';
+    document.body.appendChild(d);
+    const a = (i / 34) * Math.PI * 2 + Math.random() * 0.4, sp = 90 + Math.random() * 150;
+    const x1 = Math.cos(a) * sp, y1 = Math.sin(a) * sp - 60 - Math.random() * 60, x2 = x1 * 1.35, y2 = y1 + 260 + Math.random() * 120;
+    const r = (Math.random() * 2 - 1) * 720;
+    d.animate([{ transform: 'translate(-50%,-50%) scale(.3) rotate(0deg)', opacity: 1 },
+      { transform: `translate(calc(-50% + ${x1.toFixed(0)}px), calc(-50% + ${y1.toFixed(0)}px)) scale(1) rotate(${(r / 2).toFixed(0)}deg)`, opacity: 1, offset: 0.4 },
+      { transform: `translate(calc(-50% + ${x2.toFixed(0)}px), calc(-50% + ${y2.toFixed(0)}px)) scale(.9) rotate(${r.toFixed(0)}deg)`, opacity: 0 }],
+      { duration: D(1300 + Math.random() * 500), delay: Math.random() * 120, easing: 'cubic-bezier(.2,.6,.5,1)', fill: 'both' }).finished.then(() => d.remove(), () => d.remove());
+  }
+}
+
 // the betting's over (next card, cards turned up, the pot awarded, a new hand): stop sweating
 function sweatOver() { if (sweatTimer || document.getElementById('sweat-wrap')) sweatStop(); }
 const PLAY = {
@@ -6107,6 +6162,7 @@ const PLAY = {
 
   async win(ev) {
     sweatOver();
+    monsterPotCheck(ev);
     Sound.stopMusic();
     P.equity = null;
     P.result = ev.result;
