@@ -2195,21 +2195,16 @@ function nutsInfo(mine, board) {
     if (v < myv) someoneWorse = true;
   }
   if (!someoneWorse) return null;                 // the board itself is the nuts: nothing special about your cards
-  // the five cards that make the hand, to light up
-  const all = [...mine, ...board];
-  let best = null, bestV = -1;
-  const pick = (start, combo) => {
-    if (combo.length === 5) { const v = eval7(combo.map(cInt)); if (v > bestV) { bestV = v; best = combo.slice(); } return; }
-    for (let i = start; i < all.length; i++) { combo.push(all[i]); pick(i + 1, combo); combo.pop(); }
-  };
-  pick(0, []);
-  return { value: myv, cards: best };
+  return { value: myv, cards: bestFive(mine, board) };   // the five cards that make the hand, to light up
 }
 // Hands that count as "the nuts" for the shine even though something could beat them in theory:
 //  - a set (pocket pair + one on an unpaired board) when no straight and no flush is possible;
 //  - two pair (both your cards pairing an unpaired board) under the same conditions: no straight and no flush
 //    possible (a flush draw is fine). A paired board: two pair is normal.
-// Returns the cards that make the hand (three for the set, four for the two pair), or null.
+//  - on the flop or turn, any straight when the board isn't paired and no flush is possible, and any flush when
+//    the board isn't paired and no straight flush is possible: the best kind of hand anyone can have there, even if
+//    it's a small one using one of your cards.
+// Returns the cards that make the hand, or null.
 function boardTexture(board) {
   const ranks = board.map(c => RANKS.indexOf(c[0]) + 2), suits = {};
   for (const c of board) suits[c[1]] = (suits[c[1]] || 0) + 1;
@@ -2220,10 +2215,32 @@ function boardTexture(board) {
   for (let lo = 1; lo <= 10 && !straight; lo++) { let n = 0; for (let r = lo; r < lo + 5; r++) if (have.has(r)) n++; if (n >= 3) straight = true; }
   const flush = maxSuit >= 3;
   const flushDraw = board.length < 5 && maxSuit >= 2;
-  return { paired, straight, flush, flushDraw };
+  // could anyone have a straight flush? (3+ cards of one suit inside a 5-rank window)
+  let straightFlush = false;
+  for (const su of Object.keys(suits)) {
+    if (suits[su] < 3) continue;
+    const h = new Set(board.filter(c => c[1] === su).map(c => RANKS.indexOf(c[0]) + 2)); if (h.has(14)) h.add(1);
+    for (let lo = 1; lo <= 10 && !straightFlush; lo++) { let n = 0; for (let r = lo; r < lo + 5; r++) if (h.has(r)) n++; if (n >= 3) straightFlush = true; }
+  }
+  return { paired, straight, flush, flushDraw, straightFlush };
+}
+// the best five of your cards and the board
+function bestFive(mine, board) {
+  const all = [...mine, ...board];
+  let best = null, bestV = -1;
+  const pick = (start, combo) => {
+    if (combo.length === 5) { const v = eval7(combo.map(cInt)); if (v > bestV) { bestV = v; best = combo.slice(); } return; }
+    for (let i = start; i < all.length; i++) { combo.push(all[i]); pick(i + 1, combo); combo.pop(); }
+  };
+  pick(0, []);
+  return best;
 }
 function nearNuts(mine, board, cat) {
   const T = boardTexture(board);
+  if (board.length < 5 && !T.paired) {
+    if (cat === 4 && !T.flush) return bestFive(mine, board);              // a straight, and no flush possible
+    if (cat === 5 && !T.straightFlush) return bestFive(mine, board);      // a flush, and no straight flush possible
+  }
   if (T.paired || T.straight || T.flush) return null;
   const mr = mine.map(c => c[0]), br = board.map(c => c[0]);
   if (cat === 3 && mr[0] === mr[1] && br.includes(mr[0]))                                    // a set
@@ -5724,6 +5741,19 @@ function monsterPot(total, who) {
     { duration: 420, easing: 'ease-in', fill: 'forwards' }).finished.then(() => el.remove(), () => el.remove()), D(480) + 1900);
   Sound.play('boom'); Sound.play('potWin', 0.05, 1.4); Sound.play('chips', 0.18, 0.5);
   setTimeout(() => shakeScreen(10, 520), 120);
+  // the table flashes gold for as long as the banner is up
+  const gold = qs('.felt.felt-gold');
+  if (gold) {
+    const total = D(480) + 1900 + 420, base = +getComputedStyle(gold).opacity || 0, kf = [{ opacity: base, filter: 'brightness(1)', boxShadow: 'none' }];
+    const glow = a => `0 0 0 2px #2a1a06, 0 0 ${Math.round(30 * a)}px ${Math.round(8 * a)}px rgba(255,205,60,${(0.85 * a).toFixed(2)}), inset 0 0 70px rgba(60,30,0,.45)`;
+    const beats = Math.max(4, Math.round((total - 420) / 260));
+    for (let i = 1; i <= beats; i++) {
+      const on = i % 2 === 1;
+      kf.push({ opacity: on ? 1 : 0.72, filter: `brightness(${on ? 1.5 : 1.05})`, boxShadow: glow(on ? 1 : 0.45), offset: (i / beats) * (total - 420) / total });
+    }
+    kf.push({ opacity: base, filter: 'brightness(1)', boxShadow: 'none' });
+    gold.animate(kf, { duration: total, easing: 'ease-in-out' });
+  }
   // a shower of chips bursting out of the middle of the table
   const c = qs('#potstack') ? center(qs('#potstack')) : { x: innerWidth / 2, y: innerHeight * 0.42 };
   const cols = ['#d93636', '#2f6fd6', '#1f9d55', '#222', '#c58b1a', '#8e44ad'];
