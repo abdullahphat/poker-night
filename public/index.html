@@ -325,6 +325,7 @@
   .fb-ember { position: absolute; left: 0; top: 0; border-radius: 50%; background: #ffcf5a; box-shadow: 0 0 6px 2px rgba(255,130,20,.9); will-change: transform, opacity; }
   .fb-ball { position: absolute; left: 0; top: 0; width: 90px; height: 90px; border-radius: 50%; mix-blend-mode: screen; filter: blur(3px);
     background: radial-gradient(circle, #ffffff 0%, #fff3b0 18%, #ffc53a 36%, #ff7a00 56%, rgba(230,40,0,.6) 72%, rgba(200,0,0,0) 100%); }
+  .fb-inferno { position: absolute; inset: 0; mix-blend-mode: normal; }
   .fb-ring { position: absolute; left: 0; top: 0; width: 60px; height: 60px; border-radius: 50%; border: 4px solid rgba(255,170,40,.9); box-shadow: 0 0 20px rgba(255,120,0,.8); }
   .fb-glow { position: absolute; border-radius: 48% / 44%; mix-blend-mode: screen;
     background: radial-gradient(ellipse at 50% 50%, rgba(255,120,0,.05) 35%, rgba(255,110,0,.35) 70%, rgba(255,70,0,.7) 100%); box-shadow: 0 0 40px 14px rgba(255,90,0,.6); }
@@ -1182,6 +1183,7 @@
         <button class="pill" data-f="tourney">🏆 Tournament</button>
         <button class="pill" data-f="dev">🛠 Developer</button>
       </div>
+      <div class="hidden" id="dev-pass-wrap"><label class="f">Developer password</label><input id="dev-pass" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Password"></div>
       <p class="hint hidden" id="dev-hint" style="margin-top:6px"><b>🛠 Developer:</b> you against one AI that only ever checks or calls (so you decide when it's all-in), both topped back up every hand. Tap 🛠 at the table to pick your cards, the AI's and the whole board, to test the fireball, the nuts shine, the heartbeat and so on.</p>
       <p class="hint hidden" id="format-hint" style="margin-top:6px"><b>🏆 Tournament:</b> a full table of 9 (you and 8 AIs, a fresh mix of player types every time). Everyone starts with 10,000 chips, blinds start at 50/100 and go up every 90 seconds. No rebuys: last one standing wins, with a podium for the top 3.</p>
       <div id="nbots-wrap">
@@ -1824,6 +1826,8 @@ setupPills('modes', d => {
 function syncFormat() {
   const tour = choice.solo && choice.tourney, dev = choice.solo && choice.dev;
   $('dev-hint').classList.toggle('hidden', !dev);
+  $('dev-pass-wrap').classList.toggle('hidden', !dev);
+  if (dev && !$('dev-pass').value) $('dev-pass').value = store.get('poker:devpass') || '';
   $('nbots-wrap').classList.toggle('hidden', tour || dev);
   $('cash-opts').classList.toggle('hidden', tour);
   $('format-hint').classList.toggle('hidden', !tour);
@@ -1906,7 +1910,11 @@ $('create-btn').onclick = () => sittingDown($('create-btn'), $('create-err'), ch
     }
     const name = $('c-name').value.trim();
     store.set('poker:name', name);
-    const r = await post('create', { name, tournament: !!(choice.solo && choice.tourney), dev: !!(choice.solo && choice.dev), smallBlind: sb, bigBlind: bb, buyIn: bb * choice.x, turnSeconds: choice.s, sevenTwo: !!choice.sevenTwo, squid: !!choice.squid, bots: choice.solo ? choice.bots : 0, botProfile: choice.botProfile, difficulty: choice.difficulty, speed: store.get('poker:speed') || 'turbo' });
+    const devMode = choice.solo && choice.dev;
+    if (devMode && !$('dev-pass').value) { $('dev-pass').focus(); throw new Error('Enter the developer password'); }
+    const r = await post('create', { name, tournament: !!(choice.solo && choice.tourney), dev: !!(choice.solo && choice.dev), devPassword: choice.solo && choice.dev ? $('dev-pass').value : undefined, smallBlind: sb, bigBlind: bb, buyIn: bb * choice.x, turnSeconds: choice.s, sevenTwo: !!choice.sevenTwo, squid: !!choice.squid, bots: choice.solo ? choice.bots : 0, botProfile: choice.botProfile, difficulty: choice.difficulty, speed: store.get('poker:speed') || 'turbo' })
+      .catch(e => { if (devMode && /password/i.test(e.message)) { store.del('poker:devpass'); $('dev-pass').value = ''; } throw e; });
+    if (devMode) store.set('poker:devpass', $('dev-pass').value);   // this phone remembers it
     enterTable(r.tableId, r.token);
 });
 $('code-btn').onclick = () => {
@@ -6328,9 +6336,9 @@ function suckoutOn(before, card) {
 }
 
 // play it on the board card at slot i; the fireball gets a moment before the hand carries on
-async function fireFx(kind, i) {
-  const el = qs(`.board .slot[data-i="${i}"] .c`) || qs(`.board .slot[data-i="${i}"]`);
-  if (kind === 'fire') { fireball(el); await sleep(900); }
+function fireFx(kind, el) {
+  if (!el) return;
+  if (kind === 'fire') fireball(el);
   else cardEmbers(el);
 }
 function fireLayer() { const l = document.createElement('div'); l.className = 'fb-layer'; document.body.appendChild(l); return l; }
@@ -6380,10 +6388,25 @@ function fireball(cardEl) {
   const c = fireRect(cardEl), layer = fireLayer(), jobs = [];
   Sound.play('fireball');
   shakeScreen(14, 650);
+  // the fireball bursts out of the card and swallows the whole screen, then burns away
+  const cover = Math.hypot(innerWidth, innerHeight) * 2.3 / 90;
   const ball = document.createElement('div'); ball.className = 'fb-ball'; layer.appendChild(ball);
   jobs.push(ball.animate([{ transform: `translate(${c.x}px, ${c.y}px) translate(-50%, -50%) scale(.15)`, opacity: 1 },
-    { transform: `translate(${c.x}px, ${c.y}px) translate(-50%, -50%) scale(2.6)`, opacity: 1, offset: 0.35 },
-    { transform: `translate(${c.x}px, ${c.y}px) translate(-50%, -50%) scale(4.2)`, opacity: 0 }], { duration: 900, easing: 'cubic-bezier(.15,.8,.3,1)', fill: 'both' }).finished);
+    { transform: `translate(${c.x}px, ${c.y}px) translate(-50%, -50%) scale(${(cover * 0.55).toFixed(1)})`, opacity: 1, offset: 0.3 },
+    { transform: `translate(${c.x}px, ${c.y}px) translate(-50%, -50%) scale(${cover.toFixed(1)})`, opacity: 0.85, offset: 0.6 },
+    { transform: `translate(${c.x}px, ${c.y}px) translate(-50%, -50%) scale(${(cover * 1.2).toFixed(1)})`, opacity: 0 }], { duration: 1300, easing: 'cubic-bezier(.12,.8,.3,1)', fill: 'both' }).finished);
+  const inferno = document.createElement('div'); inferno.className = 'fb-inferno';
+  inferno.style.background = `radial-gradient(circle at ${c.x}px ${c.y}px, rgba(255,250,215,.95) 0%, rgba(255,196,60,.92) 14%, rgba(255,120,10,.9) 34%, rgba(225,50,0,.88) 60%, rgba(120,10,0,.92) 100%)`;
+  layer.appendChild(inferno);
+  jobs.push(inferno.animate([{ opacity: 0 }, { opacity: 0.95, offset: 0.08 }, { opacity: 0.8, offset: 0.3 }, { opacity: 0.88, offset: 0.42 }, { opacity: 0.45, offset: 0.7 }, { opacity: 0 }],
+    { duration: 2300, easing: 'ease-in-out', fill: 'both' }).finished);
+  // a wall of fire: big flames roaring up from the bottom of the screen and up both sides
+  const W = innerWidth, H = innerHeight;
+  for (let i = 0; i < 34; i++) jobs.push(flameAt(layer, (i / 33) * W + (Math.random() - 0.5) * 20, H + 20, { size: 70 + Math.random() * 60, rise: H * (0.35 + Math.random() * 0.4), dur: 900 + Math.random() * 600, delay: Math.random() * 900 }));
+  for (let i = 0; i < 24; i++) {
+    const left = i % 2 === 0, y = H * (0.15 + Math.random() * 0.85);
+    jobs.push(flameAt(layer, left ? -10 : W + 10, y, { size: 50 + Math.random() * 50, rise: 120 + Math.random() * 160, dur: 800 + Math.random() * 500, delay: Math.random() * 1000, drift: left ? 40 : -40 }));
+  }
   const ring = document.createElement('div'); ring.className = 'fb-ring'; layer.appendChild(ring);
   jobs.push(ring.animate([{ transform: `translate(${c.x}px, ${c.y}px) translate(-50%, -50%) scale(.2)`, opacity: 0.9 },
     { transform: `translate(${c.x}px, ${c.y}px) translate(-50%, -50%) scale(6)`, opacity: 0 }], { duration: 700, easing: 'ease-out', fill: 'both' }).finished);
@@ -6765,25 +6788,27 @@ const PLAY = {
     } else if (ev.peel && fresh.length === 1) {
       // all-in river: a big face-down card covers the table and you peel it yourself
       const fx = (ev.runout || ev.peel) ? suckoutOn(P.board.slice(0, start), fresh[0]) : null;
-      await peelReveal(fresh[0], to[0], size);
+      // the fire goes off the moment the card's face shows
+      await peelReveal(fresh[0], to[0], size, fx ? faceEl => fireFx(fx, faceEl) : null);
       P.boardShown = start + 1;
       if (ev.equity) P.equity = ev.equity;
       render();
-      if (fx) await fireFx(fx, start);
+      if (fx === 'fire') await sleep(700);
       await sleep(250);
     } else {
       for (let i = 0; i < fresh.length; i++) {
+        const fx = ev.runout && start + i >= 3 ? suckoutOn(P.board.slice(0, start + i), fresh[i]) : null;
         const el = makeFly(cardHtml('??', size), from);
         dealSound(D(320));   // the turn and river: the same slide as the hole cards
         await move(el, to[i], { dur: 320, s0: 0.7, o0: 0, rot: -12 });
+        if (fx) setTimeout(() => fireFx(fx, el.isConnected ? el : qs(`.board .slot[data-i="${start + i}"] .c`)), 170);   // the moment its face shows
         // your buttons can come up as soon as the last card's face shows
         await flipTo(el, cardHtml(fresh[i], size), 340, i === fresh.length - 1 && !ev.runout ? tailReady : null);
         P.boardShown = start + i + 1;
         if (ev.equity) P.equity = ev.equity;
         render();
         el.remove();
-        const fx = ev.runout && start + i >= 3 ? suckoutOn(P.board.slice(0, start + i), fresh[i]) : null;
-        if (fx) await fireFx(fx, start + i);
+        if (fx === 'fire') await sleep(700);
         await sleep(80);
       }
     }
@@ -7040,7 +7065,7 @@ function clipHalf(poly, c, keepBelow) {
 }
 const polyCss = pts => (pts.length ? `polygon(${pts.map(p => `${p[0].toFixed(1)}px ${p[1].toFixed(1)}px`).join(',')})` : 'polygon(0 0,0 0,0 0)');
 
-function peelReveal(card, riverAt, size) {
+function peelReveal(card, riverAt, size, onReveal = null) {
   return new Promise(resolve => {
     const fr = qs('.felt').getBoundingClientRect();
     const W = Math.round(Math.min(fr.width * 0.58, (fr.height * 0.62) / 1.42, 230)), H = Math.round(W * 1.42);
@@ -7096,6 +7121,7 @@ function peelReveal(card, riverAt, size) {
       face.animate([{ transform: 'perspective(800px) rotateY(80deg) scale(.95)' }, { transform: 'perspective(800px) rotateY(0) scale(1.04)', offset: .7 }, { transform: 'none' }],
         { duration: 380, easing: 'ease-out' });
       Sound.play('draw', 0, 0.6);
+      if (onReveal) try { onReveal(face); } catch (e) { console.error(e); }
       if (mine) post('action', { tableId: me.table, token: me.token, type: 'peeled' }).catch(() => {});
       setTimeout(async () => {
         const r = box.getBoundingClientRect();

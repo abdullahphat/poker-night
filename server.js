@@ -100,6 +100,16 @@ function broadcast(entry) {
 // The server plays the bots' seats: when it's a bot's turn it waits for everyone's animations to finish
 // (the same allowance the turn timer gets), "thinks" for a moment, then acts. After a hand it may emote,
 // take its revenge if it was stacked, and rebuy if it's bust.
+// The developer table is password protected. Only a SHA-256 of the password is kept here (set DEV_PASSWORD on the
+// server to use a different one).
+const DEV_HASH = process.env.DEV_PASSWORD ? crypto.createHash('sha256').update(process.env.DEV_PASSWORD).digest('hex')
+  : 'acc18fda0b34c6ae7c01857681daa54613745f01f0eb32504180752cc54a5134';
+function devPasswordOk(pw) {
+  if (typeof pw !== 'string' || !pw) return false;
+  const a = Buffer.from(crypto.createHash('sha256').update(pw).digest('hex')), b = Buffer.from(DEV_HASH);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
 function driveBots(entry) {
   const t = entry.table, h = t.hand;
   if (!t.players.some(p => p.bot) && !t.tourney) return;
@@ -284,6 +294,7 @@ const api = {
     // tournament: a full table of 9 (you and 8 AIs), 10,000 chips each, blinds from 50/100 rising every 90 seconds
     const tournament = !!body.tournament && !body.dev;
     const dev = !!body.dev;   // developer table: you vs one AI that only checks or calls, and you pick the cards
+    if (dev && !devPasswordOk(body.devPassword)) throw new Error('Wrong developer password');
     // Amounts arrive in pence: 1 = £0.01.
     const sb = tournament ? 50 : int(body.smallBlind, 'Small blind', 1, 1e6, money);
     const bb = tournament ? 100 : int(body.bigBlind, 'Big blind', sb, 2e6, money);
