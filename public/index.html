@@ -5871,7 +5871,6 @@ function twPickTarget(item) {
   twPicking = item;
   const o = document.createElement('div');
   o.id = 'tw-pick';
-  o.innerHTML = `<div class="tw-hint"><span class="tw-ic">${twIcon(item)}</span> Tap a player <button class="tw-x">Cancel</button></div>`;
   for (const p of others) {
     const r = plateOf(p.id).getBoundingClientRect(), ring = document.createElement('div');
     ring.className = 'tw-ring';
@@ -5889,7 +5888,7 @@ function twPickTarget(item) {
       if (d < bd) { bd = d; best = p.id; }
     }
     twClose();
-    if (best && bd < 40 && !e.target.closest('.tw-x')) {
+    if (best && bd < 40) {   // anywhere that isn't a player: nothing thrown
       if (me.table) post('action', { tableId: me.table, token: me.token, type: 'throw', item, to: best }).catch(err => toast(err.message));
     }
   };
