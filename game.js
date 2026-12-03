@@ -204,7 +204,7 @@ const REVENGES = { poo: 'throws poo at', gun: 'empties a revolver at', hose: 'ho
 // End-of-hand emotes (key -> emoji). One per player per hand.
 const EMOTES = { confused: '😕', angry: '😡', laughing: '😂', freezing: '🥶', fire: '🔥', exploding: '🤯', fighting: '🥊',
   middlefinger: '🖕', vomit: '🤮', shock: '😲', thinking: '🤔',
-  nicehand: '👏', gg: '🤝', thanks: '🙏', sorry: '😬', ggs: 'GG', heart: '❤️', kiss: '😘' };
+  nicehand: '👏', gg: '🤝', thanks: '🙏', sorry: '😬', ggs: 'GG', heart: '❤️', kiss: '😘', phew: '😮‍💨' };
 
 class Table {
   constructor({ id, smallBlind, bigBlind, buyIn, turnSeconds = 30, showEquity = true, sevenTwo = false, squid = false, tournament = false, speed = 'turbo' }) {

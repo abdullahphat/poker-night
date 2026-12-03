@@ -69,7 +69,7 @@ No-limit Texas Hold'em for you and your friends, played online in the browser an
   - **Shine:** at a 7-2 table, being dealt 7-2 gets the premium-hand shine.
 - **All-in equity:** when players are all-in and the hands are turned face up, each player's chance of winning shows by their cards. It updates as the flop, turn and river land; the leader is in green.
 - **See the rest of the board:** if a hand ends before the river, anyone can tap the board to quickly see what the remaining cards would have been. These are the real next cards from the deck, shown dashed.
-- **Chat:** tap the speech-bubble button to type messages. Each message pops up above the sender's seat, and unread messages show a red badge. Emoji suggestions sit under the text box, ranked by what you type (e.g. "lol" → 😂, "wtf" → 😲, "hmm" → 🤔, "gg" → GG, "love" → ❤️, "mwah" → 😘).
+- **Chat:** tap the speech-bubble button to type messages. Each message pops up above the sender's seat, and unread messages show a red badge. Emoji suggestions sit under the text box, ranked by what you type (e.g. "lol" → 😂, "wtf" → 😲, "hmm" → 🤔, "gg" → GG, "love" → ❤️, "mwah" → 😘, "phew" or "close one" → 😮‍💨).
 - **Show cards:** when a hand ends, anyone whose cards weren't shown can tap Show cards. Their cards flip face up for everyone and the table flashes.
   - **Show just one:** tap one of your cards at any time to select it (it lifts slightly and brightens; tap again to deselect). When the hand ends the button says "Show K♦" (or whichever card) and only that card turns face up for everyone; the other stays face down. A small 👁 badge marks the card you've shown, and you can still "Show the other card too" afterwards.
   - **Never mid-hand:** cards can only be shown once the hand is over.

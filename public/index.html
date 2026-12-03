@@ -2760,7 +2760,7 @@ const activePlayers = () => S.seats.filter(p => !p.sittingOut && p.stack > 0).le
 // ---------- end of hand: show your cards, send an emote ----------
 const EMOTES = { confused: '😕', angry: '😡', laughing: '😂', freezing: '🥶', fire: '🔥', exploding: '🤯', fighting: '🥊',
   middlefinger: '🖕', vomit: '🤮', shock: '😲', thinking: '🤔',
-  nicehand: '👏', gg: '🤝', thanks: '🙏', sorry: '😬', ggs: 'GG', heart: '❤️', kiss: '😘' };
+  nicehand: '👏', gg: '🤝', thanks: '🙏', sorry: '😬', ggs: 'GG', heart: '❤️', kiss: '😘', phew: '😮‍💨' };
 // how an emote looks on a button or floating over a seat: "GG" is lettering, the rest are emoji
 const emoteFace = k => (k === 'ggs' ? '<span class="gg-txt">GG</span>' : EMOTES[k]);
 // phrase emotes float up with a little caption so nobody misreads them
@@ -2770,6 +2770,7 @@ const EMOTE_WORDS = {
   ggs: ['gg', 'ggs', 'good game', 'wp', 'well played', 'gg wp'],
   heart: ['love', 'heart', '<3', 'ily', 'luv', 'cute', 'aww', 'bae'],
   kiss: ['kiss', 'mwah', 'muah', 'xx', 'xoxo', 'smooch', 'kisses'],
+  phew: ['phew', 'whew', 'close', 'lucky', 'relief', 'sweating', 'sweat', 'survived', 'scary', 'close one'],
   laughing: ['lol', 'haha', 'lmao', 'funny', 'ha', 'lul', 'rofl'], angry: ['angry', 'mad', 'rage', 'ffs', 'annoyed', 'rigged'],
   confused: ['what', 'huh', 'confused', 'why', 'how', '?'], freezing: ['cold', 'freeze', 'frozen', 'ice', 'card dead', 'brr'],
   fire: ['fire', 'hot', 'heater', 'lit', 'running', 'win'], exploding: ['omg', 'mind', 'boom', 'crazy', 'insane', 'unreal'],
@@ -2808,7 +2809,7 @@ function emoteChoices(M) {
   const me = S.you.id, alt = (a, b) => (M.no % 2 ? a : b);
   const ctx = emoteContext(M);
   const alt3 = (a, b, c) => [a, b, c][M.no % 3];
-  const ideas = ctx === 'won' ? [alt('laughing', 'sorry'), alt3('fire', 'thanks', alt('gg', 'ggs')), alt3('exploding', 'fighting', 'middlefinger')]
+  const ideas = ctx === 'won' ? [alt('laughing', 'sorry'), alt3('fire', 'thanks', alt('gg', 'ggs')), alt3('exploding', 'phew', 'middlefinger')]
     : ctx === 'lost' ? [alt3('nicehand', 'angry', 'vomit'), alt3('exploding', 'shock', 'middlefinger'), alt3('confused', alt('ggs', 'gg'), 'freezing')]
     : [alt('thinking', 'confused'), alt3('freezing', 'nicehand', 'shock'), alt3('fighting', 'laughing', 'vomit')];
   // your two favourites for this kind of hand first, then a suggestion to try
