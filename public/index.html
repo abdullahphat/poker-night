@@ -398,6 +398,11 @@
   #hh .hh-log div { padding: 4px 6px; border-radius: 6px; color: var(--muted); }
   #hh .hh-log div.st { color: #ffe9a8; font-weight: 700; margin-top: 4px; }
   #hh .hh-log div.on { background: #1b3427; color: var(--text); }
+  /* slide through every hand played this session */
+  #hh .hh-scrub { display: flex; align-items: center; gap: 10px; margin: 8px 2px 0; }
+  #hh .hh-scrub input { flex: 1; min-width: 0; height: 30px; accent-color: #f0c75e; }
+  #hh .hh-scrub span { flex: none; min-width: 92px; text-align: right; font-size: 13px; font-weight: 700; color: var(--muted); }
+  #hh .hh-scrub span b { color: var(--text); }
   #hh .hh-ctrl { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 6px; margin-top: 8px; }
   #hh .hh-ctrl button { padding: 13px 4px; border-radius: 12px; background: #183327; font-weight: 800; font-size: 15px; }
   #hh .hh-ctrl button.big { background: #2d6a45; font-size: 20px; }
@@ -6479,8 +6484,10 @@ function hhRender() {
     lastStreet = x.street;
     return `${head}<div data-k="${j}" class="${j === HH.k ? 'on' : ''}">${esc(x.text)}</div>`;
   }).join('');
-  el.innerHTML = `<div class="hh-top"><div class="hh-title">Hand #${hand.no}<small>${HH.idx + 1} of ${HH.list.length} · ${when} · blinds ${fmt(hand.sb)}/${fmt(hand.bb)}</small></div>
+  el.innerHTML = `<div class="hh-top"><div class="hh-title">Hand #${hand.no}<small>${HH.list.length} hand${HH.list.length === 1 ? '' : 's'} played · ${when} · blinds ${fmt(hand.sb)}/${fmt(hand.bb)}</small></div>
       <button class="hh-x" id="hh-x" aria-label="Close">✕</button></div>
+    <div class="hh-scrub"><input type="range" id="hh-range" min="1" max="${HH.list.length}" value="${HH.idx + 1}" step="1" aria-label="Hand"
+      ${HH.list.length < 2 ? 'disabled' : ''}><span id="hh-count">Hand <b>${HH.idx + 1}</b> of ${HH.list.length}</span></div>
     <div class="hh-table"><div class="hh-rail"></div><div class="hh-felt"></div>
       <div class="hh-mid">${st.pot ? `<div class="hh-pot">Pot ${fmt(st.pot)}</div>` : ''}<div class="hh-board">${board}</div></div>
       ${seats}</div>
@@ -6495,6 +6502,14 @@ function hhRender() {
   $('hh-x').onclick = closeHistory;
   $('hh-back').onclick = () => { if (HH.k > 0) { HH.k--; hhRender(); } };
   $('hh-fwd').onclick = () => { if (HH.k < HH.steps.length - 1) { HH.k++; hhRender(); } };
+  // the slider: the label follows your finger; the hand loads when you let go
+  const range = $('hh-range');
+  range.oninput = () => {
+    const i = +range.value - 1, h = HH.list[i];
+    const at = h ? new Date(h.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '';
+    $('hh-count').innerHTML = `Hand <b>${i + 1}</b> of ${HH.list.length}${at ? ` · ${at}` : ''}`;
+  };
+  range.onchange = () => { if (+range.value - 1 !== HH.idx) hhShow(+range.value - 1).catch(e => toast(e.message)); };
   $('hh-prev').onclick = () => hhShow(HH.idx - 1).catch(e => toast(e.message));
   $('hh-next').onclick = () => hhShow(HH.idx + 1).catch(e => toast(e.message));
   el.querySelectorAll('.hh-log [data-k]').forEach(d => d.onclick = () => { HH.k = +d.dataset.k; hhRender(); });
