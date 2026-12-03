@@ -1589,15 +1589,13 @@ const Sound = (() => {
     twSplash(t) { noise(t, { dur: 0.4, type: 'bandpass', freq: 1800, to: 500, q: 0.6, gain: 0.4, attack: 0.01 }); },
     twReel(t) { for (let i = 0; i < 26; i++) noise(t + i * 0.095, { dur: 0.014, freq: 3400, q: 6, gain: 0.28, attack: 0.001 }); },
     twSnap(t) { noise(t, { dur: 0.05, type: 'highpass', freq: 2500, q: 0.7, gain: 0.4, attack: 0.001 }); tone(t, { freq: 900, to: 300, dur: 0.1, gain: 0.08, attack: 0.002 }); },
-    // the suckout fireball: your recording (its first fireball, from just before the whoosh peaks) over a low thump
+    // the suckout fireball: your recording (its first fireball, trimmed to its whoosh and burst) over a low thump
     fireball(t) {
       sample('fireball', t, { gain: MIX.fireball });
       tone(t + 0.3, { freq: 70, to: 32, dur: 0.6, gain: 0.45, attack: 0.01 });
     },
-    embers(t) {
-      noise(t, { dur: 0.9, type: 'lowpass', freq: 700, q: 0.5, gain: 0.12, attack: 0.15 });
-      for (let i = 0; i < 9; i++) noise(t + Math.random() * 1.1, { dur: 0.015, type: 'highpass', freq: 3000 + Math.random() * 2500, q: 0.8, gain: 0.08 + Math.random() * 0.08, attack: 0.001 });
-    },
+    // runner-runner embers on the turn: the same fireball, a quarter as loud and cut short
+    embers(t) { sample('fireball', t, { gain: MIX.fireball * 0.25, dur: 1.2 }); },
     // a deep boom (MONSTER POT)
     boom(t) { tone(t, { freq: 62, to: 28, dur: 0.7, gain: 0.9, attack: 0.005 }); tone(t, { freq: 124, to: 50, dur: 0.35, gain: 0.35, attack: 0.004 }); },
     // the blinds going in: one chip clack each (your recording: the 3rd clack for the small blind, the 1st for the big)
