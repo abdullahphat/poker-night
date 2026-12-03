@@ -32,4 +32,5 @@ Revenge clips (played when a stacked player takes revenge; every clip is loudnes
   rv_drag.mp3   - the crackling drag (same recording), while the cherry glows.
   rv_exhale.mp3 - the long exhale (same recording), as the smoke is blown out; fades before the revenge ends.
   (the slap's crack and the dizzy tweeting are generated in the browser, no file)
-fireball.mp3 - the suckout fireball: the first fireball from the uploaded "Fireball Sound Effect" (0.45 s to 2.75 s, faded out); also played at a quarter of the volume, cut to 1.2 s, for the runner-runner embers on the turn, mono.
+fireball.mp3 - the suckout fireball: the first fireball from the uploaded "Fireball Sound Effect" (0.45 s to 2.75 s, faded out).
+fireball_small.mp3 - the runner-runner embers on the turn: a small whoosh, the start of the same recording (0.2 s to 1.1 s, before the burst, faded out)., mono.
