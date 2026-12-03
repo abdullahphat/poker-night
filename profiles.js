@@ -9,6 +9,7 @@
 // They read the same things a real player could (their cards, the board, the betting) and use the same range
 // estimates as the Pro, then apply their own (flawed) thresholds.
 const G = require('./gto');
+const { eval7, toInt } = require('./game');
 
 const PROFILES = {
   reg:    { key: 'reg', label: 'REG', icon: '🧠', names: ['Nash', 'Pio', 'Sigma', 'Vector'], blurb: 'GTO-style regular' },
@@ -29,6 +30,51 @@ const PROFILES = {
     valueCut: 0.42, passive: 0, semi: 1, bluff: 0.55, callFactor: 0.8, raiseCut: 0.6, raiseVal: 0.8, bluffRaise: 0.25, size: [0.9, 1.6], shove: 0.08 },
 };
 const KEYS = ['reg', 'tag', 'nit', 'lag', 'fish', 'maniac'];
+
+// ---- post-flop aggression with good hands ----
+// How strong a "top pair or better" hand is, 0..1, for deciding how often to bet or raise with it; null if it isn't
+// top pair or better (made with your own cards).
+//   top pair: by kicker, from the best possible kicker (1: AK on a K-high board) to the worst (0: K2)
+//   overpair: 0.6 for the lowest overpair up to 1 for aces
+//   two pair with both cards, sets, trips, straights, flushes and better (using your cards): 1
+const RK = c => '23456789TJQKA'.indexOf(c[0]) + 2;
+function madeStrength(hole, board) {
+  const h = hole.map(RK), b = board.map(RK), top = Math.max(...b);
+  const cat = c => Math.floor(c / 16 ** 5);
+  const ev = cs => eval7(cs.map(toInt));
+  // a straight or better that your cards improve on the board's own
+  if (board.length >= 5 ? cat(ev([...hole, ...board])) >= 4 && ev([...hole, ...board]) > ev(board) : cat(ev([...hole, ...board])) >= 4) return 1;
+  if (h[0] === h[1]) {
+    if (b.includes(h[0])) return 1;                                       // a set
+    if (h[0] > top) return 0.6 + 0.4 * (h[0] - top - 1) / Math.max(1, 14 - top - 1);   // an overpair
+    return null;
+  }
+  const hits = h.filter(r => b.includes(r));
+  if (hits.length === 2) return 1;                                        // two pair with both cards
+  if (hits.length === 1 && b.filter(r => r === hits[0]).length >= 2) return 1;   // trips
+  if (h.includes(top)) {                                                  // top pair: how good is the kicker?
+    const kick = h[0] === top ? h[1] : h[0];
+    const kickers = [];
+    for (let r = 14; r >= 2; r--) if (r !== top) kickers.push(r);
+    return 1 - kickers.indexOf(kick) / (kickers.length - 1);
+  }
+  return null;
+}
+// How often this player type goes for the aggressive line (bet, or raise a bet) after the flop with a top pair or
+// better hand or a draw of 8+ outs; null when the hand is neither (they play it their usual way).
+//   FISH and MANIAC: every time.
+//   TAG and LAG: about half the time overall, tapering with strength: AK on a K-high board 100%, K2 about 5%;
+//   draws from about 25% (8 outs) up to 90% (big combo draws).
+function aggroFreq(key, hole, board, outs) {
+  if (!['fish', 'maniac', 'tag', 'lag'].includes(key)) return null;
+  const m = madeStrength(hole, board);
+  const draw = board.length < 5 && outs >= 8;
+  if (m === null && !draw) return null;
+  if (key === 'fish' || key === 'maniac') return 1;
+  const fm = m === null ? 0 : 0.05 + 0.95 * m;
+  const fd = draw ? Math.min(0.9, 0.25 + (outs - 8) * 0.12) : 0;
+  return Math.max(fm, fd);
+}
 
 function decide(t, id, prof) {
   const P = PROFILES[prof] || PROFILES.tag;
@@ -114,6 +160,17 @@ function decide(t, id, prof) {
   const eq = Math.pow(eqAll, 1 / multi);            // per-opponent strength, so multiway pots aren't all "weak"
   const size = () => P.size[0] + R() * (P.size[1] - P.size[0]);
 
+  // top pair or better, or a big draw: fish and maniacs always bet or raise it; TAGs and LAGs some of the time,
+  // more the stronger it is (when they don't, they just check or call)
+  const ag = aggroFreq(P.key, hp.cards, board, outs);
+  if (ag !== null) {
+    if (L.canRaise && R() < ag) return L.canCheck ? raiseTo(pot * size()) : raiseTo(L.currentBet * (P.key === 'maniac' ? 3.5 : 2.8) + (pot - toCall) * 0.2);
+    if (L.canCheck) return { type: 'check' };
+    const eqB = eqAll;
+    if (P.key === 'fish' || eqB >= odds * P.callFactor || outs >= 8 && odds < 0.35) return call();
+    return { type: 'fold' };
+  }
+
   if (L.canCheck) {
     if (eq >= P.valueCut + (multi - 1) * 0.04 + jitter()) {
       if (R() < P.passive) return { type: 'check' };                     // passive players slow-play / check-call
@@ -143,4 +200,4 @@ function decide(t, id, prof) {
   return { type: 'fold' };
 }
 
-module.exports = { PROFILES, KEYS, decide };
+module.exports = { PROFILES, KEYS, decide, madeStrength, aggroFreq };

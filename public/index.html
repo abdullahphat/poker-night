@@ -6350,7 +6350,7 @@ function suckoutOn(before, card) {
     // whoever was ahead before this card just got bad-beated: they get the steam
     const best = Math.max(...Object.values(vb));
     P.fireVictims = Object.keys(vb).filter(id => vb[id] === best && id !== w);
-    if (after.length === 5 && P.rrLive && P.rrLive[w] && !P.rrLive[w].has(card)) return 'fire';   // runner-runner, got there
+    if (after.length === 5 && P.rrLive && P.rrLive[w] && !P.rrLive[w].has(card)) return 'rrfire';   // runner-runner, got there: the card itself burns
     if (leadOuts(w, hands, before) <= 2) return 'fire';                           // a 2-outer (or 1-outer)
   }
   // All-in on the flop and this is the turn: it's given someone who's still behind a new way to get there on the
@@ -6379,14 +6379,15 @@ function bigFxAfter(fn, cap = 4500) {
 }
 function bigFxHold(p) { bigFx = Promise.all([bigFx, Promise.race([p, sleep(4000)]).catch(() => {})]); }
 // Returns when the effect has completely finished: the next card isn't dealt until then (P.fxWait).
-function fireFx(kind, el) {
+function fireFx(kind, el, follow = null) {
   if (!el) return Promise.resolve();
-  const done = (kind === 'fire' ? fireball(el) : cardEmbers(el)) || Promise.resolve();
-  if (kind === 'fire') bigFxHold(done);
-  if (kind === 'fire') { const victims = (P.fireVictims || []).slice(); setTimeout(() => victims.forEach(id => steamOff(id)), 900); }
+  const getEl = follow || (() => el);
+  const done = (kind === 'fire' ? fireball(el) : kind === 'rrfire' ? cardOnFire(getEl) : cardOnFire(getEl, { ms: 1900, level: 0.25, sound: 'embers' })) || Promise.resolve();
+  if (kind !== 'embers') bigFxHold(done);
+  if (kind !== 'embers') { const victims = (P.fireVictims || []).slice(); setTimeout(() => victims.forEach(id => steamOff(id)), 900); }
   // never hold the hand up for more than 4 s; after the runner-runner embers the river comes a second before
   // they've quite finished (they take about 2.8 s)
-  P.fxWait = Promise.race([done, sleep(kind === 'fire' ? 4000 : 1800)]);
+  P.fxWait = Promise.race([done, sleep(kind === 'embers' ? 1800 : 4000)]);
   return P.fxWait;
 }
 async function fxSettled() { if (P && P.fxWait) { const w = P.fxWait; await w; if (P && P.fxWait === w) P.fxWait = null; } }
@@ -6420,6 +6421,41 @@ function steamOff(id, ms = 10000) {
   // their seat glows an angry red for a bit
   plateOf(id).animate([{ boxShadow: '0 0 0 rgba(255,40,20,0)' }, { boxShadow: '0 0 18px 4px rgba(255,50,30,.75)', offset: 0.15 }, { boxShadow: '0 0 14px 3px rgba(255,50,30,.55)', offset: 0.8 }, { boxShadow: '0 0 0 rgba(255,40,20,0)' }], { duration: ms, easing: 'ease-in-out' });
 }
+// Runner-runner got there: the card itself catches fire (just the card, not the whole screen). Flames lick up all
+// round its edges and it glows, for about 2.6 s, following it if it moves (the peeled river flying into its spot).
+// level: how fierce, 0..1 (the river's runner-runner fire is 0.7; the turn's embers are the same fire, just catching)
+function cardOnFire(getEl, { ms = 2600, level = 0.7, sound = 'fireball' } = {}) {
+  const layer = fireLayer();
+  Sound.play(sound);
+  const t0 = performance.now(), jobs = [];
+  let glowEl = null;
+  return new Promise(resolve => {
+    const tick = () => {
+      const el = getEl(), now = performance.now() - t0;
+      if (!el || now > ms) { setTimeout(() => { layer.remove(); resolve(); }, 1100); return; }
+      if (el !== glowEl) {
+        glowEl = el;
+        const g = level;
+        el.animate([{ boxShadow: '0 0 0 rgba(255,120,20,0)', filter: 'brightness(1)' }, { boxShadow: `0 0 ${Math.round(34 * g)}px ${Math.round(11 * g)}px rgba(255,120,20,${(0.5 + 0.45 * g).toFixed(2)})`, filter: `brightness(${(1 + 0.2 * g).toFixed(2)})`, offset: 0.12 },
+          { boxShadow: `0 0 ${Math.round(26 * g)}px ${Math.round(8 * g)}px rgba(255,80,10,${(0.4 + 0.4 * g).toFixed(2)})`, filter: 'brightness(1.05)', offset: 0.8 }, { boxShadow: '0 0 0 rgba(255,120,20,0)', filter: 'brightness(1)' }],
+          { duration: Math.max(400, ms - now), easing: 'ease-out' });
+      }
+      const r = el.getBoundingClientRect(), k = now < ms - 500 ? 1 : (ms - now) / 500;
+      const big = Math.max(r.width, r.height) / 70;          // the peeled card is big; the board card small
+      // a few flames each tick, round the edges (mostly the bottom and sides, licking upwards over the card)
+      const n = level >= 0.6 ? 3 : level >= 0.3 ? 1 + (Math.random() < 0.5) : (Math.random() < 0.6 ? 1 : 0);
+      for (let i = 0; i < n; i++) {
+        const e = Math.random(), side = Math.random();
+        const x = side < 0.35 ? r.left + e * r.width : side < 0.67 ? r.left + Math.random() * 6 : r.right - Math.random() * 6;
+        const y = side < 0.35 ? r.bottom - 4 : r.top + r.height * (0.2 + e * 0.8);
+        flameAt(layer, x, y, { size: (10 + Math.random() * 10 + 14 * level) * big * (0.5 + 0.5 * k), rise: (16 + Math.random() * 20 + 22 * level) * big, dur: 380 + Math.random() * 280 + 150 * level });
+      }
+      if (Math.random() < 0.35 + 0.3 * level) emberAt(layer, r.left + Math.random() * r.width, r.top + Math.random() * r.height * 0.6, { dist: 40 * big + 20, dur: 900 + 400 * (1 - level) });
+      setTimeout(tick, 45);
+    };
+    tick();
+  });
+}
 function fireLayer() { const l = document.createElement('div'); l.className = 'fb-layer'; document.body.appendChild(l); return l; }
 function fireRect(el) { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; }
 // one flame licking up from (x, y)
@@ -6452,14 +6488,10 @@ function emberAt(layer, x, y, { dist = 90, dur = 1400, delay = 0, up = true } = 
 }
 // the turn keeps a runner-runner alive: embers drift up off the card, which glows a little
 function cardEmbers(cardEl) {
-  if (!cardEl) return;
-  const c = fireRect(cardEl), layer = fireLayer();
-  Sound.play('embers');
-  cardEl.animate([{ boxShadow: '0 0 0 rgba(255,120,20,0)' }, { boxShadow: '0 0 18px 4px rgba(255,120,20,.85)', offset: 0.3 }, { boxShadow: '0 0 0 rgba(255,120,20,0)' }], { duration: 1600, easing: 'ease-in-out' });
-  const jobs = [];
-  for (let i = 0; i < 16; i++) jobs.push(emberAt(layer, c.x + (Math.random() - 0.5) * c.w, c.y + c.h * (0.1 + Math.random() * 0.4), { dist: 50 + Math.random() * 50, dur: 1100 + Math.random() * 700, delay: i * 70 }));
-  for (let i = 0; i < 4; i++) jobs.push(flameAt(layer, c.x + (Math.random() - 0.5) * c.w * 0.8, c.y + c.h / 2, { size: 14, rise: 26, dur: 600, delay: 100 + i * 180 }));
-  return Promise.all(jobs).then(() => layer.remove(), () => layer.remove());
+  if (!cardEl) return Promise.resolve();
+  const slot = cardEl.closest('.slot'), i = slot ? slot.dataset.i : null;
+  const follow = () => cardEl.isConnected ? cardEl : (i !== null ? qs(`.board .slot[data-i="${i}"] .c`) : null);
+  return cardOnFire(follow, { ms: 1900, level: 0.25, sound: 'embers' });
 }
 // THE FIREBALL: bursts out of the card, flames all round it and round the table, the felt glows, the screen shakes
 function fireball(cardEl) {
@@ -6874,7 +6906,7 @@ const PLAY = {
       // all-in river: a big face-down card covers the table and you peel it yourself
       const fx = (ev.runout || ev.peel) ? suckoutOn(P.board.slice(0, start), fresh[0]) : null;
       // the fire goes off the moment the card's face shows
-      await peelReveal(fresh[0], to[0], size, fx ? faceEl => fireFx(fx, faceEl) : null);
+      await peelReveal(fresh[0], to[0], size, fx ? faceEl => fireFx(fx, faceEl, () => faceEl.isConnected ? faceEl : qs(`.board .slot[data-i="${start}"] .c`)) : null);
       P.boardShown = start + 1;
       if (ev.equity) P.equity = ev.equity;
       render();
@@ -6886,7 +6918,7 @@ const PLAY = {
         const el = makeFly(cardHtml('??', size), from);
         dealSound(D(320));   // the turn and river: the same slide as the hole cards
         await move(el, to[i], { dur: 320, s0: 0.7, o0: 0, rot: -12 });
-        if (fx) { const at = el; P.fxWait = sleep(170).then(() => fireFx(fx, at.isConnected ? at : qs(`.board .slot[data-i="${start + i}"] .c`))); }   // the moment its face shows
+        if (fx) { const at = el, slotCard = () => qs(`.board .slot[data-i="${start + i}"] .c`); P.fxWait = sleep(170).then(() => fireFx(fx, at.isConnected ? at : slotCard(), () => at.isConnected ? at : slotCard())); }   // the moment its face shows
         // your buttons can come up as soon as the last card's face shows
         await flipTo(el, cardHtml(fresh[i], size), 340, i === fresh.length - 1 && !ev.runout ? tailReady : null);
         P.boardShown = start + i + 1;
