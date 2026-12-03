@@ -2168,8 +2168,16 @@ function patchHtml(el, markup) { if (el._html !== markup) { el.innerHTML = marku
 // Only on your phone: it's worked out here from your own cards, so nobody else can see it.
 function bluffing(mine, board) {
   if (!mine || mine.length < 2 || mine.includes('??')) return false;
-  if (board.length < 3) return false;   // never before the flop
   const rk = c => RANKS.indexOf(c[0]) + 2;
+  if (board.length < 3) {
+    // before the flop: cash games only, anything that isn't a pair, a suited ace, A8 offsuit or better, or KQ
+    if (S.table.tourney) return false;
+    const [hi, lo] = mine.map(rk).sort((x, y) => y - x), suited = mine[0][1] === mine[1][1];
+    if (hi === lo) return false;                       // a pair
+    if (hi === 14 && (suited || lo >= 8)) return false;   // Axs, A8o+
+    if (hi === 13 && lo === 12) return false;          // KQs, KQo
+    return true;
+  }
   const hr = mine.map(rk), br = board.map(rk);
   if (hr[0] === hr[1] || hr.some(r => br.includes(r))) return false;                       // a pair (or better) with your cards
   if (board.length >= 3 && Math.floor(eval7([...mine, ...board].map(cInt)) / 16 ** 5) >= 4) return false;   // a straight or better
@@ -6395,10 +6403,12 @@ const PLAY = {
   },
 
   async act(ev) {
-    // you've just bet or raised all-in with nothing: sweat it out while they decide
+    // you've just bet or raised all-in with nothing (or, before the flop in a cash game, gone all-in in any way
+    // with a weak hand): sweat it out while they decide
     if (ev.id === S.you.id && ev.allIn && P) {
       const topOther = Math.max(0, ...Object.entries(P.bets).filter(([id]) => id !== ev.id).map(([, b]) => b || 0));
-      if (ev.bet > topOther && bluffing(P.myCards || [], (P.board || []).slice(0, P.boardShown || 0))) sweatStart();
+      const pre = !(P.boardShown > 0);
+      if ((ev.bet > topOther || pre) && bluffing(P.myCards || [], (P.board || []).slice(0, P.boardShown || 0))) sweatStart();
     }
     // All-in music: any move by an opponent fades it out at once; a new all-in (re)starts it.
     const owner = Sound.musicOwner;
