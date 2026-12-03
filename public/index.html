@@ -6097,7 +6097,7 @@ async function twFish(layer, from, head, plate) {
   const fish = twMk(layer, '🐟', 'tw-fish');
   fish.style.opacity = 0;
   let hook = { ...base };
-  const draw = (back, bend, f, taut) => {
+  const draw = (back, bend, f, taut, dangle) => {
     // back: 0 normal .. 1 drawn back for the cast; bend: how far the tip is pulled towards the fish
     const dr = up(dirRod, (ux >= 0 ? -1 : 1) * back * 0.9);
     const tip0 = { x: base.x + dr.x * L, y: base.y + dr.y * L };
@@ -6112,7 +6112,7 @@ async function twFish(layer, from, head, plate) {
     reel.setAttribute('cx', (base.x + dr.x * 4 - dr.y * 7).toFixed(1)); reel.setAttribute('cy', (base.y + dr.y * 4 + dr.x * 7).toFixed(1));
     const sag = taut ? 0 : Math.min(40, Math.hypot(f.x - tip.x, f.y - tip.y) * 0.18);
     const m = { x: (tip.x + f.x) / 2, y: (tip.y + f.y) / 2 + sag };
-    line.setAttribute('d', `M${P(tip)} Q${P(m)} ${P(f)}`);
+    line.setAttribute('d', `M${P(tip)} Q${P(m)} ${P(f)}` + (dangle ? ` L${P(dangle)}` : ''));   // dangle: a short bit of line hanging below
   };
   const frame = fn => new Promise(res => {
     const t0 = performance.now();
@@ -6157,7 +6157,8 @@ async function twFish(layer, from, head, plate) {
     const k = Math.min(1, ms / POP), e = 1 - Math.pow(1 - k, 3);
     const y = fishAt.y + (hang.y - fishAt.y) * e - Math.sin(k * Math.PI) * 14, x = fishAt.x, a = 90 + (1 - e) * 60 * facing, sc = 0.4 + 0.7 * e - 0.1 * k;
     fish.style.transform = twAt(x, y, `rotate(${a.toFixed(0)}deg) scale(${sc.toFixed(2)})`);
-    draw(-0.25, 0.9 - 0.3 * e, mouthOf(x, y, a), true);
+    const mo = mouthOf(x, y, a);
+    draw(-0.25, 0.9 - 0.3 * e, { x: mo.x, y: mo.y - 14 * e }, true, mo);
     return k < 1;
   });
   // flapping about like it's just been pulled out of the water: thrashing, flipping over, dripping
@@ -6166,13 +6167,20 @@ async function twFish(layer, from, head, plate) {
   await frame(ms => {
     const t = ms / 1000, k = Math.min(1, ms / FLOP);
     if (ms > flipAt) { flip = -flip; flipAt = ms + 260 + Math.random() * 380; }
-    const thrash = Math.sin(t * 15) * 34 + Math.sin(t * 6.3) * 18 + Math.sin(t * 29) * 6;
-    const swing = Math.sin(t * 3.2) * 10;
-    const x = hang.x + swing + Math.sin(t * 21) * 2, y = hang.y + Math.abs(Math.sin(t * 7.5)) * -6 + Math.sin(t * 2.4) * 3;
-    const a = 90 + thrash, bendBody = 1 - Math.abs(Math.sin(t * 15)) * 0.16;
+    // it hangs from the line by its mouth: the mouth sways a little with the rod tip, the body dangles below it
+    // and swings like a pendulum, wriggling and flicking its tail
+    const swing = Math.sin(t * 3.6) * 16 + Math.sin(t * 1.7) * 6;
+    const wriggle = Math.sin(t * 17) * 11 + Math.sin(t * 31) * 5;
+    const bob = Math.abs(Math.sin(t * 7.5)) * 5;
+    const knot = { x: hang.x + Math.sin(t * 2.1) * 4, y: hang.y - 31 + bob };   // where the line from the rod ends
+    const sw = (swing * 0.6) * Math.PI / 180;                                     // a short dangling bit of line below it
+    const m = { x: knot.x - Math.sin(sw) * 14, y: knot.y + Math.cos(sw) * 14 };
+    const a = 90 + swing + wriggle, rad = a * Math.PI / 180;
+    const x = m.x + 17 * Math.cos(rad), y = m.y + 17 * Math.sin(rad);
+    const bendBody = 1 - Math.abs(Math.sin(t * 17)) * 0.12;
     fish.style.transform = twAt(x, y, `rotate(${a.toFixed(0)}deg) scale(${bendBody.toFixed(2)}, ${flip})`);
-    draw(-0.22 - Math.abs(Math.sin(t * 7.5)) * 0.06, 0.55 + Math.abs(Math.sin(t * 7.5)) * 0.25 + Math.sin(t * 15) * 0.04, mouthOf(x, y, a), true);
-    if (ms > nextDrip) { nextDrip = ms + 220 + Math.random() * 260; twDrops(layer, { x: x + (Math.random() - 0.5) * 14, y: y + 6 }, 1 + (Math.random() < 0.4), { up: 6, spread: 10, size: 4, fall: 70 }); }
+    draw(-0.22 - bob * 0.012, 0.6 + bob * 0.05 + Math.sin(t * 17) * 0.02, knot, true, m);
+    if (ms > nextDrip) { nextDrip = ms + 220 + Math.random() * 260; twDrops(layer, { x: x + 15 * Math.cos(rad), y: y + 15 * Math.sin(rad) }, 1 + (Math.random() < 0.4), { up: 6, spread: 10, size: 4, fall: 70 }); }
     return k < 1;
   });
   // snap: the line goes, the fish flops back down and everything fades
