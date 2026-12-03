@@ -1520,6 +1520,18 @@ const Sound = (() => {
     chipsIn(t, level = 1) { sample('chipsin', t, { gain: MIX.chipsin * level }); },
     // a heartbeat: one lub-dub from your recording (the first beat in it)
     heartbeat(t, level = 1) { sample('heartbeat', t, { gain: MIX.heartbeat * level }); },
+    // the nuts: a bright rising chime (four quick bell notes up a major chord, the top one ringing on with a shimmer),
+    // over a warm low note
+    nuts(t) {
+      const notes = [784, 988, 1175, 1568];                 // G5 B5 D6 G6
+      notes.forEach((f, i) => {
+        const at = t + i * 0.075, last = i === notes.length - 1;
+        tone(at, { freq: f, dur: last ? 0.9 : 0.28, gain: last ? 0.2 : 0.16, attack: 0.004, type: 'triangle' });
+        tone(at, { freq: f * 2, dur: last ? 0.6 : 0.16, gain: 0.05, attack: 0.003 });     // bell overtone
+      });
+      tone(t + 0.225, { freq: 1568 * 1.5, dur: 0.7, gain: 0.04, attack: 0.02 });        // shimmer above the top note
+      tone(t, { freq: 196, dur: 0.7, gain: 0.14, attack: 0.01 });                         // warm G3 underneath
+    },
     // a deep boom (MONSTER POT)
     boom(t) { tone(t, { freq: 62, to: 28, dur: 0.7, gain: 0.9, attack: 0.005 }); tone(t, { freq: 124, to: 50, dur: 0.35, gain: 0.35, attack: 0.004 }); },
     // the blinds going in: one chip clack each (your recording: the 3rd clack for the small blind, the 1st for the big)
@@ -2261,7 +2273,7 @@ function checkNuts() {
   nutsSeen = { no: M.no, value: info.value };
   const els = [...myCardEls().filter(el => info.cards.includes(el.dataset.c)),
     ...[...document.querySelectorAll('.board .slot .c:not(.empty)')].filter(el => info.cards.includes(el.dataset.c))];
-  shineCards(els, 'The nuts');
+  if (shineCards(els, 'The nuts')) Sound.play('nuts');
 }
 const myCardEls = () => [...document.querySelectorAll('#me-area .slot .c:not(.ghost):not(.back)')];
 // Gold glow + light sweep over the cards, a few sparkles, a small label and the shine sound. Drawn on the effects
@@ -2301,6 +2313,7 @@ function shineCards(els, label) {
     fx.appendChild(tag);
     setTimeout(() => tag.remove(), 2600);
   }
+  return true;
 }
 
 const fmtEq = v => (v >= 99.95 ? '100' : v <= 0.05 ? '0' : v.toFixed(v >= 10 ? 0 : 1)) + '%';
@@ -5737,10 +5750,11 @@ function monsterPot(total, who) {
   el.animate([{ transform: 'translate(-50%,-50%) scale(.2) rotate(8deg)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1.25) rotate(-3deg)', opacity: 1, offset: 0.55 },
     { transform: 'translate(-50%,-50%) scale(.94) rotate(1deg)', offset: 0.8 }, { transform: 'translate(-50%,-50%) scale(1) rotate(0deg)', opacity: 1 }],
     { duration: D(480), easing: 'cubic-bezier(.2,.8,.3,1.2)', fill: 'both' });
+  const flashes = 5, flashMs = 120, holdMs = 3000, fxMs = flashes * flashMs + 80 + holdMs + 300;  // flashes, 3 s of solid gold, fade
   el.querySelector('.mp-t').animate([{ filter: 'drop-shadow(0 5px 0 #2a1400) drop-shadow(0 0 14px rgba(255,196,40,.6))' }, { filter: 'drop-shadow(0 5px 0 #2a1400) drop-shadow(0 0 34px rgba(255,220,90,1))' }],
-    { duration: 420, delay: D(480), iterations: 4, direction: 'alternate', easing: 'ease-in-out' });
+    { duration: 420, delay: D(480), iterations: Math.max(4, Math.floor((fxMs - D(480) - 420) / 420)), direction: 'alternate', easing: 'ease-in-out' });
   setTimeout(() => el.animate([{ transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }, { transform: 'translate(-50%,-62%) scale(1.08)', opacity: 0 }],
-    { duration: 420, easing: 'ease-in', fill: 'forwards' }).finished.then(() => el.remove(), () => el.remove()), D(480) + 1900);
+    { duration: 420, easing: 'ease-in', fill: 'forwards' }).finished.then(() => el.remove(), () => el.remove()), fxMs - 420);
   Sound.play('boom'); Sound.play('potWin', 0.05, 1.4); Sound.play('chips', 0.18, 0.5);
   setTimeout(() => shakeScreen(10, 520), 120);
   // a quick flash across the whole screen as the pot is won
@@ -5749,20 +5763,19 @@ function monsterPot(total, who) {
   document.body.appendChild(flash);
   flash.animate([{ opacity: 0 }, { opacity: 0.9, offset: 0.25 }, { opacity: 0 }], { duration: 260, easing: 'ease-out', fill: 'both' })
     .finished.then(() => flash.remove(), () => flash.remove());
-  // the table flashes gold a few times, then holds solid gold for as long as the banner is up
+  // the table flashes gold a few times, then holds solid gold for 3 seconds while the banner is up
   const gold = qs('.felt.felt-gold');
   if (gold) {
-    const total = D(480) + 1900 + 420, base = +getComputedStyle(gold).opacity || 0, kf = [{ opacity: base, filter: 'brightness(1)', boxShadow: 'none' }];
+    const base = +getComputedStyle(gold).opacity || 0, kf = [{ opacity: base, filter: 'brightness(1)', boxShadow: 'none' }];
     const glow = a => `0 0 0 2px #2a1a06, 0 0 ${Math.round(30 * a)}px ${Math.round(8 * a)}px rgba(255,205,60,${(0.85 * a).toFixed(2)}), inset 0 0 70px rgba(60,30,0,.45)`;
-    const flashes = 5, flashMs = 120;
     for (let i = 1; i <= flashes; i++) {
       const on = i % 2 === 1;
-      kf.push({ opacity: on ? 1 : 0.55, filter: `brightness(${on ? 1.55 : 1})`, boxShadow: glow(on ? 1 : 0.4), offset: i * flashMs / total });
+      kf.push({ opacity: on ? 1 : 0.55, filter: `brightness(${on ? 1.55 : 1})`, boxShadow: glow(on ? 1 : 0.4), offset: i * flashMs / fxMs });
     }
     const hold = { opacity: 1, filter: 'brightness(1.2)', boxShadow: glow(0.8) };
-    kf.push({ ...hold, offset: (flashes * flashMs + 80) / total }, { ...hold, offset: (total - 300) / total });
+    kf.push({ ...hold, offset: (flashes * flashMs + 80) / fxMs }, { ...hold, offset: (fxMs - 300) / fxMs });
     kf.push({ opacity: base, filter: 'brightness(1)', boxShadow: 'none' });
-    gold.animate(kf, { duration: total, easing: 'ease-in-out' });
+    gold.animate(kf, { duration: fxMs, easing: 'ease-in-out' });
   }
   // a shower of chips bursting out of the middle of the table
   const c = qs('#potstack') ? center(qs('#potstack')) : { x: innerWidth / 2, y: innerHeight * 0.42 };
