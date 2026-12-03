@@ -1538,6 +1538,16 @@ const Sound = (() => {
       tone(t, { freq: 880, dur: 0.15, gain: MIX.turn, attack: 0.012 });
       tone(t + 0.13, { freq: 1320, dur: 0.24, gain: MIX.turn * 0.85, attack: 0.014 });
     },
+    // running out of time: a clock's tick-tock, three times, getting a little louder, then two quick high pips
+    hurry(t) {
+      for (let i = 0; i < 6; i++) {
+        const at = t + i * 0.22, lv = 0.75 + i * 0.05, tick = i % 2 === 0;
+        noise(at, { dur: 0.03, freq: tick ? 3600 : 2600, q: 6, gain: 0.55 * lv, attack: 0.002 });
+        tone(at, { freq: tick ? 1850 : 1400, dur: 0.045, gain: 0.12 * lv, attack: 0.002, type: 'triangle' });
+      }
+      tone(t + 1.38, { freq: 1760, dur: 0.09, gain: MIX.turn, attack: 0.006 });
+      tone(t + 1.52, { freq: 1760, dur: 0.12, gain: MIX.turn, attack: 0.006 });
+    },
     // all-in: a few seconds of music whose fade is baked into the clip. Replaces any music already playing.
     // a soft shimmer for a premium starting hand or the nuts (quiet, under 3 s, fades out)
     shine(t) { sample('shine', t, { gain: MIX.shine }); },
@@ -2604,6 +2614,25 @@ function handName(cards) {
     `Flush, ${O[a]} high`, `Full house, ${W[a]} full of ${W[b]}`, `Four ${W[a]}`, a === 14 ? 'Royal flush' : `Straight flush, ${O[a]} high`][c];
 }
 
+// "You're running out of time": 10 s into your turn (or with 5 s left, on a short clock) a tick-tock plays.
+// Rescheduled whenever your clock changes; cancelled the moment you act or it stops being your turn.
+let hurryKey = '', hurryTimer = null;
+function hurryWatch(h) {
+  const key = h && h.deadline ? `${h.no}:${h.street}:${h.deadline}` : '';
+  if (key === hurryKey) return;
+  hurryKey = key;
+  clearTimeout(hurryTimer); hurryTimer = null;
+  if (!key) return;
+  const now = Date.now() + clockSkew, start = h.deadline - S.table.turnSeconds * 1000;
+  const at = Math.min(start + 10000, h.deadline - 5000);
+  if (at < now - 300) return;                               // already past it (you came back to the app late)
+  hurryTimer = setTimeout(() => {
+    hurryTimer = null;
+    const n = S && S.hand;
+    if (n && hurryKey === `${n.no}:${n.street}:${n.deadline}` && S.actions && !pending) Sound.play('hurry');
+  }, Math.max(0, at - now));
+}
+
 function renderActions() {
   const box = $('actions');
   if (!box.querySelector('.status')) box._statusHtml = '';
@@ -2632,6 +2661,7 @@ function renderActions() {
   }
   if (A && !wasMyTurn) Sound.play('turn');
   if (!pending) wasMyTurn = !!A;
+  hurryWatch(A ? h : null);
   // Sat out (by you, or by the turn timer): the way back in is always right there, even while the table is
   // animating or showing the end-of-hand emotes.
   if (!A && mine && mine.sittingOut && mine.stack > 0 && !(t.tourney && (mine.out || t.tourney.over))) {
