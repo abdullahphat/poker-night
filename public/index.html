@@ -1381,7 +1381,7 @@ const Sound = (() => {
   let ctx = null, master = null, noiseBuf = null;
   let on = store.get('poker:sound') !== 'off';
   // Mix: every sound is matched (phone-speaker band, gated loudness) to the chips, never above them.
-  const MIX = { chips: 0.54, check: 0.3, draw: 0.37, drawSoft: 0.33, slide: 0.45, flopslide: 0.3, potwin: 0.6, chipsin: 0.45, sbclack: 0.6, bbclack: 0.6, heartbeat: 0.65, fold: 0.75, dealOne: 1.217, win: 0.165, turn: 0.235, allin: 0.66, shine: 0.3,
+  const MIX = { chips: 0.54, check: 0.3, draw: 0.37, drawSoft: 0.33, slide: 0.45, flopslide: 0.3, potwin: 0.6, chipsin: 0.45, sbclack: 0.6, bbclack: 0.6, heartbeat: 0.65, fireball: 0.8, fold: 0.75, dealOne: 1.217, win: 0.165, turn: 0.235, allin: 0.66, shine: 0.3,
     rv: 0.54 };   // revenge clips are loudness-matched to the chips file, so they play at the chips' level   // all-in music at half its old level
   // master gain -> gentle low-pass (takes the edge off every sound) -> soft peak limiter -> speakers.
   // The limiter only catches overlapping peaks; single sounds pass through it almost untouched.
@@ -1451,7 +1451,7 @@ const Sound = (() => {
   // ---- recorded sounds (public/sounds), decoded once and played as short segments ----
   // If a file is missing that sound stays silent (chips, draws, all-in music) or falls back to a soft synthesised knock (check).
   const SAMPLE_FILES = { chips: '/sounds/chips.wav', check: '/sounds/check.wav',
-    draw1: '/sounds/draw1.wav', draw2: '/sounds/draw2.wav', draw3: '/sounds/draw3.wav', slide: '/sounds/slide.wav', flopslide: '/sounds/flopslide.wav', potwin: '/sounds/potwin.wav', chipsin: '/sounds/chipsin.wav', sbclack: '/sounds/sbclack.wav', bbclack: '/sounds/bbclack.wav', heartbeat: '/sounds/heartbeat.wav', allin: '/sounds/allin.mp3', shine: '/sounds/shine.mp3',
+    draw1: '/sounds/draw1.wav', draw2: '/sounds/draw2.wav', draw3: '/sounds/draw3.wav', slide: '/sounds/slide.wav', flopslide: '/sounds/flopslide.wav', potwin: '/sounds/potwin.wav', chipsin: '/sounds/chipsin.wav', sbclack: '/sounds/sbclack.wav', bbclack: '/sounds/bbclack.wav', heartbeat: '/sounds/heartbeat.wav', fireball: '/sounds/fireball.mp3', allin: '/sounds/allin.mp3', shine: '/sounds/shine.mp3',
     rv_fart: '/sounds/rv_fart.mp3', rv_throw: '/sounds/rv_throw.mp3', rv_splat: '/sounds/rv_splat.mp3', rv_shot: '/sounds/rv_shot.mp3',
     rv_flyby: '/sounds/rv_flyby.mp3', rv_hose: '/sounds/rv_hose.mp3', rv_drown: '/sounds/rv_drown.mp3',
     rv_bin: '/sounds/rv_bin.mp3', rv_binin: '/sounds/rv_binin.mp3',
@@ -1589,12 +1589,10 @@ const Sound = (() => {
     twSplash(t) { noise(t, { dur: 0.4, type: 'bandpass', freq: 1800, to: 500, q: 0.6, gain: 0.4, attack: 0.01 }); },
     twReel(t) { for (let i = 0; i < 26; i++) noise(t + i * 0.095, { dur: 0.014, freq: 3400, q: 6, gain: 0.28, attack: 0.001 }); },
     twSnap(t) { noise(t, { dur: 0.05, type: 'highpass', freq: 2500, q: 0.7, gain: 0.4, attack: 0.001 }); tone(t, { freq: 900, to: 300, dur: 0.1, gain: 0.08, attack: 0.002 }); },
-    // the suckout fireball: a deep boom with a roar of flame and crackling; embers: a few soft crackles
+    // the suckout fireball: your recording (its first fireball, from just before the whoosh peaks) over a low thump
     fireball(t) {
-      tone(t, { freq: 70, to: 30, dur: 0.8, gain: 0.85, attack: 0.005 });
-      noise(t, { dur: 1.6, type: 'lowpass', freq: 1400, to: 300, q: 0.6, gain: 0.55, attack: 0.03 });
-      noise(t + 0.05, { dur: 0.6, type: 'bandpass', freq: 600, to: 2200, q: 0.7, gain: 0.3, attack: 0.08 });
-      for (let i = 0; i < 18; i++) noise(t + 0.15 + Math.random() * 1.5, { dur: 0.02, type: 'highpass', freq: 2500 + Math.random() * 3000, q: 0.8, gain: 0.12 + Math.random() * 0.12, attack: 0.001 });
+      sample('fireball', t, { gain: MIX.fireball });
+      tone(t + 0.3, { freq: 70, to: 32, dur: 0.6, gain: 0.45, attack: 0.01 });
     },
     embers(t) {
       noise(t, { dur: 0.9, type: 'lowpass', freq: 700, q: 0.5, gain: 0.12, attack: 0.15 });
