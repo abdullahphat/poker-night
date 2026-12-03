@@ -2207,8 +2207,8 @@ function nutsInfo(mine, board) {
 }
 // Hands that count as "the nuts" for the shine even though something could beat them in theory:
 //  - a set (pocket pair + one on an unpaired board) when no straight and no flush is possible;
-//  - two pair (both your cards pairing an unpaired board) when, on top of that, no flush draw is possible
-//    (flop: rainbow; turn: four different suits; river: no flush possible). A paired board: two pair is normal.
+//  - two pair (both your cards pairing an unpaired board) under the same conditions: no straight and no flush
+//    possible (a flush draw is fine). A paired board: two pair is normal.
 // Returns the cards that make the hand (three for the set, four for the two pair), or null.
 function boardTexture(board) {
   const ranks = board.map(c => RANKS.indexOf(c[0]) + 2), suits = {};
@@ -2228,7 +2228,7 @@ function nearNuts(mine, board, cat) {
   const mr = mine.map(c => c[0]), br = board.map(c => c[0]);
   if (cat === 3 && mr[0] === mr[1] && br.includes(mr[0]))                                    // a set
     return [...mine, ...board.filter(c => c[0] === mr[0])];
-  if (cat === 2 && !T.flushDraw && mr[0] !== mr[1] && br.includes(mr[0]) && br.includes(mr[1]))  // two pair with both cards
+  if (cat === 2 && mr[0] !== mr[1] && br.includes(mr[0]) && br.includes(mr[1]))  // two pair with both cards
     return [...mine, ...board.filter(c => c[0] === mr[0] || c[0] === mr[1])];
   return null;
 }

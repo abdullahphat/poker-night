@@ -55,7 +55,7 @@ No-limit Texas Hold'em for you and your friends, played online in the browser an
   - **The nuts:** when the flop, turn or river gives you the best possible hand (and your cards are part of it), the five cards that make it shine with "The nuts".
     It also shines for hands that are as good as the nuts on a safe board:
     - **a set** (your pocket pair plus one on the board) when no straight and no flush is possible;
-    - **two pair** using both your cards, when the board isn't paired, no straight or flush is possible and there's no flush draw (flop: rainbow; turn: four different suits; river: no flush possible). On a paired board two pair only shines if it's truly the nuts.
+    - **two pair** using both your cards, when the board isn't paired and no straight or flush is possible (a flush draw doesn't stop it). On a paired board two pair only shines if it's truly the nuts.
   - **Sound:** both come with a quiet shimmer (under 3 s, fading out).
   - **Privacy:** this only ever shows on your own phone, so nobody can tell what you hold.
 - **Straddle:** a toggle in the bottom bar (and in the menu), for tables of 3+ players. When it's on and you're next after the big blind, you post 2 BB before the cards. Action starts with the player after you, you act last pre-flop, and the minimum raise is to twice the straddle. It stays on until you turn it off.
