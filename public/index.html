@@ -5815,13 +5815,28 @@ async function playRevenge(ev) {
 // sees it fly from your seat and land on theirs. Never touches the game.
 // =====================================================================
 const THROWABLES = {
-  banana: { icon: '🍌', name: 'Banana', a: 'a banana' },
+  banana: { icon: null, name: 'Banana peel', a: 'a banana peel' },
   cash: { icon: '💵', name: 'Stack of cash', a: 'a stack of cash' },
   horseshoe: { icon: null, name: 'Horseshoe', a: 'a horseshoe' },
   beer: { icon: '🍺', name: 'Beer', a: 'a beer' },
   fish: { icon: '🎣', name: 'Fish', a: 'a fishing rod' },
 };
 const TW_SVG = {
+  // an empty banana peel, stem up, its four flaps flopping down (it sits on someone like a little hat)
+  banana: s => `<svg width="${s}" height="${(s * 50 / 60).toFixed(0)}" viewBox="0 0 60 50">
+    <path d="M27.5 14 L32.5 14 L31.5 24 L28.5 24 Z" fill="#d9c47e"/>
+    <path d="M26.5 13 C20 15.5 12.5 21 7.5 29.5 C5.6 33 6.8 36.5 9.8 34.6 C13.4 28.6 19.6 22.6 28.5 17 Z" fill="#f2c62f" stroke="#a98012" stroke-width="1.1" stroke-linejoin="round"/>
+    <path d="M33.5 13 C40 15.5 47.5 21 52.5 29.5 C54.4 33 53.2 36.5 50.2 34.6 C46.6 28.6 40.4 22.6 31.5 17 Z" fill="#f2c62f" stroke="#a98012" stroke-width="1.1" stroke-linejoin="round"/>
+    <path d="M27.2 15 C23.5 21.5 20.6 29.5 19.4 38.6 C19 41.8 22.2 42.6 23 39.6 C24.6 31.6 26.8 24.4 30 18.2 Z" fill="#fbf0c4" stroke="#c9a028" stroke-width="1.1" stroke-linejoin="round"/>
+    <path d="M32.8 15 C36.5 21.5 39.4 29.5 40.6 38.6 C41 41.8 37.8 42.6 37 39.6 C35.4 31.6 33.2 24.4 30 18.2 Z" fill="#f6d340" stroke="#a98012" stroke-width="1.1" stroke-linejoin="round"/>
+    <path d="M6.6 31.5 C5.6 34.6 7.6 36.4 9.8 34.6" fill="none" stroke="#5e4018" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M53.4 31.5 C54.4 34.6 52.4 36.4 50.2 34.6" fill="none" stroke="#5e4018" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M19.2 39.4 C19.2 42 22.2 42.6 23 39.8" fill="none" stroke="#5e4018" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M40.8 39.4 C40.8 42 37.8 42.6 37 39.8" fill="none" stroke="#5e4018" stroke-width="1.8" stroke-linecap="round"/>
+    ${[[13.5, 26], [46, 25.5], [38.5, 31], [22.5, 30.5]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".9" fill="#7a5418" opacity=".5"/>`).join('')}
+    <ellipse cx="30" cy="13.5" rx="5.2" ry="3.2" fill="#efc22e" stroke="#a98012" stroke-width="1.1"/>
+    <path d="M28.4 11.5 L28.9 4 L31.1 4 L31.6 11.5 Z" fill="#7a5a26" stroke="#4a3212" stroke-width=".9"/>
+    <rect x="28.6" y="2.8" width="2.8" height="2" rx=".8" fill="#3a2810"/></svg>`,
   horseshoe: s => `<svg width="${s}" height="${s}" viewBox="0 0 40 40"><path d="M9 5 C2 14 3 26 11 32 C17 37 23 37 29 32 C37 26 38 14 31 5" fill="none" stroke="#4d5660" stroke-width="8"/>
     <path d="M9 5 C2 14 3 26 11 32 C17 37 23 37 29 32 C37 26 38 14 31 5" fill="none" stroke="#c3ccd5" stroke-width="4.5"/>
     <path d="M8 8 C4 15 4 24 10 29" fill="none" stroke="#fff" stroke-width="1.2" opacity=".7"/>
@@ -5832,7 +5847,7 @@ const TW_SVG = {
   bill: () => `<svg width="26" height="14" viewBox="0 0 26 14"><rect x=".5" y=".5" width="25" height="13" rx="1.5" fill="#6cc27a" stroke="#24632f"/>
     <rect x="3" y="3" width="20" height="8" rx="1" fill="none" stroke="#24632f" stroke-width=".8"/><circle cx="13" cy="7" r="2.6" fill="#24632f" opacity=".55"/></svg>`,
 };
-const twIcon = k => THROWABLES[k].icon || TW_SVG[k](26);
+const twIcon = k => THROWABLES[k].icon || TW_SVG[k](k === 'banana' ? 38 : 26);
 
 // the button sits just to the left of your own name box
 function placeTwBtn() {
@@ -5955,18 +5970,20 @@ function twBump(plate, dx = 0, dy = 4) {
     { duration: 300, easing: 'ease-out' });
 }
 
-// Banana: flies over spinning, lands on their name plate with a squish and sits there for 3 s, then slides off.
+// Banana peel: flies over spinning and lands upside down (stem up, flaps draped down) on their name box with a squish,
+// sits there like a little hat for 3 s, then slides off.
 async function twBanana(layer, from, head, plate) {
-  const el = twMk(layer, '🍌', 'tw-banana');
-  const land = { x: head.x + 4, y: head.y - 6 };
+  const REST = -6;
+  const el = twMk(layer, TW_SVG.banana(52), 'tw-svg');
+  const land = { x: head.x, y: head.y - 10 };   // the flaps drape down over the top of their name box
   Sound.play('twWhoosh');
-  await twDone(twFly(el, from, land, { lift: Math.max(70, Math.hypot(land.x - from.x, land.y - from.y) * 0.35), turns: 2, ms: 650, endRot: -25, s0: 0.8, s1: 1 }));
+  await twDone(twFly(el, from, land, { lift: Math.max(70, Math.hypot(land.x - from.x, land.y - from.y) * 0.35), turns: 2, ms: 650, endRot: REST, s0: 0.8, s1: 1 }));
   Sound.play('twSquish'); twBump(plate, 0, 5);
   const sit = (sx, sy, rot, y = 0) => ({ transform: twAt(land.x, land.y + y, `rotate(${rot}deg) scale(${sx}, ${sy})`) });
-  await twDone(el.animate([sit(1, 1, -25), sit(1.25, 0.7, -25, 4), sit(0.92, 1.1, -25), sit(1.04, 0.96, -25), sit(1, 1, -25)], { duration: 320, fill: 'forwards' }));
-  el.animate([sit(1, 1, -25), sit(1, 1, -19), sit(1, 1, -27), sit(1, 1, -23), sit(1, 1, -25)], { duration: 1500, iterations: 2, easing: 'ease-in-out' });
+  await twDone(el.animate([sit(1, 1, REST), sit(1.25, 0.7, REST, 4), sit(0.92, 1.1, REST), sit(1.04, 0.96, REST), sit(1, 1, REST)], { duration: 320, fill: 'forwards' }));
+  el.animate([sit(1, 1, REST), sit(1, 1, REST + 4), sit(1, 1, REST - 3), sit(1, 1, REST + 2), sit(1, 1, REST)], { duration: 1500, iterations: 2, easing: 'ease-in-out' });
   await twWait(3000);
-  await twDone(el.animate([sit(1, 1, -25), { transform: twAt(land.x + 26, land.y + 34, 'rotate(40deg)'), opacity: 0 }], { duration: 380, easing: 'ease-in', fill: 'forwards' }));
+  await twDone(el.animate([sit(1, 1, REST), { transform: twAt(land.x + 26, land.y + 34, 'rotate(40deg)'), opacity: 0 }], { duration: 380, easing: 'ease-in', fill: 'forwards' }));
 }
 
 // Stack of cash: the bundle hits them and bursts into notes that flutter down around them for a couple of seconds.
