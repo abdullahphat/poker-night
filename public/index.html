@@ -320,17 +320,17 @@
   .rv-caption.tw-caption { border-color: #ffd34d; box-shadow: 0 4px 18px rgba(0,0,0,.5), 0 0 16px rgba(255,211,77,.4); background: rgba(16,30,22,.92); }
   /* suckout fire */
   .fb-layer { position: fixed; inset: 0; z-index: 34; pointer-events: none; overflow: hidden; }
-  .fb-flame { position: absolute; left: 0; top: 0; border-radius: 50% 50% 45% 45% / 62% 62% 38% 38%; mix-blend-mode: screen; filter: blur(1.5px);
+  .fb-flame { position: absolute; left: 0; top: 0; border-radius: 50% 50% 45% 45% / 62% 62% 38% 38%;
     background: radial-gradient(ellipse 50% 60% at 50% 68%, #fffbe0 0%, #ffe066 22%, #ff9a1f 48%, rgba(240,60,0,.75) 70%, rgba(200,20,0,0) 100%); will-change: transform, opacity; }
   .fb-ember { position: absolute; left: 0; top: 0; border-radius: 50%; background: #ffcf5a; box-shadow: 0 0 6px 2px rgba(255,130,20,.9); will-change: transform, opacity; }
-  .fb-ball { position: absolute; left: 0; top: 0; width: 90px; height: 90px; border-radius: 50%; mix-blend-mode: screen; filter: blur(3px);
+  .fb-ball { position: absolute; left: 0; top: 0; width: 90px; height: 90px; border-radius: 50%;
     background: radial-gradient(circle, #ffffff 0%, #fff3b0 18%, #ffc53a 36%, #ff7a00 56%, rgba(230,40,0,.6) 72%, rgba(200,0,0,0) 100%); }
   .st-layer { position: fixed; inset: 0; z-index: 33; pointer-events: none; overflow: hidden; }
-  .st-puff { position: absolute; left: 0; top: 0; border-radius: 50%; filter: blur(3px); will-change: transform, opacity;
+  .st-puff { position: absolute; left: 0; top: 0; border-radius: 50%; will-change: transform, opacity;
     background: radial-gradient(circle, rgba(255,255,255,.95) 0%, rgba(235,240,245,.75) 40%, rgba(220,225,232,0) 72%); }
   .fb-inferno { position: absolute; inset: 0; mix-blend-mode: normal; }
   .fb-ring { position: absolute; left: 0; top: 0; width: 60px; height: 60px; border-radius: 50%; border: 4px solid rgba(255,170,40,.9); box-shadow: 0 0 20px rgba(255,120,0,.8); }
-  .fb-glow { position: absolute; border-radius: 48% / 44%; mix-blend-mode: screen;
+  .fb-glow { position: absolute; border-radius: 48% / 44%;
     background: radial-gradient(ellipse at 50% 50%, rgba(255,120,0,.05) 35%, rgba(255,110,0,.35) 70%, rgba(255,70,0,.7) 100%); box-shadow: 0 0 40px 14px rgba(255,90,0,.6); }
   /* developer: pick the cards */
   #dev { position: fixed; inset: 0; z-index: 60; background: linear-gradient(#0c1f17, #07140f); display: flex; flex-direction: column; color: var(--text);
@@ -5869,7 +5869,7 @@ let rvNextAt = 0;
 function startRevenge(ev) {
   const now = performance.now(), wait = Math.max(0, rvNextAt - now);
   rvNextAt = now + wait + 1600;
-  setTimeout(() => playRevenge(ev).catch(e => console.error('revenge', e)), wait);
+  setTimeout(() => bigFxAfter(() => playRevenge(ev).catch(e => console.error('revenge', e))), wait);
 }
 async function playRevenge(ev) {
   const run = { poo: playPoo, gun: playGun, hose: playHose, knife: playKnife, bin: playBin, slap: playSlap, smoke: playSmoke }[ev.kind];
@@ -6314,6 +6314,31 @@ function leadOutCards(id, hands, board) {
   return out;
 }
 const leadOuts = (id, hands, board) => leadOutCards(id, hands, board).length;
+// All-in before the flop: the flop puts someone who was behind into the lead, and a flop like that was a long shot
+// (15% or less, e.g. KK flopping a king against AA). Returns 'fire' or null.
+function suckoutFlop(flop) {
+  if (P.runoutStart !== 0) return null;
+  const hands = fireHands();
+  if (hands.length < 2) return null;
+  const vb = fireValues(hands, []), va = fireValues(hands, flop);
+  const w = soleLeader(va);
+  if (!w || !isBehind(vb, w)) return null;
+  const used = new Set([...flop, ...hands.flatMap(h => h.cards)]);   // flop cards count as unseen for the odds
+  flop.forEach(c => used.delete(c));
+  const deck = [];
+  for (const r of RANKS) for (const su of 'shdc') if (!used.has(r + su)) deck.push(cInt(r + su));
+  const H = hands.map(h => ({ id: h.id, c: h.cards.map(cInt) }));
+  let hit = 0, n = 0;
+  for (let i = 0; i < deck.length; i++) for (let j = i + 1; j < deck.length; j++) for (let k = j + 1; k < deck.length; k++) {
+    let best = -1, who = null, tie = false;
+    for (const h of H) { const v = eval7([h.c[0], h.c[1], deck[i], deck[j], deck[k]]); if (v > best) { best = v; who = h.id; tie = false; } else if (v === best) tie = true; }
+    n++; if (!tie && who === w) hit++;
+  }
+  if (hit / n > 0.15) return null;
+  const best = Math.max(...Object.values(vb));
+  P.fireVictims = Object.keys(vb).filter(id => vb[id] === best && id !== w);
+  return 'fire';
+}
 // What a card just dealt in the runout means: 'fire', 'embers' or null.
 function suckoutOn(before, card) {
   const hands = fireHands();
@@ -6331,7 +6356,7 @@ function suckoutOn(before, card) {
   // All-in on the flop and this is the turn: it's given someone who's still behind a new way to get there on the
   // river that they didn't have with one card (a backdoor flush or straight draw coming in, or pairing up so the river
   // can make trips or two pair). Remember the outs they already had: hitting one of those isn't runner-runner.
-  if (after.length === 4 && P.runoutStart === 3) {
+  if (after.length === 4 && P.runoutStart <= 3) {   // all-in on the flop or before it
     const live = {};
     for (const h of hands) {
       if (!isBehind(va, h.id)) continue;
@@ -6344,10 +6369,20 @@ function suckoutOn(before, card) {
 }
 
 // play it on the board card at slot i; the fireball gets a moment before the hand carries on
+// The big effects (fireball, MONSTER POT, revenges) take turns instead of piling up on top of each other, which
+// made phones stutter: each waits for the one before it (never more than a few seconds).
+let bigFx = Promise.resolve();
+function bigFxAfter(fn, cap = 4500) {
+  const run = bigFx.then(() => Promise.race([Promise.resolve().then(fn), sleep(cap)])).catch(e => console.error('fx', e));
+  bigFx = run;
+  return run;
+}
+function bigFxHold(p) { bigFx = Promise.all([bigFx, Promise.race([p, sleep(4000)]).catch(() => {})]); }
 // Returns when the effect has completely finished: the next card isn't dealt until then (P.fxWait).
 function fireFx(kind, el) {
   if (!el) return Promise.resolve();
   const done = (kind === 'fire' ? fireball(el) : cardEmbers(el)) || Promise.resolve();
+  if (kind === 'fire') bigFxHold(done);
   if (kind === 'fire') { const victims = (P.fireVictims || []).slice(); setTimeout(() => victims.forEach(id => steamOff(id)), 900); }
   P.fxWait = Promise.race([done, sleep(4000)]);   // never hold the hand up for more than 4 s
   return P.fxWait;
@@ -6377,7 +6412,7 @@ function steamOff(id, ms = 10000) {
       { transform: `translate(${x0 + dx * 0.4}px, ${y0 - rise * 0.3}px) translate(-50%, -50%) scale(1.1)`, opacity: 0.95 * k, offset: 0.25 },
       { transform: `translate(${x0 + dx}px, ${y0 - rise}px) translate(-50%, -50%) scale(2.6)`, opacity: 0 }],
       { duration: dur, easing: 'cubic-bezier(.2,.6,.4,1)', fill: 'both' }).finished.then(() => p.remove(), () => p.remove());
-    setTimeout(puff, 70 + Math.random() * 50);
+    setTimeout(puff, 150 + Math.random() * 60);
   };
   puff();
   // their seat glows an angry red for a bit
@@ -6447,8 +6482,8 @@ function fireball(cardEl) {
   jobs.push(white.animate([{ opacity: 0.9 }, { opacity: 0 }], { duration: 260, easing: 'ease-out', fill: 'both' }).finished);
   // a wall of fire: big flames roaring up from the bottom of the screen and up both sides
   const W = innerWidth, H = innerHeight;
-  for (let i = 0; i < 34; i++) jobs.push(flameAt(layer, (i / 33) * W + (Math.random() - 0.5) * 20, H + 20, { size: 70 + Math.random() * 60, rise: H * (0.35 + Math.random() * 0.4), dur: 900 + Math.random() * 600, delay: Math.random() * 900 }));
-  for (let i = 0; i < 24; i++) {
+  for (let i = 0; i < 16; i++) jobs.push(flameAt(layer, (i / 15) * W + (Math.random() - 0.5) * 20, H + 20, { size: 70 + Math.random() * 60, rise: H * (0.35 + Math.random() * 0.4), dur: 900 + Math.random() * 600, delay: Math.random() * 900 }));
+  for (let i = 0; i < 10; i++) {
     const left = i % 2 === 0, y = H * (0.15 + Math.random() * 0.85);
     jobs.push(flameAt(layer, left ? -10 : W + 10, y, { size: 50 + Math.random() * 50, rise: 120 + Math.random() * 160, dur: 800 + Math.random() * 500, delay: Math.random() * 1000, drift: left ? 40 : -40 }));
   }
@@ -6459,11 +6494,11 @@ function fireball(cardEl) {
   cardEl.animate([{ boxShadow: '0 0 0 rgba(255,120,20,0)', transform: 'scale(1)' }, { boxShadow: '0 0 30px 10px rgba(255,140,20,.95)', transform: 'scale(1.12)', offset: 0.15 },
     { boxShadow: '0 0 22px 6px rgba(255,90,10,.8)', transform: 'scale(1.04)', offset: 0.7 }, { boxShadow: '0 0 0 rgba(255,120,20,0)', transform: 'scale(1)' }], { duration: 2400, easing: 'ease-out' });
   // flames swirling round the card
-  for (let i = 0; i < 34; i++) {
+  for (let i = 0; i < 18; i++) {
     const a = Math.random() * Math.PI * 2, rx = c.w * 0.55 + Math.random() * 14, ry = c.h * 0.5 + Math.random() * 10;
     jobs.push(flameAt(layer, c.x + Math.cos(a) * rx, c.y + Math.sin(a) * ry, { size: 22 + Math.random() * 22, rise: 50 + Math.random() * 60, dur: 700 + Math.random() * 500, delay: 60 + Math.random() * 1400 }));
   }
-  for (let i = 0; i < 40; i++) jobs.push(emberAt(layer, c.x, c.y, { up: false, dist: 90 + Math.random() * 140, dur: 900 + Math.random() * 900, delay: 40 + Math.random() * 300 }));
+  for (let i = 0; i < 20; i++) jobs.push(emberAt(layer, c.x, c.y, { up: false, dist: 90 + Math.random() * 140, dur: 900 + Math.random() * 900, delay: 40 + Math.random() * 300 }));
   // the table: the felt glows like it's on fire, and flames lick up all round the rail
   const felt = qs('.felt');
   if (felt) {
@@ -6473,8 +6508,8 @@ function fireball(cardEl) {
     layer.appendChild(glow);
     jobs.push(glow.animate([{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 0.65, offset: 0.3 }, { opacity: 0.95, offset: 0.45 }, { opacity: 0.6, offset: 0.65 }, { opacity: 0 }],
       { duration: 2600, easing: 'ease-in-out', fill: 'both' }).finished);
-    for (let i = 0; i < 46; i++) {
-      const t = (i / 46) * Math.PI * 2 + Math.random() * 0.1, co = Math.cos(t), si = Math.sin(t);
+    for (let i = 0; i < 24; i++) {
+      const t = (i / 24) * Math.PI * 2 + Math.random() * 0.1, co = Math.cos(t), si = Math.sin(t);
       const x = cx + Math.sign(co) * Math.pow(Math.abs(co), 0.7) * f.width / 2, y = cy + Math.sign(si) * Math.pow(Math.abs(si), 0.7) * f.height / 2;
       jobs.push(flameAt(layer, x, y, { size: 20 + Math.random() * 18, rise: 34 + Math.random() * 40, dur: 650 + Math.random() * 450, delay: 150 + Math.random() * 1500 }));
     }
@@ -6574,7 +6609,7 @@ function monsterPotCheck(ev) {
   if (!bb || total < MONSTER_BB * bb) return;
   const nm = id => (S.seats.find(p => p.id === id) || {}).name || '';
   const names = [...new Set(ev.result.winners.map(w => w.id))].map(id => id === S.you.id ? 'You' : nm(id));
-  monsterPot(total, names.join(' & '));
+  bigFxAfter(() => { monsterPot(total, names.join(' & ')); return sleep(1400); });   // after any fireball; a revenge can follow once it's landed
 }
 function monsterPot(total, who) {
   // the banner slams in, holds with a pulsing glow, then lifts away (it plays over the pot going to the winner)
@@ -6631,7 +6666,7 @@ function sweatOver() { if (sweatTimer || document.getElementById('sweat-wrap')) 
 const PLAY = {
   // Revenge plays over the game and doesn't hold the queue: the next hand carries on underneath, and only the
   // target's screen is covered (until they tap).
-  revenge(ev) { playRevenge(ev).catch(e => console.error('revenge', e)); },
+  revenge(ev) { bigFxAfter(() => playRevenge(ev).catch(e => console.error('revenge', e))); },
 
   async start(ev) {
     sweatOver();
@@ -6823,6 +6858,7 @@ const PLAY = {
 
     if (fresh.length === 3) {
       // The flop: three separate animations played back to back, each ending exactly where the next begins.
+      const fx = ev.runout && start === 0 ? suckoutFlop(fresh) : null;   // all-in before the flop: a long-shot flop?
       const els = await flopDraw(from, to[0], size);              // 1) three cards face down onto one spot
       await flopFlip(els, fresh, size);                           // 2) the pack turns over: the top card shows
       await sleep(500);                                           //    …and holds for half a second
@@ -6831,6 +6867,7 @@ const PLAY = {
       P.boardShown = start + 3;
       render();                                                   // the real board takes over, pixel for pixel
       els.forEach(el => el.remove());
+      if (fx) fireFx(fx, qs('.board .slot[data-i="1"] .c') || qs('.board .slot[data-i="1"]'));   // the moment all three are showing
     } else if (ev.peel && fresh.length === 1) {
       // all-in river: a big face-down card covers the table and you peel it yourself
       const fx = (ev.runout || ev.peel) ? suckoutOn(P.board.slice(0, start), fresh[0]) : null;
