@@ -323,6 +323,8 @@
   .fb-flame { position: absolute; left: 0; top: 0; border-radius: 50% 50% 45% 45% / 62% 62% 38% 38%;
     background: radial-gradient(ellipse 50% 60% at 50% 68%, #fffbe0 0%, #ffe066 22%, #ff9a1f 48%, rgba(240,60,0,.75) 70%, rgba(200,20,0,0) 100%); will-change: transform, opacity; }
   .fb-flame.deep { background: radial-gradient(ellipse 50% 60% at 50% 68%, #ffd04a 0%, #ffae2a 30%, #ff6a00 62%, rgba(200,40,0,0) 100%); }
+  .fb-blaze { position: absolute; left: 0; top: 0; overflow: visible; will-change: transform, opacity; opacity: 0; }
+  .fb-blaze-g { transform-box: fill-box; transform-origin: 50% 100%; }
   .fb-local { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
   .fb-ember { position: absolute; left: 0; top: 0; border-radius: 50%; background: #ffcf5a; box-shadow: 0 0 6px 2px rgba(255,130,20,.9); will-change: transform, opacity; }
   .fb-ball { position: absolute; left: 0; top: 0; width: 90px; height: 90px; border-radius: 50%;
@@ -2424,7 +2426,7 @@ function shineCards(els, label) {
   if (!els.length) return;
   Sound.play('shine');
   const rects = els.map(el => el.getBoundingClientRect());
-  rects.forEach((r, i) => {
+  const overlays = rects.map((r, i) => {
     const o = document.createElement('div');
     o.className = 'shine-fx';
     Object.assign(o.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px',
@@ -2432,7 +2434,31 @@ function shineCards(els, label) {
     o.style.setProperty('--sd', i * 70 + 'ms');
     fx.appendChild(o);
     setTimeout(() => o.remove(), 2700 + i * 70);
+    return o;
   });
+  // The glow stays on its card: if the card moves (the winning hand lifting up, the table redrawing it), the glow
+  // goes with it, so the nuts shine and the win animation are one and the same.
+  const keys = els.map(el => ({ c: el.dataset && el.dataset.c, inBoard: !!el.closest('.board') }));
+  const live = els.slice(), t0 = performance.now();
+  const fxBox = fx.getBoundingClientRect();
+  const follow = () => {
+    if (performance.now() - t0 > 2800) return;
+    overlays.forEach((o, i) => {
+      if (!o.isConnected) return;
+      let el = live[i];
+      if (!el || !el.isConnected) {
+        const k = keys[i];
+        el = k.c ? [...document.querySelectorAll(`.c[data-c="${k.c}"]`)].find(e => !!e.closest('.board') === k.inBoard && !e.closest('.fly')) : null;
+        live[i] = el;
+      }
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      o.style.left = (r.left - fxBox.left) + 'px'; o.style.top = (r.top - fxBox.top) + 'px';
+      o.style.width = r.width + 'px'; o.style.height = r.height + 'px';
+    });
+    requestAnimationFrame(follow);
+  };
+  requestAnimationFrame(follow);
   const L = Math.min(...rects.map(r => r.left)), R = Math.max(...rects.map(r => r.right));
   const T = Math.min(...rects.map(r => r.top)), Bm = Math.max(...rects.map(r => r.bottom));
   for (let k = 0; k < 9; k++) {
@@ -6384,7 +6410,7 @@ function bigFxHold(p) { bigFx = Promise.all([bigFx, Promise.race([p, sleep(4000)
 function fireFx(kind, el, follow = null) {
   if (!el) return Promise.resolve();
   const getEl = follow || (() => el);
-  const done = (kind === 'fire' ? fireball(el) : kind === 'rrfire' ? cardOnFire(getEl) : cardOnFire(getEl, { ms: 1900, level: 0.25, sound: 'embers' })) || Promise.resolve();
+  const done = (kind === 'fire' ? fireball(el) : kind === 'rrfire' ? cardBlaze(getEl) : cardOnFire(getEl, { ms: 1900, level: 0.25, sound: 'embers' })) || Promise.resolve();
   if (kind !== 'embers') bigFxHold(done);
   if (kind !== 'embers') { const victims = (P.fireVictims || []).slice(); setTimeout(() => victims.forEach(id => steamOff(id)), 900); }
   // never hold the hand up for more than 4 s; after the runner-runner embers the river comes a second before
@@ -6486,6 +6512,83 @@ function cardOnFire(getEl, { ms = 3000, level = 0.7, sound = 'fireball' } = {}) 
       setTimeout(tick, 45);
     };
     tick();
+  });
+}
+// Runner-runner got there: the card is ON FIRE. One fire, not lots of little ones: a single living blaze wrapped
+// all the way round the card and roaring up off its top, behind it (the card stays readable), flickering and
+// licking (an SVG fire shape warped by moving noise), for about 3 s. It follows the card (the peeled river flying
+// into its spot). level 0.7 = about 7/10.
+let auraSeq = 0;
+function cardBlaze(getEl, { ms = 3000, level = 0.7 } = {}) {
+  const id = 'blz' + (++auraSeq), layer = fireLayer();
+  Sound.play('fireball');
+  // card-relative units: the card is 100 x 142 at (0, 0)
+  const M = 16 + 10 * level, T = 60 + 50 * level;             // fire round the sides / above the top
+  const vb = { x: -M - 14, y: -T - 14, w: 100 + 2 * M + 28, h: 142 + T + M + 28 };
+  // a fire shape: a rounded body round the card with flame tongues all along the top, inset by `i`
+  const shape = (i, peakH) => {
+    const x0 = -M + i, x1 = 100 + M - i, yb = 142 + M - i, ys = -i * 0.2 + 18;
+    const n = 6, pts = [];
+    for (let k = 0; k <= n; k++) {
+      const x = x0 + (x1 - x0) * k / n, mid = 1 - Math.abs(k / n - 0.5) * 1.3;
+      pts.push([x, -peakH * (0.55 + 0.45 * mid) * (k % 2 ? 0.55 : 1) + i * 0.6]);
+    }
+    let d = `M${x0},${yb - 18} L${x0},${ys} `;
+    for (let k = 0; k < pts.length; k++) {
+      const [x, y] = pts[k], px = k ? pts[k - 1][0] : x0;
+      d += `Q${((px + x) / 2).toFixed(1)},${(y + 26).toFixed(1)} ${x.toFixed(1)},${y.toFixed(1)} `;
+    }
+    d += `L${x1},${ys} L${x1},${yb - 18} Q${x1},${yb} ${x1 - 18},${yb} L${x0 + 18},${yb} Q${x0},${yb} ${x0},${yb - 18} Z`;
+    return d;
+  };
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'fb-blaze');
+  svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+  svg.setAttribute('preserveAspectRatio', 'none');
+  svg.innerHTML = `<defs>
+      <filter id="${id}f" x="-15%" y="-15%" width="130%" height="130%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.035 0.075" numOctaves="2" seed="${auraSeq % 9}" result="n">
+          <animate attributeName="baseFrequency" dur="0.9s" values="0.035 0.075;0.042 0.095;0.03 0.07;0.035 0.075" repeatCount="indefinite"/>
+        </feTurbulence>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="${(22 + 12 * level).toFixed(0)}" xChannelSelector="R" yChannelSelector="G"/>
+        <feGaussianBlur stdDeviation="1.6"/>
+      </filter>
+      <linearGradient id="${id}a" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff4a00"/><stop offset=".55" stop-color="#e83200"/><stop offset="1" stop-color="#b01400" stop-opacity="0"/></linearGradient>
+      <linearGradient id="${id}b" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff9a1a"/><stop offset=".6" stop-color="#ff6a00"/><stop offset="1" stop-color="#ff4a00" stop-opacity="0"/></linearGradient>
+      <linearGradient id="${id}c" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff2b0"/><stop offset=".5" stop-color="#ffd24a"/><stop offset="1" stop-color="#ffab1a" stop-opacity="0"/></linearGradient>
+      <mask id="${id}m" maskUnits="userSpaceOnUse" x="${vb.x}" y="${vb.y}" width="${vb.w}" height="${vb.h}">
+        <rect x="${vb.x}" y="${vb.y}" width="${vb.w}" height="${vb.h}" fill="#fff"/><rect x="1" y="1" width="98" height="140" rx="7" fill="#000"/>
+      </mask>
+    </defs>
+    <g mask="url(#${id}m)"><g filter="url(#${id}f)" class="fb-blaze-g">
+      <path d="${shape(0, T)}" fill="url(#${id}a)"/>
+      <path d="${shape(M * 0.45, T * 0.78)}" fill="url(#${id}b)"/>
+      <path d="${shape(M * 0.85, T * 0.5)}" fill="url(#${id}c)"/>
+    </g></g>`;
+  layer.appendChild(svg);
+  const t0 = performance.now();
+  let glowEl = null, nextEmber = 0;
+  return new Promise(resolve => {
+    const frame = () => {
+      const el = getEl(), now = performance.now() - t0;
+      if (!el || now > ms || !layer.isConnected) { layer.remove(); resolve(); return; }
+      if (el !== glowEl) {
+        glowEl = el;
+        el.animate([{ boxShadow: '0 0 0 rgba(255,110,20,0)' }, { boxShadow: '0 0 30px 10px rgba(255,110,20,.85)', offset: 0.1 }, { boxShadow: '0 0 24px 8px rgba(255,80,10,.7)', offset: 0.85 }, { boxShadow: '0 0 0 rgba(255,110,20,0)' }],
+          { duration: Math.max(300, ms - now), easing: 'ease-out' });
+      }
+      const r = el.getBoundingClientRect(), sc = r.width / 100, scy = r.height / 142;
+      svg.style.transform = `translate(${(r.left + vb.x * sc).toFixed(1)}px, ${(r.top + vb.y * scy).toFixed(1)}px)`;
+      svg.style.width = (vb.w * sc).toFixed(1) + 'px'; svg.style.height = (vb.h * scy).toFixed(1) + 'px';
+      // it roars up, flickers (taller and shorter), then dies down over the last half-second
+      const up = Math.min(1, now / 220), down = now < ms - 500 ? 1 : Math.max(0, (ms - now) / 500);
+      const flick = 1 + 0.05 * Math.sin(now / 55) + 0.04 * Math.sin(now / 23);
+      svg.style.opacity = (up * down).toFixed(2);
+      svg.firstElementChild.nextElementSibling.firstElementChild.style.transform = `scale(${(1 + 0.02 * Math.sin(now / 70)).toFixed(3)}, ${(flick * (0.55 + 0.45 * up) * (0.6 + 0.4 * down)).toFixed(3)})`;
+      if (now > nextEmber) { nextEmber = now + 90; emberAt(layer, r.left + Math.random() * r.width, r.top - Math.random() * r.height * 0.3, { dist: 30 + 40 * sc, dur: 900 }); }
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
   });
 }
 function fireLayer() { const l = document.createElement('div'); l.className = 'fb-layer'; document.body.appendChild(l); return l; }
