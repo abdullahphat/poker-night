@@ -1349,24 +1349,29 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, v); } catch {} },
   del(k) { try { localStorage.removeItem(k); } catch {} },
 };
+// Number formatting ("1,234"): one shared en-GB formatter. n.toLocaleString('en-GB') gives exactly the same text,
+// but builds a new formatter on every call, and amounts are formatted thousands of times a hand (every seat, bet
+// and pot on every redraw), which made it one of the biggest costs of drawing the table.
+const NF_GB = (() => { try { return new Intl.NumberFormat('en-GB'); } catch (e) { return null; } })();
+const gb = n => NF_GB ? NF_GB.format(n) : n.toLocaleString('en-GB');
 // All amounts are whole pence.
 function pounds(p) {
   p = Math.round(p || 0);
   const neg = p < 0; p = Math.abs(p);
   const whole = Math.floor(p / 100), pence = p % 100;
-  const s = '£' + whole.toLocaleString('en-GB') + (pence ? '.' + String(pence).padStart(2, '0') : '');
+  const s = '£' + gb(whole) + (pence ? '.' + String(pence).padStart(2, '0') : '');
   return neg ? '-' + s : s;
 }
 // Amounts at the table show in pounds, or in big blinds: tap any player's info (yours too) to switch.
 let unitBB = (() => { try { return localStorage.getItem('poker:units') === 'bb'; } catch (e) { return false; } })();
 // a tournament counts in chips (10,000 to start), not pounds
 const inTourney = () => { try { return !!(S && S.table && S.table.tourney); } catch (e) { return false; } };   // (S isn't set up yet while the page loads)
-const chipsFmt = p => Math.round(p || 0).toLocaleString('en-GB');
+const chipsFmt = p => gb(Math.round(p || 0));
 function money(p) {
   if (!unitBB || !S || !S.table || !S.table.bb) return inTourney() ? chipsFmt(p) : pounds(p);
   const x = (p || 0) / S.table.bb;
   const r = Math.abs(x) >= 100 ? Math.round(x) : Math.round(x * 10) / 10;
-  return r.toLocaleString('en-GB') + ' BB';
+  return gb(r) + ' BB';
 }
 function toggleUnits() {
   unitBB = !unitBB;
@@ -2441,18 +2446,27 @@ function shineCards(els, label) {
   const keys = els.map(el => ({ c: el.dataset && el.dataset.c, inBoard: !!el.closest('.board') }));
   const live = els.slice(), t0 = performance.now();
   const fxBox = fx.getBoundingClientRect();
+  // Every frame: measure all the cards first, then move the glows (only the ones whose card has moved). Measuring
+  // and moving one glow at a time made the phone lay the page out again for every card, every frame.
+  const at = overlays.map(() => '');
   const follow = () => {
     if (performance.now() - t0 > 2800) return;
-    overlays.forEach((o, i) => {
-      if (!o.isConnected) return;
+    const rs = overlays.map((o, i) => {
+      if (!o.isConnected) return null;
       let el = live[i];
       if (!el || !el.isConnected) {
         const k = keys[i];
         el = k.c ? [...document.querySelectorAll(`.c[data-c="${k.c}"]`)].find(e => !!e.closest('.board') === k.inBoard && !e.closest('.fly')) : null;
         live[i] = el;
       }
-      if (!el) return;
-      const r = el.getBoundingClientRect();
+      return el ? el.getBoundingClientRect() : null;
+    });
+    overlays.forEach((o, i) => {
+      const r = rs[i];
+      if (!r) return;
+      const key = `${r.left - fxBox.left},${r.top - fxBox.top},${r.width},${r.height}`;
+      if (key === at[i]) return;
+      at[i] = key;
       o.style.left = (r.left - fxBox.left) + 'px'; o.style.top = (r.top - fxBox.top) + 'px';
       o.style.width = r.width + 'px'; o.style.height = r.height + 'px';
     });
@@ -2721,8 +2735,11 @@ function nudgeBets() {
   const free = (X, Y) => onFelt(X, Y) && !fixed.some(o => hits(X, Y, o)) && !plates.some(o => hits(X, Y, o, 2)) && !placed.some(o => hits(X, Y, o, 1));
   document.querySelectorAll('#seats .betspot, #seats .bet').forEach(el => { el.style.marginLeft = el.style.marginTop = el.style.zIndex = ''; });
   const area = (X, Y, o) => Math.max(0, Math.min(X + W, o.right) - Math.max(X - W, o.left)) * Math.max(0, Math.min(Y + H, o.bottom) - Math.max(Y - H, o.top));
-  document.querySelectorAll('#seats .betspot').forEach(spot => {
-    const r = spot.getBoundingClientRect(), x = r.left, y = r.top;
+  // (every spot is measured up front, before any is moved: spots are positioned on their own, so moving one never
+  // moves another, and measuring between moves made the phone lay the table out again for every spot)
+  const spots = [...document.querySelectorAll('#seats .betspot')], spotRects = spots.map(spot => spot.getBoundingClientRect());
+  spots.forEach((spot, si) => {
+    const r = spotRects[si], x = r.left, y = r.top;
     const pl = plates.find(p => p.id === spot.dataset.id);
     // Sticky: a spot that was moved keeps its place for as long as that place stays clear (or, on a table with
     // nowhere clear, no worse than the alternatives), so bets don't hop when the pot or a label changes size.
@@ -6630,7 +6647,6 @@ function cardBlaze(getEl, { ms = 3000, level = 0.7 } = {}) {
           { duration: ms, easing: 'ease-out' });
         glow.currentTime = now;
       }
-      const r = el.getBoundingClientRect(), sc = r.width / 100;
       // it roars up, flickers (taller and shorter), then dies down over the last half-second
       const up = Math.min(1, now / 220), down = now < ms - 500 ? 1 : Math.max(0, (ms - now) / 500);
       const show = Math.min(1, now / 80) * Math.min(1, Math.max(0, (ms - now) / 150));
@@ -6639,7 +6655,12 @@ function cardBlaze(getEl, { ms = 3000, level = 0.7 } = {}) {
       svg.style.opacity = show.toFixed(2);
 
       svg.firstElementChild.nextElementSibling.firstElementChild.style.transform = `scale(${((1 + 0.02 * Math.sin(step / 70)) * (0.9 + 0.1 * down)).toFixed(3)}, ${(flick * (0.55 + 0.45 * up) * (0.3 + 0.7 * down)).toFixed(3)})`;
-      if (now > nextEmber) { nextEmber = now + 90; emberAt(layer, r.left + Math.random() * r.width, r.top - Math.random() * r.height * 0.3, { dist: 30 + 40 * sc, dur: 900 }); }
+      // (the card is only measured on the frames that send up an ember, about one in five: measuring it every frame
+      // made the phone lay the page out again in the middle of every frame of the fire)
+      if (now > nextEmber) {
+        const r = el.getBoundingClientRect(), sc = r.width / 100;
+        nextEmber = now + 90; emberAt(layer, r.left + Math.random() * r.width, r.top - Math.random() * r.height * 0.3, { dist: 30 + 40 * sc, dur: 900 });
+      }
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
