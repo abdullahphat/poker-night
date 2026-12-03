@@ -119,6 +119,7 @@ function driveBots(entry) {
       // folds, checks and calls come quick (a third of the pause); bets, raises and all-ins get the normal pause
       let a = null;
       if (away) { const L = t.legalActions(p.id); a = { type: L.canCheck ? 'check' : 'fold' }; }
+      else if (t.dev) { const L = t.legalActions(p.id); a = { type: L.canCheck ? 'check' : 'call' }; }   // developer table: only ever checks or calls
       else try { a = Bot.decide(t, p.id); } catch (e) { console.error('bot decide', e); }
       const think = away ? 700 : Bot.thinkMs(t, p.id);
       // a fold takes as long as the animation before it, plus a tiny bit here and there (mostly almost nothing,
@@ -281,7 +282,8 @@ setInterval(() => {
 const api = {
   async create(body) {
     // tournament: a full table of 9 (you and 8 AIs), 10,000 chips each, blinds from 50/100 rising every 90 seconds
-    const tournament = !!body.tournament;
+    const tournament = !!body.tournament && !body.dev;
+    const dev = !!body.dev;   // developer table: you vs one AI that only checks or calls, and you pick the cards
     // Amounts arrive in pence: 1 = £0.01.
     const sb = tournament ? 50 : int(body.smallBlind, 'Small blind', 1, 1e6, money);
     const bb = tournament ? 100 : int(body.bigBlind, 'Big blind', sb, 2e6, money);
@@ -289,14 +291,14 @@ const api = {
     const turnSeconds = int(body.turnSeconds || 30, 'Turn timer', 10, 120);
     const id = code();
     const speed = body.speed === 'normal' ? 'normal' : 'turbo';
-    const table = new Table({ id, smallBlind: sb, bigBlind: bb, buyIn, turnSeconds, sevenTwo: !!body.sevenTwo, squid: !!body.squid, tournament, speed });
+    const table = new Table({ id, smallBlind: sb, bigBlind: bb, buyIn, turnSeconds, sevenTwo: !!body.sevenTwo, squid: !!body.squid, tournament, speed, dev });
     const entry = { table, clients: new Set(), lastActive: Date.now(), nextHandTimer: null,
       settings: { tournament, difficulty: TOURNEY_REGS[body.difficulty] ? body.difficulty : 'medium', turnSeconds, sevenTwo: !!body.sevenTwo, squid: !!body.squid, botProfile: body.botProfile, botLevel: body.botLevel, speed } };
     tables.set(id, entry);
     const token = crypto.randomBytes(16).toString('hex');
     table.addPlayer(cleanName(body.name), token);
     // solo mode: sit some AI opponents down straight away
-    const bots = tournament ? 8 : int(body.bots || 0, 'AI opponents', 0, 8);
+    const bots = tournament ? 8 : dev ? 1 : int(body.bots || 0, 'AI opponents', 0, 8);
     // one profile for every AI, or 'mixed': a different profile in each seat
     const mix = shuffle(Bot.PROFILE_KEYS.slice());
     const field = tournament ? tourneyField(entry.settings.difficulty) : null;
@@ -368,6 +370,7 @@ const api = {
         if (entry.nextHandTimer) startNextHandIn(entry, Math.max(entry.nextHandAt - Date.now(), t.animMs + 1200));
         break;
       case 'emote': t.emote(p.id, String(body.emote || '')); break;
+      case 'rig': t.setRig(p.id, body.rig || null); break;
       case 'throw': t.throwItem(p.id, String(body.item || ''), String(body.to || '')); break;
       case 'rabbit':
         t.rabbit(p.id);

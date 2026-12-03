@@ -208,8 +208,12 @@ const EMOTES = { confused: '😕', angry: '😡', laughing: '😂', freezing: '�
   nicehand: '👏', gg: '🤝', thanks: '🙏', sorry: '😬', ggs: 'GG', heart: '❤️', kiss: '😘', phew: '😮‍💨' };
 
 class Table {
-  constructor({ id, smallBlind, bigBlind, buyIn, turnSeconds = 30, showEquity = true, sevenTwo = false, squid = false, tournament = false, speed = 'turbo' }) {
+  constructor({ id, smallBlind, bigBlind, buyIn, turnSeconds = 30, showEquity = true, sevenTwo = false, squid = false, tournament = false, speed = 'turbo', dev = false }) {
     this.id = id;
+    // Developer table: you against one AI that only ever checks or calls, both topped back up every hand, and you
+    // can pick everyone's cards and the board (this.rig) to set up whatever you want to see.
+    this.dev = !!dev;
+    this.rig = null;
     this.speed = SPEEDS.includes(speed) ? speed : 'turbo';   // animation pace: 'turbo' or 'normal' (20% slower)
     this.sb = smallBlind;
     this.bb = bigBlind;
@@ -481,6 +485,34 @@ class Table {
     if (this.emotes.length > 20) this.emotes.shift();
   }
 
+  // Developer table: set the cards for the next hand (and every hand after, until changed). Any card left out
+  // (null) is dealt at random. mine: your two cards; theirs: the AI's; board: flop, flop, flop, turn, river.
+  setRig(id, rig) {
+    if (!this.dev) throw new Error('Only on a developer table');
+    if (!rig) { this.rig = null; return; }
+    const ok = c => c === null || (typeof c === 'string' && /^[2-9TJQKA][shdc]$/.test(c));
+    const mine = [0, 1].map(i => (rig.mine || [])[i] || null), theirs = [0, 1].map(i => (rig.theirs || [])[i] || null);
+    const board = [0, 1, 2, 3, 4].map(i => (rig.board || [])[i] || null);
+    const all = [...mine, ...theirs, ...board];
+    if (!all.every(ok)) throw new Error('Bad card');
+    const set = all.filter(Boolean);
+    if (new Set(set).size !== set.length) throw new Error('A card can only be used once');
+    this.rig = { by: id, mine, theirs, board };
+  }
+  // Stack the shuffled deck so the next hand deals the chosen cards (cards come off the end: hole cards round the
+  // table twice, then burn + flop, burn + turn, burn + river).
+  rigDeck(h, order) {
+    const R = this.rig, holes = {};
+    for (const id of order) holes[id] = id === R.by ? R.mine : R.theirs;
+    const want = [];
+    for (let r = 0; r < 2; r++) for (const id of order) want.push(holes[id][r]);
+    want.push(null, R.board[0], R.board[1], R.board[2], null, R.board[3], null, R.board[4]);
+    const fixed = new Set(want.filter(Boolean));
+    const rest = h.deck.filter(c => !fixed.has(c));
+    const seq = want.map(c => c || rest.pop());
+    h.deck = [...rest, ...seq.reverse()];
+  }
+
   // A throwable: just for fun, any time, at anyone else at the table. Never touches the game.
   throwItem(id, item, to) {
     const p = this.player(id);
@@ -504,13 +536,19 @@ class Table {
       .sort((a, b) => a.seat - b.seat);
   }
 
-  canStartHand() { return !this.handActive() && !(this.tourney && this.tourney.over) && this.eligible().length >= 2; }
+  canStartHand() {
+    if (this.dev && !this.handActive()) this.devRefill();
+    return !this.handActive() && !(this.tourney && this.tourney.over) && this.eligible().length >= 2;
+  }
+  // developer table: everyone back to a full stack between hands
+  devRefill() { for (const p of this.players) if (!p.leaving) { p.stack = this.buyIn; p.sittingOut = false; } }
   handActive() { return !!this.hand && this.hand.street !== 'done'; }
 
   // ---------- hand flow ----------
   startHand() {
     if (this.handActive()) throw new Error('A hand is already in progress');
     if (this.tourney) this.tourneyBeforeHand();
+    if (this.dev) this.devRefill();
     const players = this.eligible();
     if (players.length < 2) throw new Error('Need at least two players with chips');
     this.started = true;
@@ -569,6 +607,7 @@ class Table {
       h.straddleId = order[2];
     }
 
+    if (this.dev && this.rig) this.rigDeck(h, order);
     for (let r = 0; r < 2; r++) for (const id of order) h.ps[id].cards.push(h.deck.pop());
     // the phone deals a card every `gap` ms (closer together at a big table), each taking 0.3 s to land
     const gap = order.length >= 7 ? 95 : order.length >= 5 ? 125 : 150;   // the same at both speeds
@@ -1225,6 +1264,7 @@ class Table {
     return {
       table: { id: this.id, sb: this.sb, bb: this.bb, buyIn: this.buyIn, started: this.started,
         handNo: this.handNo, turnSeconds: this.turnSeconds, maxSeats: MAX_SEATS, sevenTwo: this.sevenTwo, squid: this.squid, speed: this.speed,
+        dev: this.dev, rig: this.dev && this.rig ? { mine: this.rig.mine, theirs: this.rig.theirs, board: this.rig.board } : null,
         tourney: this.tourneyView(forId) },
       you: me ? { shown: h && h.shownAfter && h.shownAfter[me.id] ? h.shownAfter[me.id].slice() : null, id: me.id, seat: me.seat, isHost: me.isHost, stack: me.stack, sittingOut: me.sittingOut, straddle: !!me.straddle, rebuyMax: this.rebuyMax(me.id),
         matchLeader: me.stack === 0 ? this.leaderStack(me.id) : 0,

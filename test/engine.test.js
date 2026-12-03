@@ -846,6 +846,25 @@ test('tournament: once every person is out, it just ends (no AIs playing it out,
   assert.ok(u.tourney.over && u.tourney.lost);
 });
 
+test('developer table: the chosen cards are dealt, anything left out is random, stacks refill', () => {
+  const t = new Table({ id: 'DV', smallBlind: 1, bigBlind: 2, buyIn: 200, dev: true });
+  const me = t.addPlayer('Me', 'a'), bot = t.addPlayer('Bot', 'b');
+  const mid = me.id || me, bid = bot.id || bot;
+  t.setRig(mid, { mine: ['As', 'Ad'], theirs: ['Kc', 'Kh'], board: ['2c', '7d', '9s', 'Ks', null] });
+  assert.throws(() => t.setRig(mid, { mine: ['As', 'As'] }));
+  for (let k = 0; k < 3; k++) {
+    t.startHand();
+    assert.deepStrictEqual(t.hand.ps[mid].cards, ['As', 'Ad']);
+    assert.deepStrictEqual(t.hand.ps[bid].cards, ['Kc', 'Kh']);
+    let g = 0;
+    while (t.handActive() && g++ < 50) { const L = t.legalActions(t.hand.toAct); t.act(t.hand.toAct, t.hand.toAct === mid ? 'allin' : (L.canCheck ? 'check' : 'call')); }
+    assert.deepStrictEqual(t.hand.board.slice(0, 4), ['2c', '7d', '9s', 'Ks']);
+    assert.ok(!['As', 'Ad', 'Kc', 'Kh', '2c', '7d', '9s', 'Ks'].includes(t.hand.board[4]));
+    assert.ok(t.canStartHand());
+    assert.strictEqual(t.player(mid).stack, 200);
+  }
+});
+
 console.log(`\n${passed} tests passed`);
 
 test('a revenge never holds up play; only the target (a person, on their turn) gets their clock paused', () => {

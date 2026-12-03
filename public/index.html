@@ -328,6 +328,40 @@
   .fb-ring { position: absolute; left: 0; top: 0; width: 60px; height: 60px; border-radius: 50%; border: 4px solid rgba(255,170,40,.9); box-shadow: 0 0 20px rgba(255,120,0,.8); }
   .fb-glow { position: absolute; border-radius: 48% / 44%; mix-blend-mode: screen;
     background: radial-gradient(ellipse at 50% 50%, rgba(255,120,0,.05) 35%, rgba(255,110,0,.35) 70%, rgba(255,70,0,.7) 100%); box-shadow: 0 0 40px 14px rgba(255,90,0,.6); }
+  /* developer: pick the cards */
+  #dev { position: fixed; inset: 0; z-index: 60; background: linear-gradient(#0c1f17, #07140f); display: flex; flex-direction: column; color: var(--text);
+    padding: calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom)); }
+  #dev .dv-top { display: flex; align-items: center; gap: 8px; }
+  #dev .dv-title { flex: 1; font-weight: 800; font-size: 17px; }
+  #dev .dv-title small { display: block; font-weight: 600; font-size: 12px; color: var(--muted); }
+  #dev .dv-x { width: 38px; height: 38px; border-radius: 50%; background: #183327; color: #fff; border: 0; font-size: 18px; }
+  #dev .dv-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 10px 0; }
+  #dev .dv-rows { display: flex; flex-direction: column; gap: 8px; }
+  #dev .dv-row { display: flex; align-items: center; gap: 6px; }
+  #dev .dv-lab { width: 46px; font-weight: 800; font-size: 13px; color: var(--muted); }
+  #dev .dv-gap { width: 6px; }
+  #dev .dv-slot { position: relative; width: 44px; height: 60px; border-radius: 8px; border: 2px dashed rgba(255,255,255,.25); background: rgba(255,255,255,.04); padding: 0; display: flex; align-items: center; justify-content: center; }
+  #dev .dv-slot.full { border: 2px solid transparent; background: #fbfaf4; }
+  #dev .dv-slot.on { border: 2px solid #ffd34d; box-shadow: 0 0 10px rgba(255,211,77,.7); }
+  #dev .dv-slot small { position: absolute; bottom: -15px; left: 0; right: 0; font-size: 9px; color: var(--muted); font-weight: 700; }
+  #dev .dv-q { color: rgba(255,255,255,.35); font-size: 20px; font-weight: 800; }
+  #dev .dv-face { font-weight: 800; font-size: 17px; color: #1d1d1d; display: flex; flex-direction: column; align-items: center; line-height: 1; }
+  #dev .dv-face.red, #dev .dv-c.red { color: #c8202a; }
+  #dev .dv-face i { font-style: normal; font-size: 18px; }
+  #dev .dv-grid { margin-top: 22px; display: flex; flex-direction: column; gap: 4px; }
+  #dev .dv-gr { display: grid; grid-template-columns: repeat(13, 1fr); gap: 3px; }
+  #dev .dv-c { height: 40px; border-radius: 6px; border: 0; background: #f4f1e6; color: #1d1d1d; font-weight: 800; font-size: 12px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; }
+  #dev .dv-c i { font-style: normal; font-size: 13px; }
+  #dev .dv-c.used { opacity: .18; }
+  #dev .dv-c:active { transform: scale(.9); }
+  #dev .dv-note { margin: 10px 2px; font-size: 12px; color: var(--muted); line-height: 1.4; }
+  #dev .dv-presets { display: flex; flex-direction: column; gap: 6px; }
+  #dev .dv-pre { text-align: left; background: #163225; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 9px 12px; color: #f1e9d2; }
+  #dev .dv-pre b { display: block; font-size: 14px; }
+  #dev .dv-pre small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+  #dev .dv-foot { display: flex; gap: 8px; padding-top: 8px; }
+  #dev .dv-foot .btn { margin: 0; flex: 1 1 0; width: auto; min-width: 0; height: auto; min-height: 0; padding: 13px 8px; font-size: 15px; }
+  #dev .dv-foot .dv-clear { flex: 0 0 auto; background: rgba(255,255,255,.08); color: #eee3c8; border: 1px solid rgba(255,255,255,.16); padding: 13px 14px; }
   .mp-flash { position: fixed; inset: 0; z-index: 31; pointer-events: none; opacity: 0;
     background: radial-gradient(circle at 50% 42%, #fffbe6 0%, #ffe27a 45%, rgba(255,200,60,.85) 100%); }
   .mp-chip { position: fixed; z-index: 29; pointer-events: none; width: 22px; height: 22px; border-radius: 50%; transform: translate(-50%, -50%);
@@ -1146,7 +1180,9 @@
       <div class="pills" id="formats">
         <button class="pill on" data-f="cash">💷 Cash game</button>
         <button class="pill" data-f="tourney">🏆 Tournament</button>
+        <button class="pill" data-f="dev">🛠 Developer</button>
       </div>
+      <p class="hint hidden" id="dev-hint" style="margin-top:6px"><b>🛠 Developer:</b> you against one AI that only ever checks or calls (so you decide when it's all-in), both topped back up every hand. Tap 🛠 at the table to pick your cards, the AI's and the whole board, to test the fireball, the nuts shine, the heartbeat and so on.</p>
       <p class="hint hidden" id="format-hint" style="margin-top:6px"><b>🏆 Tournament:</b> a full table of 9 (you and 8 AIs, a fresh mix of player types every time). Everyone starts with 10,000 chips, blinds start at 50/100 and go up every 90 seconds. No rebuys: last one standing wins, with a podium for the top 3.</p>
       <div id="nbots-wrap">
       <label class="f">AI opponents</label>
@@ -1242,6 +1278,7 @@
       <button class="icon-btn results-btn" id="results-btn" aria-label="Results">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V11M12 20V5M19 20v-7"/></svg>
       </button>
+      <button class="icon-btn hidden" id="dev-btn" aria-label="Developer: pick the cards">🛠</button>
       <button class="icon-btn" id="history-btn" aria-label="Hand history">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 3.5v4.5h4.5"/><path d="M12 7.5V12l3 2"/></svg>
       </button>
@@ -1785,16 +1822,18 @@ setupPills('modes', d => {
 });
 // solo format: a cash game (pick opponents, stakes and buy-in) or a tournament (a full table, fixed structure)
 function syncFormat() {
-  const tour = choice.solo && choice.tourney;
-  $('nbots-wrap').classList.toggle('hidden', tour);
+  const tour = choice.solo && choice.tourney, dev = choice.solo && choice.dev;
+  $('dev-hint').classList.toggle('hidden', !dev);
+  $('nbots-wrap').classList.toggle('hidden', tour || dev);
   $('cash-opts').classList.toggle('hidden', tour);
   $('format-hint').classList.toggle('hidden', !tour);
   // a tournament's field comes from the difficulty, not a chosen opponent type
   $('diff-wrap').classList.toggle('hidden', !tour);
-  $('bprof-wrap').classList.toggle('hidden', tour);
+  $('bprof-wrap').classList.toggle('hidden', tour || dev);
   diffHint();
-  $('create-btn').textContent = tour ? '🏆 Start the tournament' : choice.solo ? 'Deal me in' : 'Create table';
+  $('create-btn').textContent = tour ? '🏆 Start the tournament' : dev ? '🛠 Open the developer table' : choice.solo ? 'Deal me in' : 'Create table';
   $('create-hint').textContent = tour ? 'You against 8 AI opponents. Play chips only.'
+    : dev ? 'For testing: you against one AI, with the cards you choose. Play chips only.'
     : choice.solo ? 'A private table with AI opponents. You can still invite friends with the link later. Play chips only.'
     : "You'll get a link to send to friends. Up to 9 players. Play chips only.";
 }
@@ -1806,7 +1845,7 @@ const DIFF_HINT = {
 };
 function diffHint() { $('diff-hint').textContent = DIFF_HINT[choice.difficulty] || ''; }
 setupPills('difficulty', d => { choice.difficulty = d.d; diffHint(); });
-setupPills('formats', d => { choice.tourney = d.f === 'tourney'; syncFormat(); });
+setupPills('formats', d => { choice.tourney = d.f === 'tourney'; choice.dev = d.f === 'dev'; syncFormat(); });
 setupPills('nbots', d => { choice.bots = +d.n; });
 function profileHint() {
   const k = choice.botProfile, v = BOT_PROFILES[k];
@@ -1867,7 +1906,7 @@ $('create-btn').onclick = () => sittingDown($('create-btn'), $('create-err'), ch
     }
     const name = $('c-name').value.trim();
     store.set('poker:name', name);
-    const r = await post('create', { name, tournament: !!(choice.solo && choice.tourney), smallBlind: sb, bigBlind: bb, buyIn: bb * choice.x, turnSeconds: choice.s, sevenTwo: !!choice.sevenTwo, squid: !!choice.squid, bots: choice.solo ? choice.bots : 0, botProfile: choice.botProfile, difficulty: choice.difficulty, speed: store.get('poker:speed') || 'turbo' });
+    const r = await post('create', { name, tournament: !!(choice.solo && choice.tourney), dev: !!(choice.solo && choice.dev), smallBlind: sb, bigBlind: bb, buyIn: bb * choice.x, turnSeconds: choice.s, sevenTwo: !!choice.sevenTwo, squid: !!choice.squid, bots: choice.solo ? choice.bots : 0, botProfile: choice.botProfile, difficulty: choice.difficulty, speed: store.get('poker:speed') || 'turbo' });
     enterTable(r.tableId, r.token);
 });
 $('code-btn').onclick = () => {
@@ -2584,6 +2623,9 @@ function render() {
   updateBustScreen();
   updatePodium();
   placeTwBtn();
+  const dev = !!(S.table && S.table.dev);
+  $('dev-btn').classList.toggle('hidden', !dev);
+  $('share-btn').classList.toggle('hidden', dev);
 }
 
 // With 6+ players on a narrow phone the upper side seats can cover the ends of the board. Shrink the board
@@ -3243,7 +3285,7 @@ function updateBustScreen() {
   if (!wrap || !S || !S.you) return;
   const mine = S.seats.find(p => p.id === S.you.id);
   const live = S.hand && S.hand.street !== 'done';
-  const bust = !!mine && mine.stack === 0 && !(live && mine.inHand && !mine.folded);
+  const bust = !!mine && mine.stack === 0 && !(live && mine.inHand && !mine.folded) && !S.table.dev;   // developer tables refill
   // a revenge pick comes first; the bust screen follows once it's made, skipped or timed out
   const rvOpen = !!$('rv-pick') || (revengeMine() && Date.now() < rvDeadline);
   let el = $('bust');
@@ -6372,6 +6414,90 @@ function fireball(cardEl) {
   Promise.all(jobs).then(() => layer.remove(), () => layer.remove());
 }
 
+// =====================================================================
+// DEVELOPER table: you against one AI that only ever checks or calls (so you choose when it's all-in), both topped
+// back up every hand. The 🛠 button picks the cards: yours, the AI's and the board. Left empty = random.
+// =====================================================================
+const DEV_SUIT = { s: '♠', h: '♥', d: '♦', c: '♣' };
+const DEV_PRESETS = [
+  { name: 'River 2-outer 🔥', note: 'Go all-in any time: KK hits a king on the river against AA', mine: ['Ks', 'Kd'], theirs: ['As', 'Ad'], board: ['2c', '7h', '9s', 'Jd', 'Kh'] },
+  { name: 'Turn 2-outer 🔥', note: 'QQ hits a queen on the turn against KK', mine: ['Qs', 'Qd'], theirs: ['Ks', 'Kd'], board: ['2c', '7h', '9s', 'Qh', '3d'] },
+  { name: 'Runner-runner flush ✨🔥', note: 'Go all-in ON THE FLOP: embers on the turn, fireball on the river', mine: ['Ah', '5h'], theirs: ['2s', '2c'], board: ['2d', '9h', 'Ts', '3h', 'Kh'] },
+  { name: 'Runner-runner, misses ✨', note: 'Go all-in on the flop: embers on the turn, then the river misses', mine: ['Ah', '5h'], theirs: ['2s', '2c'], board: ['2d', '9h', 'Ts', '3h', 'Kc'] },
+  { name: 'Bluff heartbeat 💓', note: 'Shove before the flop with 7-2', mine: ['7s', '2d'], theirs: ['Ac', 'Kc'], board: [null, null, null, null, null] },
+  { name: 'Flopped full house ✨', note: 'The nuts shine for a full house', mine: ['7s', '7d'], theirs: ['Ah', 'Kh'], board: ['7h', '2c', '2d', 'Qs', '4c'] },
+  { name: 'Set on a dry board ✨', note: 'Nuts shine for a set', mine: ['8s', '8d'], theirs: ['As', 'Kd'], board: ['8h', 'Kc', '2d', '5s', '3c'] },
+];
+let devSel = null, devCards = null;
+function devOpen() {
+  const R = (S.table && S.table.rig) || {};
+  devCards = { mine: (R.mine || [null, null]).slice(), theirs: (R.theirs || [null, null]).slice(), board: (R.board || [null, null, null, null, null]).slice() };
+  devSel = ['mine', 0];
+  $('dev')?.remove();
+  const el = document.createElement('div');
+  el.id = 'dev';
+  document.body.appendChild(el);
+  devRender();
+}
+function devRender() {
+  const el = $('dev'); if (!el) return;
+  const used = new Set([...devCards.mine, ...devCards.theirs, ...devCards.board].filter(Boolean));
+  const slot = (row, i, label = '') => {
+    const c = devCards[row][i], on = devSel && devSel[0] === row && devSel[1] === i;
+    return `<button class="dv-slot${on ? ' on' : ''}${c ? ' full' : ''}" data-row="${row}" data-i="${i}">${c ? devFace(c) : `<span class="dv-q">?</span>`}${label ? `<small>${label}</small>` : ''}</button>`;
+  };
+  const grid = 'shdc'.split('').map(su => `<div class="dv-gr">${'AKQJT98765432'.split('').map(r => {
+    const c = r + su;
+    return `<button class="dv-c${used.has(c) ? ' used' : ''} ${su === 'h' || su === 'd' ? 'red' : ''}" data-c="${c}">${r === 'T' ? '10' : r}<i>${DEV_SUIT[su]}</i></button>`;
+  }).join('')}</div>`).join('');
+  el.innerHTML = `
+    <div class="dv-top"><div class="dv-title">🛠 Developer<small>Pick the cards for the next hand. Empty = random.</small></div><button class="dv-x" id="dv-x">✕</button></div>
+    <div class="dv-body">
+      <div class="dv-rows">
+        <div class="dv-row"><span class="dv-lab">You</span>${slot('mine', 0)}${slot('mine', 1)}</div>
+        <div class="dv-row"><span class="dv-lab">AI</span>${slot('theirs', 0)}${slot('theirs', 1)}</div>
+        <div class="dv-row"><span class="dv-lab">Board</span>${slot('board', 0, 'flop')}${slot('board', 1, 'flop')}${slot('board', 2, 'flop')}<span class="dv-gap"></span>${slot('board', 3, 'turn')}${slot('board', 4, 'river')}</div>
+      </div>
+      <div class="dv-grid">${grid}</div>
+      <div class="dv-note">The AI only ever checks or calls, so you decide when it's all-in: go all-in before the flop, on the flop or on the turn. Tap a filled spot to empty it.</div>
+      <div class="dv-presets">${DEV_PRESETS.map((p, i) => `<button class="dv-pre" data-p="${i}"><b>${p.name}</b><small>${p.note}</small></button>`).join('')}</div>
+    </div>
+    <div class="dv-foot"><button class="btn dv-clear" id="dv-clear">All random</button><button class="btn btn-gold" id="dv-go">Deal these next hand</button></div>`;
+  el.querySelectorAll('.dv-slot').forEach(b => b.onclick = () => {
+    const row = b.dataset.row, i = +b.dataset.i;
+    if (devSel && devSel[0] === row && devSel[1] === i && devCards[row][i]) devCards[row][i] = null;
+    devSel = [row, i]; devRender();
+  });
+  el.querySelectorAll('.dv-c').forEach(b => b.onclick = () => {
+    if (!devSel || b.classList.contains('used')) return;
+    devCards[devSel[0]][devSel[1]] = b.dataset.c;
+    // move on to the next empty spot
+    const order = [['mine', 0], ['mine', 1], ['theirs', 0], ['theirs', 1], ['board', 0], ['board', 1], ['board', 2], ['board', 3], ['board', 4]];
+    const k = order.findIndex(([r, i]) => r === devSel[0] && i === devSel[1]);
+    devSel = order.slice(k + 1).find(([r, i]) => !devCards[r][i]) || devSel;
+    devRender();
+  });
+  el.querySelectorAll('.dv-pre').forEach(b => b.onclick = () => {
+    const p = DEV_PRESETS[+b.dataset.p];
+    devCards = { mine: p.mine.slice(), theirs: p.theirs.slice(), board: p.board.slice() };
+    devRender(); toast(p.note);
+  });
+  $('dv-x').onclick = () => el.remove();
+  $('dv-clear').onclick = () => { devCards = { mine: [null, null], theirs: [null, null], board: [null, null, null, null, null] }; devSel = ['mine', 0]; devRender(); };
+  $('dv-go').onclick = async () => {
+    const any = [...devCards.mine, ...devCards.theirs, ...devCards.board].some(Boolean);
+    try {
+      await post('action', { tableId: me.table, token: me.token, type: 'rig', rig: any ? devCards : null });
+      el.remove();
+      toast(any ? (S.hand && S.hand.street !== 'done' ? 'Set for the next hand' : 'Set: dealing them next') : 'Back to random cards');
+    } catch (e) { toast(e.message); }
+  };
+}
+function devFace(c) {
+  const su = c[1];
+  return `<span class="dv-face ${su === 'h' || su === 'd' ? 'red' : ''}">${c[0] === 'T' ? '10' : c[0]}<i>${DEV_SUIT[su]}</i></span>`;
+}
+
 // ---------- MONSTER POT: someone wins a pot of 400 big blinds or more (everyone sees it) ----------
 const MONSTER_BB = 400;
 function monsterPotCheck(ev) {
@@ -7091,6 +7217,7 @@ $('menu-btn').onclick = () => { sheet = 'menu'; renderSheet(); };
 $('results-btn').onclick = () => { sheet = 'results'; renderSheet(); };
 $('history-btn').onclick = () => { closeSheet(); openHistory(); };
 $('tw-btn').onclick = e => { e.stopPropagation(); closeSheet(); twOpenMenu(); };
+$('dev-btn').onclick = () => { closeSheet(); devOpen(); };
 $('center').addEventListener('click', e => {
   if (!e.target.closest('.board') || !S) return;
   const M = model();
