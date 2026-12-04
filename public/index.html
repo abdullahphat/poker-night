@@ -941,7 +941,6 @@
   @keyframes rv-sheen { 0%, 55% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
   .rv-opt-poo { background: radial-gradient(90% 70% at 50% 30%, #9a5a1c, #4a2608); --glow: rgba(255,170,60,.75); }
   .rv-opt-gun { background: radial-gradient(90% 70% at 50% 30%, #6a7480, #1f2328); --glow: rgba(255,70,40,.8); animation-delay: .19s; }
-  .rv-opt-knife { background: radial-gradient(90% 70% at 50% 30%, #b3141f, #3a0408); --glow: rgba(255,60,70,.85); }
   .rv-opt-bin { background: radial-gradient(90% 70% at 50% 30%, #6f8a2a, #26320a); --glow: rgba(200,230,90,.8); }
   .rv-opt-hose { background: radial-gradient(90% 70% at 50% 30%, #2a8cf0, #0b2f66); --glow: rgba(90,200,255,.85); animation-delay: .26s; }
   .rv-ic { height: 40px; display: grid; place-items: center; animation: rv-wiggle 1.4s ease-in-out infinite; filter: drop-shadow(0 4px 6px rgba(0,0,0,.5)); }
@@ -1106,14 +1105,6 @@
   .rv-squeegee i { position: absolute; left: 50%; bottom: 14px; width: 34px; height: 50px; margin-left: -17px; border-radius: 8px 8px 4px 4px; background: linear-gradient(90deg, #d8261c, #ff5a4a 50%, #a81710); }
   .rv-squeegee u { position: absolute; left: 0; right: 0; top: 100%; height: 26px; background: linear-gradient(rgba(170,225,255,.85), rgba(80,170,255,0)); border-radius: 0 0 50% 50% / 0 0 100% 100%; }
 
-  /* knife */
-  .rv-knife { position: absolute; filter: drop-shadow(0 10px 14px rgba(0,0,0,.55)); }
-  .rv-knife svg { display: block; overflow: visible; }
-  .rv-pxcanvas { position: absolute; image-rendering: -webkit-optimize-contrast; image-rendering: crisp-edges; image-rendering: pixelated; }
-  .rv-bpx { border-radius: 0; background: #e3192b; box-shadow: 2px 2px 0 #8a0610; }
-  .rv-bpx:nth-child(3n) { background: #ff4a55; } .rv-bpx:nth-child(4n) { background: #a80c18; }
-  .rv-pool { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
-  .rv-cover-knife .rv-cv { filter: drop-shadow(0 6px 10px rgba(60,0,0,.45)); }
   /* bin */
   .rv-bin, .rv-binmouth, .rv-fruit, .rv-binflies { position: absolute; left: 0; top: 0; }
   .rv-bin { filter: drop-shadow(0 12px 16px rgba(0,0,0,.55)); }
@@ -3541,13 +3532,12 @@ const REVENGE_OPTS = [
   { k: 'poo', label: 'Poo', sub: 'Splat them' },
   { k: 'gun', label: 'Revolver', sub: 'Six shots' },
   { k: 'hose', label: 'Hose', sub: 'Soak them' },
-  { k: 'knife', label: 'Knife', sub: 'Stab them' },
   { k: 'bin', label: 'Bin', sub: 'Rotten fruit' },
   { k: 'slap', label: 'Slap', sub: 'Head spinner' },
   { k: 'smoke', label: 'Smoke', sub: 'Hotbox them' },
 ];
 
-// The picker offers 3 of the 7 revenges, a different mix each time (fixed for that hand, so it never reshuffles
+// The picker offers 3 of the 6 revenges, a different mix each time (fixed for that hand, so it never reshuffles
 // while you're choosing).
 function revengeChoices(handNo) {
   let seed = handNo * 7919;
@@ -3963,7 +3953,7 @@ function updateRevengePicker() {
   // the hand you lost on, so it can be read even where the card sits over the winner banner
   const M = model(), wr = M && M.no === mine.hand && M.result && M.result.winners.find(w => w.id === mine.by);
   const res = wr ? `<b>${esc(wr.name)}</b> won ${money(wr.amount)}${wr.hand ? ` · <i>${esc(wr.hand)}</i>` : ''}` : '';
-  const icon = k => k === 'poo' ? pooIconSvg(44) : k === 'gun' ? revolverSvg(62) : k === 'hose' ? hoseIconSvg(62) : k === 'knife' ? knifeIconSvg(62) : k === 'slap' ? slapHandSvg(40) : k === 'smoke' ? spliffSvg(64, true) : binIconSvg(36);
+  const icon = k => k === 'poo' ? pooIconSvg(44) : k === 'gun' ? revolverSvg(62) : k === 'hose' ? hoseIconSvg(62) : k === 'slap' ? slapHandSvg(40) : k === 'smoke' ? spliffSvg(64, true) : binIconSvg(36);
   box = document.createElement('div');
   box.id = 'rv-pick'; box.className = 'rv-pick'; box.dataset.no = h.no; box.dataset.dl = dl;
   box.innerHTML = `<div class="rv-dim"></div><div class="rv-card">
@@ -4059,7 +4049,7 @@ function rvLines(layer, x, y, color = '#fff', o = {}) {
     { duration: o.dur || 480, delay: o.delay || 0, easing: 'ease-out', fill: 'both' });
 }
 // a comic sound-word in a starburst
-const RV_WORD_COL = { poo: ['#ffc23a', '#6b3208'], gun: ['#ffe14a', '#e3261b'], hose: ['#8fe6ff', '#0b5fd0'], knife: ['#ff3b48', '#2a0004'], bin: ['#c6e05a', '#38460c'], slap: ['#ffe066', '#d01c5c'], smoke: ['#dff3cf', '#3c6a2c'] };
+const RV_WORD_COL = { poo: ['#ffc23a', '#6b3208'], gun: ['#ffe14a', '#e3261b'], hose: ['#8fe6ff', '#0b5fd0'], bin: ['#c6e05a', '#38460c'], slap: ['#ffe066', '#d01c5c'], smoke: ['#dff3cf', '#3c6a2c'] };
 function rvWord(layer, text, x, y, kind, o = {}) {
   const fs = o.size || 50, rot = o.rot != null ? o.rot : Math.random() * 24 - 12;
   const [burst, ink] = RV_WORD_COL[kind] || RV_WORD_COL.gun;
@@ -4130,7 +4120,7 @@ function rvJolt(el, p = 8, dur = 180) {
 // the victim's cover: wipes away when tapped; if they leave it, it fades away by itself after 10 s
 const RV_COVER_MS = 10000, RV_COVER_FADE = 400;
 // (a tap anywhere on the screen clears it, so the hint says so)
-const RV_HINT = { poo: 'Tap anywhere to wipe it off', gun: 'Tap anywhere to clear the glass', hose: 'Tap anywhere to squeegee it off', knife: 'Tap anywhere to wipe the blood off', bin: 'Tap anywhere to lift the bin off', slap: 'Tap anywhere to shake it off', smoke: 'Tap anywhere to clear the smoke' };
+const RV_HINT = { poo: 'Tap anywhere to wipe it off', gun: 'Tap anywhere to clear the glass', hose: 'Tap anywhere to squeegee it off', bin: 'Tap anywhere to lift the bin off', slap: 'Tap anywhere to shake it off', smoke: 'Tap anywhere to clear the smoke' };
 // a tap while a revenge is still flying at you counts too: the cover clears shortly after it lands
 let rvEarlyTap = 0;
 document.addEventListener('pointerdown', () => { if (!document.querySelector('.rv-cover') && document.querySelector('.rv-caption')) rvEarlyTap = performance.now(); }, { passive: true, capture: true });
@@ -4158,21 +4148,6 @@ const RV_WIPE = {
     const pr = cov.querySelector('.rv-print');
     if (pr) pr.animate([{ opacity: 1 }, { opacity: 0, filter: 'blur(6px)' }], { duration: 420, easing: 'ease-in', fill: 'forwards' });
     return sleep(460);
-  },
-  // the blood pixels dissolve away in a sweep from the top, and the stab holes close up
-  knife(cov, cv) {
-    const px = cv._px, dur = 650, t0 = performance.now();
-    if (px) px.stop();
-    cov.querySelectorAll('.rv-hole').forEach((h, i) => h.animate([{ opacity: 1 }, { opacity: 0, transform: 'translate(-50%,-50%) scale(.4)' }], { duration: 380, delay: 80 + i * 40, easing: 'ease-in', fill: 'forwards' }));
-    flash('#ff3040', 0.35, 160);
-    return new Promise(res => {
-      const step = now => {
-        const k = Math.min(1, (now - t0) / dur);
-        if (px) px.sweep(k);
-        if (k < 1 && cov.isConnected) requestAnimationFrame(step); else res();
-      };
-      requestAnimationFrame(step);
-    });
   },
   // the bin is lifted off your head and light floods back in
   bin(cov) {
@@ -4795,446 +4770,6 @@ async function playHose(ev) {
   await rvGo(nz.el, [{ opacity: 1 }, { opacity: 0, transform: `${nz.el.style.transform} translateX(-30px)` }], { duration: 400, easing: 'ease-in', fill: 'forwards' });
   await rvUntil(t0, REVENGE_MS - 60);
   if (wet) wet.remove();
-  layer.remove(); top.remove();
-}
-
-// ---------- art: knife ----------
-// a chef's knife facing right (viewBox 240 x 64; tip at 238,24; grip pivot at 40,32), optionally in a fist
-function knifeSvg(w, fist = false, sleeve = false) {
-  let blood = '';
-  const r = rng(77);
-  for (let i = 0; i < 26; i++) {
-    const x = 150 + r() * 84, y = 16 + r() * 30, s = 4 + Math.floor(r() * 3) * 2;
-    blood += `<rect x="${x.toFixed(0)}" y="${y.toFixed(0)}" width="${s}" height="${s}" fill="${['#d8141f', '#ff3340', '#9c0a14'][i % 3]}"/>`;
-  }
-  return `<svg viewBox="0 0 240 64" width="${w}" height="${(w * 64 / 240).toFixed(1)}" aria-hidden="true" style="overflow:visible">
-    <defs>
-      <linearGradient id="kbS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".22" stop-color="#dfe6ec"/><stop offset=".55" stop-color="#8f9ba7"/><stop offset=".8" stop-color="#cbd4dc"/><stop offset="1" stop-color="#6a7581"/></linearGradient>
-      <linearGradient id="kbH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a3c18"/><stop offset=".45" stop-color="#4a220c"/><stop offset="1" stop-color="#220e04"/></linearGradient>
-      <linearGradient id="kbK" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd3ab"/><stop offset=".6" stop-color="#eaa274"/><stop offset="1" stop-color="#c97c4c"/></linearGradient>
-      <clipPath id="kbC"><path d="M84 14 L196 14 Q226 15 238 24 Q214 44 160 48 L84 48 Z"/></clipPath>
-    </defs>
-    ${sleeve ? `<path d="M${-(sleeve === true ? 260 : +sleeve)} 4 L20 8 L20 58 L${-(sleeve === true ? 260 : +sleeve)} 62 Z" fill="#2c3b8f" stroke="#141c4a" stroke-width="3"/><path d="M8 6 L24 6 L24 60 L8 60 Z" fill="#1e2a6e"/>` : ''}
-    <path d="M84 14 L196 14 Q226 15 238 24 Q214 44 160 48 L84 48 Z" fill="url(#kbS)" stroke="#2a3038" stroke-width="2.2"/>
-    <path d="M84 40 L160 40 Q212 37 236 25 Q214 44 160 48 L84 48 Z" fill="#f4f8fb" opacity=".9"/>
-    <path d="M88 18.5 L198 18.5" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
-    <g class="rv-kblood" clip-path="url(#kbC)" opacity="0">${blood}</g>
-    <rect x="72" y="10" width="14" height="44" rx="3" fill="url(#kbS)" stroke="#2a3038" stroke-width="2"/>
-    <path d="M6 22 Q6 15 14 15 L74 17 L74 47 L14 49 Q6 49 6 42 Z" fill="url(#kbH)" stroke="#1a0b02" stroke-width="2"/>
-    <circle cx="24" cy="32" r="3.6" fill="#ead58f" stroke="#6b5212"/><circle cx="42" cy="32" r="3.6" fill="#ead58f" stroke="#6b5212"/><circle cx="60" cy="32" r="3.6" fill="#ead58f" stroke="#6b5212"/>
-    ${fist ? `<path d="M20 6 Q44 -2 68 6 Q74 32 68 58 Q44 66 20 58 Q14 32 20 6 Z" fill="url(#kbK)" stroke="#6e3a17" stroke-width="3"/>
-      <path d="M32 6 Q30 32 32 60 M44 4 Q42 32 44 62 M56 5 Q54 32 56 61" stroke="#b86d3e" stroke-width="2.4" fill="none"/>
-      <path d="M62 8 Q80 10 84 22" stroke="url(#kbK)" stroke-width="11" fill="none" stroke-linecap="round"/><path d="M62 8 Q80 10 84 22" stroke="#6e3a17" stroke-width="1.5" fill="none" opacity=".5"/>` : ''}
-  </svg>`;
-}
-function knifeIconSvg(w) {
-  return `<svg viewBox="0 0 120 80" width="${w}" height="${(w * 0.67).toFixed(0)}" aria-hidden="true" style="overflow:visible">
-    <g transform="translate(6 64) rotate(-32) scale(.5)">${knifeSvg(240).replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace('class="rv-kblood" clip-path="url(#kbC)" opacity="0"', 'clip-path="url(#kbC)" opacity="1"')}</g>
-    <g fill="#e3192b"><rect x="98" y="16" width="6" height="6"/><rect x="104" y="22" width="6" height="6" fill="#ff4a55"/><rect x="92" y="10" width="5" height="5"/><rect x="110" y="30" width="5" height="5" fill="#9c0a14"/><rect x="101" y="40" width="6" height="6"/><rect x="101" y="46" width="6" height="8"/></g></svg>`;
-}
-// a stab through the screen: a black slit with a pixelated edge, glass cracks and black pixel debris
-function stabHoleSvg(size, seed, ang) {
-  const rnd = rng(seed), c = size / 2, L = size * 0.34, T = size * 0.075, g = Math.max(3, Math.round(size / 40));
-  const pts = [], n = 28;
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2, rx = L * (0.85 + rnd() * 0.25), ry = T * (0.7 + rnd() * 0.7) * (Math.abs(Math.cos(a)) > 0.9 ? 0.6 : 1);
-    const x = Math.cos(a) * rx, y = Math.sin(a) * ry, ca = Math.cos(ang), sa = Math.sin(ang);
-    pts.push([Math.round((c + x * ca - y * sa) / g) * g, Math.round((c + x * sa + y * ca) / g) * g]);
-  }
-  let d = `M${pts[0][0]},${pts[0][1]}`;
-  for (let i = 1; i <= n; i++) { const [x, y] = pts[i % n]; d += `H${x}V${y}`; }
-  let cracks = '', px = '';
-  for (let i = 0; i < 7; i++) {
-    const t = (rnd() - 0.5) * 1.6, side = rnd() < 0.5 ? -1 : 1, bx = c + Math.cos(ang) * L * t, by = c + Math.sin(ang) * L * t;
-    let a = ang + side * (Math.PI / 2 + (rnd() - 0.5) * 1.2), x = bx, y = by, p = `M${x.toFixed(0)},${y.toFixed(0)}`;
-    const len = size * (0.12 + rnd() * 0.2);
-    for (let s = 0; s < 3; s++) { a += (rnd() - 0.5) * 0.5; x += Math.cos(a) * len / 3; y += Math.sin(a) * len / 3; p += `L${x.toFixed(0)},${y.toFixed(0)}`; }
-    cracks += `<path d="${p}"/>`;
-  }
-  for (let i = 0; i < 40; i++) {
-    const t = (rnd() - 0.5) * 2.3, o = (rnd() - 0.5) * T * 5, s = g * (rnd() < 0.7 ? 1 : 2);
-    const x = c + Math.cos(ang) * L * t - Math.sin(ang) * o, y = c + Math.sin(ang) * L * t + Math.cos(ang) * o;
-    px += `<rect x="${Math.round(x / g) * g}" y="${Math.round(y / g) * g}" width="${s}" height="${s}"/>`;
-  }
-  return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true" style="overflow:visible">
-    <g class="rv-cracks" fill="none" stroke-linecap="round"><g stroke="rgba(0,0,0,.45)" stroke-width="2.6">${cracks}</g><g stroke="rgba(240,248,255,.6)" stroke-width="1.2">${cracks}</g></g>
-    <path d="${d}" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="2" transform="translate(-2 -2)"/>
-    <path d="${d}" fill="#000"/><g fill="#000">${px}</g></svg>`;
-}
-
-// ---------- pixel blood (a little falling-pixel simulation drawn on a tiny canvas, scaled up crisply) ----------
-const RV_RED = [[0, 0, 0], [214, 20, 34], [236, 38, 48], [172, 10, 24], [255, 96, 96], [118, 4, 14]];
-function rvPixelBlood(parent, cell, box) {
-  // box: {x, y, w, h} in CSS px (defaults to the screen)
-  const B = box || { x: 0, y: 0, w: innerWidth, h: innerHeight };
-  const cw = Math.ceil(B.w / cell), ch = Math.ceil(B.h / cell);
-  const cv = document.createElement('canvas');
-  cv.width = cw; cv.height = ch; cv.className = 'rv-pxcanvas';
-  cv.style.left = B.x + 'px'; cv.style.top = B.y + 'px'; cv.style.width = cw * cell + 'px'; cv.style.height = ch * cell + 'px';
-  parent.appendChild(cv);
-  const ctx = cv.getContext('2d'), img = ctx.createImageData(cw, ch), d = img.data, grid = new Uint8Array(cw * ch);
-  const set = (x, y, c) => {
-    x |= 0; y |= 0;
-    if (x < 0 || y < 0 || x >= cw || y >= ch) return;
-    const i = y * cw + x, p = RV_RED[c];
-    grid[i] = c; d[i * 4] = p[0]; d[i * 4 + 1] = p[1]; d[i * 4 + 2] = p[2]; d[i * 4 + 3] = c ? 255 : 0;
-  };
-  const shade = () => 1 + Math.floor(Math.random() * 3);
-  const drips = [], drops = [], gushes = [];
-  let dirty = true, live = true, sagCols = null;
-  const api = {
-    cv, cw, ch, cell, grid, dripLen: 1,
-    // a splash of blood centred on (px, py) (CSS px), radius r cells, with drips and spray
-    splash(px, py, r, nDrips = 5, nDrops = 26) {
-      const cx = (px - B.x) / cell, cy = (py - B.y) / cell, R = Math.ceil(r * 1.5);
-      const lobes = [];
-      for (let i = 0; i < 9; i++) lobes.push([Math.random() * Math.PI * 2, 0.6 + Math.random() * 0.7]);
-      for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
-        const a = Math.atan2(y, x);
-        let k = 0.72;
-        for (const [la, lr] of lobes) k = Math.max(k, lr * Math.max(0, Math.cos(a - la)) ** 6);
-        const dd = Math.hypot(x, y) / (r * (k + Math.random() * 0.18));
-        if (dd < 1) set(cx + x, cy + y, dd > 0.82 && y < 0 && x < 0 ? 4 : dd > 0.85 && y > 0 ? 5 : shade());
-      }
-      for (let i = 0; i < nDrips; i++) drips.push({ x: Math.round(cx + (Math.random() - 0.5) * r * 1.6), y: cy + r * 0.5, v: 0.25 + Math.random() * 0.45, w: Math.random() < 0.35 ? 2 : 1, left: (14 + Math.random() * 60) * api.dripLen });
-      for (let i = 0; i < nDrops; i++) {
-        const a = Math.random() * Math.PI * 2, s = 0.5 + Math.random() * 1.4;
-        drops.push({ x: cx, y: cy, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 0.7, life: 10 + Math.random() * 22 });
-      }
-      dirty = true;
-    },
-    // keep a wound pumping out drops for a while
-    gush(px, py, ms) { gushes.push({ x: (px - B.x) / cell, y: (py - B.y) / cell, until: performance.now() + ms, last: 0 }); },
-    step(now) {
-      for (const g of gushes) if (now < g.until && now - g.last > 90) {
-        g.last = now;
-        for (let i = 0; i < 4; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.6, s = 0.6 + Math.random() * 1.1; drops.push({ x: g.x, y: g.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 8 + Math.random() * 16 }); }
-      }
-      for (let i = drips.length - 1; i >= 0; i--) {
-        const p = drips[i];
-        p.y += p.v; p.left -= p.v;
-        for (let w = 0; w < p.w; w++) set(p.x + w, p.y, shade());
-        set(p.x, p.y + 1, 5);
-        if (Math.random() < 0.04) p.w = Math.min(3, p.w + 1);
-        if (p.left <= 0 || p.y >= ch) drips.splice(i, 1);
-        dirty = true;
-      }
-      for (let i = drops.length - 1; i >= 0; i--) {
-        const p = drops[i];
-        p.x += p.vx; p.y += p.vy; p.vy += 0.09; p.life--;
-        set(p.x, p.y, Math.random() < 0.15 ? 4 : shade());
-        if (p.life <= 0) {
-          set(p.x + 1, p.y, shade()); set(p.x, p.y + 1, shade());
-          if (Math.random() < 0.4) drips.push({ x: Math.round(p.x), y: p.y, v: 0.2 + Math.random() * 0.3, w: 1, left: (5 + Math.random() * 20) * api.dripLen });
-          drops.splice(i, 1);
-        }
-        dirty = true;
-      }
-      if (sagCols) for (let x = 0; x < cw; x++) {
-        const sc = sagCols[x];
-        if (now < sc.next) continue;
-        sc.next = now + sc.every;
-        // move every run of blood in this column down one cell (from the bottom up), leaving a faint streak now and then
-        for (let y = ch - 1; y >= 0; y--) {
-          const g0 = grid[y * cw + x];
-          if (!g0) continue;
-          // (now and then a cell takes the shade above it, so the blood streaks downwards as it slides)
-          if (y + 1 < ch) set(x, y + 1, y > 0 && grid[(y - 1) * cw + x] && Math.random() < 0.4 ? grid[(y - 1) * cw + x] : g0);
-          const above = y > 0 ? grid[(y - 1) * cw + x] : 0;
-          if (!above) set(x, y, Math.random() < 0.1 ? 5 : 0);
-        }
-        dirty = true;
-      }
-      if (dirty) { ctx.putImageData(img, 0, 0); dirty = false; }
-    },
-    busy: () => drips.length || drops.length || gushes.some(g => performance.now() < g.until),
-    stop() { live = false; },
-    run(maxMs = 9000) {
-      const t0 = performance.now();
-      const loop = now => {
-        if (!live || !cv.isConnected || now - t0 > maxMs) return;
-        api.step(now);
-        requestAnimationFrame(loop);
-      };
-      requestAnimationFrame(loop);
-    },
-    // a pool spreading out from (px, py) (CSS px), leaning towards (tx, ty); grow it with .to(level 0..1, ms)
-    poolPrep(px, py, r, tx, ty) {
-      const cx = (px - B.x) / cell, cy = (py - B.y) / cell, la = Math.atan2(ty - py, tx - px);
-      const order = [];
-      for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
-        const dx = x - cx, dy = y - cy, a = Math.atan2(dy, dx), dd = Math.hypot(dx, dy);
-        const lean = 1 + 0.9 * Math.max(0, Math.cos(a - la)) ** 3, wob = 1 + 0.2 * Math.sin(a * 5 + cx) + 0.12 * Math.sin(a * 11);
-        const v = dd / (r * lean * wob) + Math.random() * 0.1;
-        if (v < 1) order.push([v, x, y]);
-      }
-      order.sort((a, b) => a[0] - b[0]);
-      // a pool reads as one flat cartoon puddle: dark middle, one red, a bright rim and a few glints
-      const pc = (v, x, y) => v < 0.35 * target ? 3 : v > 0.9 * target ? (y < cy ? 4 : 2) : (x + y * 3) % 23 === 0 ? 4 : 1;
-      let k = 0, lim = 0, from = 0, target = 0, tS = 0, dur = 1, running = false;
-      const loop = now => {
-        if (!live || !cv.isConnected) { running = false; return; }
-        const t = Math.max(0, Math.min(1, (now - tS) / dur));
-        lim = from + (target - from) * (1 - Math.pow(1 - t, 2));
-        while (k < order.length && order[k][0] <= lim) { const [v, x, y] = order[k++]; set(x, y, pc(v, x, y)); dirty = true; }
-        // the rim moves out as it grows: recolour what is now well inside it
-        if (t >= 1) for (let j = 0; j < k; j++) { const [v, x, y] = order[j]; set(x, y, pc(v, x, y)); }
-        if (dirty || t >= 1) { ctx.putImageData(img, 0, 0); dirty = false; }
-        if (t < 1) requestAnimationFrame(loop); else running = false;
-      };
-      return {
-        to(level, ms) {
-          from = lim; target = Math.max(lim, Math.min(1, level)); tS = performance.now(); dur = Math.max(1, ms);
-          if (!running) { running = true; requestAnimationFrame(loop); }
-        },
-      };
-    },
-    pool(px, py, r, tx, ty, ms, delay = 0) {
-      const pl = api.poolPrep(px, py, r, tx, ty);
-      setTimeout(() => pl.to(1, ms), delay);
-      return pl;
-    },
-    // a short pixel gash at (px, py) along angle a: a dark slit with a bright rim
-    slash(px, py, a, len) {
-      const cx = (px - B.x) / cell, cy = (py - B.y) / cell, c = Math.cos(a), sn = Math.sin(a), n = Math.max(2, Math.round(len / cell));
-      for (let i = -n; i <= n; i++) {
-        const x = cx + c * i, y = cy + sn * i;
-        set(x, y, 5); if (Math.abs(i) < n - 1) { set(x - sn, y + c, 5); set(x + sn, y - c, 4); }
-      }
-      dirty = true;
-    },
-    // the blood slowly slides down the glass: each column creeps down at its own pace, so the top edge drips down unevenly
-    sag(ms0 = 130, ms1 = 520) {
-      const ph = Math.random() * 9;
-      sagCols = Array.from({ length: cw }, (_, x) => {
-        const w = 0.5 + 0.5 * Math.sin(x * 0.55 + ph) * Math.sin(x * 0.21 + ph * 2);
-        return { every: ms1 - (ms1 - ms0) * w * (0.7 + Math.random() * 0.3), next: performance.now() + Math.random() * 300 };
-      });
-    },
-    // wipe: clear the pixels in a sweep from the top (k = 0..1)
-    sweep(k) {
-      const line = k * (ch + 12);
-      for (let y = 0; y < ch; y++) {
-        if (y > line) break;
-        for (let x = 0; x < cw; x++) if (y < line - 6 * ((x * 7919 + y * 104729) % 10) / 10) { const i = y * cw + x; if (grid[i]) set(x, y, 0); }
-      }
-      ctx.putImageData(img, 0, 0);
-    },
-  };
-  return api;
-}
-
-// ---------- knife ----------
-// a knife held at a grip point: pose(px, py, a, s) puts the grip at (px, py) pointing at angle a
-function rvKnife(layer, size, fist, sleeve) {
-  const k = size / 240, piv = { x: 40, y: 32 }, tip = { x: 238, y: 24 };
-  const el = rvMk(layer, 'rv-knife', knifeSvg(size, fist, sleeve));
-  el.style.left = (-piv.x * k).toFixed(1) + 'px'; el.style.top = (-piv.y * k).toFixed(1) + 'px';
-  el.style.transformOrigin = `${(piv.x * k).toFixed(1)}px ${(piv.y * k).toFixed(1)}px`;
-  // the side the spine is on is decided once, so the blade never flips edge-on mid-move
-  let fixed = null;
-  const flipOf = a => (fixed != null ? fixed : (fixed = Math.cos(a) < 0 ? -1 : 1));
-  return {
-    el, k,
-    pose: (x, y, a, s = 1) => `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${a.toFixed(4)}rad) scaleY(${flipOf(a)}) scale(${s})`,
-    // where the grip must be for the tip to land on p, pointing at angle a (scale s)
-    gripFor(p, a, s = 1) {
-      const lx = (tip.x - piv.x) * k * s, ly = (tip.y - piv.y) * k * s * flipOf(a), c = Math.cos(a), sn = Math.sin(a);
-      return { x: p.x - (lx * c - ly * sn), y: p.y - (lx * sn + ly * c) };
-    },
-    tipAt(x, y, a, s = 1) {
-      const lx = (tip.x - piv.x) * k * s, ly = (tip.y - piv.y) * k * s * flipOf(a), c = Math.cos(a), sn = Math.sin(a);
-      return { x: x + lx * c - ly * sn, y: y + lx * sn + ly * c };
-    },
-    bloody(n) { const b = el.querySelector('.rv-kblood'); if (b) b.setAttribute('opacity', Math.min(1, n * 0.28).toFixed(2)); },
-  };
-}
-const RV_STAB_WORDS = ['STAB!', 'SHANK!', 'STAB!', 'SLASH!', 'STAB!'];
-const RV_STAB_AT = [620, 1040, 1460, 1880, 2300];       // ms from the start: when each stab lands
-// the best spot for a comic word near p: on screen, and with its burst clear of the rects in `avoid`
-// (only over the table: the bottom of the screen is your own cards and the thrower's hand)
-function rvWordClear(p, text, fs, avoid) {
-  const W = innerWidth, H = innerHeight, w = text.length * fs * 0.62, bw = w * 1.45, bh = fs * 2;
-  let best = null;
-  for (let gy = 0; gy <= 12; gy++) for (let gx = 0; gx <= 10; gx++) {
-    const x = rvClamp(W * gx / 10, w / 2 + 14, W - w / 2 - 14), y = rvClamp(fs + 80 + (H * 0.56 - fs - 80) * gy / 12, fs + 80, H - fs - 70);
-    const r = { x0: x - bw / 2, y0: y - bh / 2, x1: x + bw / 2, y1: y + bh / 2 };
-    let hit = 0;
-    for (const o of avoid) hit += Math.max(0, Math.min(r.x1, o.x1) - Math.max(r.x0, o.x0)) * Math.max(0, Math.min(r.y1, o.y1) - Math.max(r.y0, o.y0)) * (o.k || 1);
-    const score = hit * 4 + Math.hypot(x - p.x, y - p.y) * 0.6;
-    if (!best || score < best.score) best = { x, y, score };
-  }
-  return best;
-}
-// rects along a line a -> b, r either side (for rvWordClear)
-const rvLineRects = (a, b, r, n = 8) => Array.from({ length: n + 1 }, (_, i) => { const x = a.x + (b.x - a.x) * i / n, y = a.y + (b.y - a.y) * i / n; return { x0: x - r, y0: y - r, x1: x + r, y1: y + r }; });
-async function playKnife(ev) {
-  const t0 = performance.now();
-  const { from, to, toPlate, victim, thrower } = rvPoints(ev);
-  const W = innerWidth, H = innerHeight, rnd = rng((ev.seq || 5) * 53);
-  const layer = rvLayer('rv-stage'), top = rvLayer('rv-top');
-  const seat = rvSeatBox(toPlate, to);
-  rvGlow(layer, 'rgba(200,0,20,.95)', 0.6, 900);
-  let knife, cover = null, cv = null, px = null;
-  const sc = rvInward(seat, 150);
-  // where the five stabs land on the victim's seat
-  const hits = [0, 1, 2, 3, 4].map(() => ({ x: rvClamp(sc.x + seat.w * (rnd() - 0.5) * 0.6, 30, W - 30), y: rvClamp(sc.y + seat.h * (rnd() - 0.5) * 0.6, 80, H - 30) }));
-  let vstab = null, seatPx = null, pool = null, poolHost = null, wordAt = null;
-  if (victim) {
-    // the knife comes at you from the thrower's side, and stabs the glass again and again
-    // (it sits over the glass, so the blood never hides it)
-    knife = rvKnife(top, Math.min(W * 0.95, 380), true, true);
-    knife.el.style.opacity = '0';
-    // the big stab holes are built now, so nothing heavy is parsed on the frame a stab lands
-    // (each lands on a fresh spot on the glass, spread around the screen, from a hand reaching in from a bottom corner)
-    const hs = Math.round(Math.min(W, H) * 0.62), cols = [0.28, 0.7, 0.4, 0.75, 0.3], rows = [0.3, 0.22, 0.55, 0.62, 0.78];
-    vstab = [0, 1, 2, 3, 4].map(i => {
-      const hit = { x: W * (cols[i] + (rnd() - 0.5) * 0.12), y: H * (rows[i] + (rnd() - 0.5) * 0.08) }, src = { x: W * (i % 2 ? 0.15 : 0.85), y: H * 1.2 };
-      const a = Math.atan2(hit.y - src.y, hit.x - src.x) + (rnd() - 0.5) * 0.3;
-      const t = document.createElement('template');
-      t.innerHTML = `<div class="rv-hole">${stabHoleSvg(hs, (ev.seq || 5) * 10 + i, a)}</div>`;
-      return { hit, src, a, hole: t.content.firstElementChild };
-    });
-  } else {
-    if (thrower) {
-      // first person: your knife rises from the bottom, pointing at their seat
-      knife = rvKnife(layer, Math.min(W * 0.95, 380), true, true);
-    } else {
-      // an arm reaches across the table from the thrower's seat
-      const k = 200 / 240, a0 = Math.atan2(sc.y - from.y, sc.x - from.x);
-      const reach = Math.hypot(sc.x - from.x, sc.y - from.y) - 150 * k - 20;
-      knife = rvKnife(layer, 200, true, Math.round(rvClamp(reach / k, 70, 700)));
-      void a0;
-    }
-    // red pixels splash over the seat with every stab, and a pool of blood leaks out from under it
-    seatPx = rvPixelBlood(layer, 5, { x: seat.x - 110, y: seat.y - 90, w: 220, h: 230 });
-    seatPx.dripLen = 0.3;   // short drips: the seat stays recognisable under the splatter
-    seatPx.run(4000);
-    const wrap = $('felt-wrap'), felt = qs('.felt');
-    if (wrap && felt) {
-      const fw = wrap.getBoundingClientRect();
-      poolHost = document.createElement('div');
-      poolHost.className = 'rv-pool';
-      felt.after(poolHost);
-      // (the canvas is big enough that the pool never reaches its edges, so it never shows a straight side)
-      const R = 84, cx = seat.x - fw.left, cy = seat.y - fw.top + seat.h * 0.2, box = { x: cx - R * 2.7, y: cy - R * 2.7, w: R * 5.4, h: R * 5.4 };
-      const pp = rvPixelBlood(poolHost, 6, box);
-      pool = pp.poolPrep(cx, cy, R / 6, W / 2 - fw.left, H * 0.45 - fw.top);
-    }
-  }
-  const home = thrower ? { x: W * 0.8, y: H - 24 } : null;
-  const aimT = thrower ? Math.atan2(sc.y - home.y, sc.x - home.x) : 0;
-  // observers: the knife comes from the thrower's seat
-  const app = Math.atan2(sc.y - from.y, sc.x - from.x);
-  if (!victim) {
-    // the comic words go where they cover neither the seat nor the knife
-    const sr = { x0: seat.x - seat.w / 2 - 10, y0: seat.y - seat.h / 2 - 10, x1: seat.x + seat.w / 2 + 10, y1: seat.y + seat.h / 2 + 10 };
-    const line = thrower ? rvLineRects(home, sc, 46) : rvLineRects(from, sc, 34);
-    const others = [...document.querySelectorAll('.seat')].filter(e => e !== seat.el).map(e => { const r = e.getBoundingClientRect(); return { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom, k: 2 }; });
-    const capEl = qs('.rv-caption'), cap = capEl ? capEl.getBoundingClientRect() : { left: 0, top: 0, right: 0, bottom: 0 };
-    wordAt = rvWordClear(sc, 'SHANK!', 40, [{ ...sr, k: 3 }, ...line, ...others, { x0: cap.left, y0: cap.top, x1: cap.right, y1: cap.bottom, k: 2 }]);
-  }
-  if (thrower) {
-    await rvGo(knife.el, [{ transform: knife.pose(home.x + 60, home.y + H * 0.4, aimT + 0.8), opacity: 1 }, { transform: knife.pose(home.x, home.y - 12, aimT - 0.05), opacity: 1, offset: 0.7 }, { transform: knife.pose(home.x, home.y, aimT), opacity: 1 }],
-      { duration: 520, easing: 'cubic-bezier(.2,1,.3,1)', fill: 'forwards' });
-  } else if (!victim) {
-    const a = app, g = knife.gripFor(hits[0], a);
-    const back = { x: g.x - Math.cos(a) * 50, y: g.y - Math.sin(a) * 50 }, st = { x: from.x - Math.cos(a) * 30, y: from.y - Math.sin(a) * 30 };
-    await rvGo(knife.el, [{ transform: knife.pose(st.x, st.y, a, 0.8), opacity: 0 }, { transform: knife.pose((st.x + back.x) / 2, (st.y + back.y) / 2, a, 0.95), opacity: 1, offset: 0.3 }, { transform: knife.pose(back.x, back.y, a, 1.05), opacity: 1, offset: 0.85 }, { transform: knife.pose(back.x, back.y, a, 1), opacity: 1 }],
-      { duration: 520, easing: 'cubic-bezier(.3,.8,.3,1)', fill: 'forwards' });
-  }
-  let prev = null;
-  for (let i = 0; i < 5; i++) {
-    const hitAt = RV_STAB_AT[i];
-    let hit;
-    if (victim) {
-      // a hand reaching in from the bottom corner, lunging at the glass
-      const { src, a } = vstab[i], s = 1;
-      hit = vstab[i].hit;
-      const g = knife.gripFor(hit, a, s), back = { x: g.x - Math.cos(a) * 170, y: g.y - Math.sin(a) * 170 };
-      const startT = prev ? prev : knife.pose(src.x, src.y + 200, a, 0.9);
-      await rvUntil(t0, hitAt - 260);
-      knife.el.style.opacity = '1';
-      knife.el.animate([{ transform: startT }, { transform: knife.pose(back.x, back.y, a, 0.92), offset: 0.55 }, { transform: knife.pose(g.x, g.y, a, s), offset: 0.85, easing: 'ease-out' }, { transform: knife.pose(g.x, g.y, a, s) }],
-        { duration: 300, easing: 'ease-in', fill: 'forwards' });
-      prev = knife.pose(back.x, back.y, a, 0.92);
-      await rvUntil(t0, hitAt);
-      if (!cover) {
-        cover = victimCover('knife', c => { px = rvPixelBlood(c, 8); c._px = px; px.run(9000); }, REVENGE_MS - (performance.now() - t0) - 600, t0);
-        cv = cover.querySelector('.rv-cv');
-      }
-      const hole = rvAt(cv.appendChild(vstab[i].hole), hit.x, hit.y);
-      hole.animate([{ transform: 'translate(-50%,-50%) scale(.3, .3)' }, { transform: 'translate(-50%,-50%) scale(1.15)', offset: 0.5 }, { transform: 'translate(-50%,-50%) scale(1)' }], { duration: 160, easing: 'ease-out' });
-      px.splash(hit.x, hit.y, 7 + rnd() * 3, 6, 28);
-      px.gush(hit.x, hit.y, 900);
-      flash('#ff2030', 0.55, 150);
-      rvGlow(top, 'rgba(255,0,0,.95)', 0.7, 380);
-      shakeScreen(34, 380);
-      shakeScreen(16, 300, cv);
-      rvBits(top, hit.x, hit.y, 10, { cls: 'rv-bpx', dist: [50, 190], size: [7, 15], grow: 1.6, grav: 140, dur: 520, spin: 0 });
-      if (i % 2 === 0) rvWord(top, RV_STAB_WORDS[i], W / 2 + (hit.x < W / 2 ? 60 : -60), hit.y < H / 2 ? hit.y + 110 : hit.y - 110, 'knife', { size: i === 4 ? 56 : 46, life: 520 });
-      knife.bloody(i + 1);
-      // pull the knife back out
-      setTimeout(() => knife.el.animate([{ transform: knife.pose(g.x, g.y, a, s) }, { transform: prev }], { duration: 150, easing: 'ease-in', fill: 'forwards' }), 60);
-      // once the stabbing stops, the blood starts to slide slowly down the glass
-      if (i === 4) setTimeout(() => px && px.sag(), 500);
-    } else {
-      hit = hits[i];
-      let a;
-      if (thrower) {
-        // lunge right across the table: the blade's tip goes into their seat, the knife shrinking with the distance
-        a = Math.atan2(hit.y - home.y, hit.x - home.x);
-        const s = 0.5, g = knife.gripFor(hit, a, s), rest = knife.pose(home.x, home.y, aimT);
-        const cock = knife.pose(home.x - Math.cos(a) * 24, home.y - Math.sin(a) * 24 + 10, a, 1.04);
-        // (130 ms to get there, a 120 ms hold buried in the seat with a little twist, then back)
-        await rvUntil(t0, hitAt - 130);
-        const deep = knife.pose(g.x + Math.cos(a) * 6, g.y + Math.sin(a) * 6, a + 0.08, s * 0.98);
-        knife.el.animate([{ transform: rest }, { transform: cock, offset: 0.08 }, { transform: knife.pose(g.x, g.y, a, s), offset: 0.325, easing: 'ease-out' },
-          { transform: deep, offset: 0.45 }, { transform: knife.pose(g.x, g.y, a - 0.05, s), offset: 0.625, easing: 'ease-in' }, { transform: rest }], { duration: 400, easing: 'ease-in' });
-        // a streak of speed lines behind the blade
-        rvLines(layer, hit.x, hit.y, 'rgba(255,255,255,.5)', { n: 16, r0: 70, dur: 280, delay: 40, peak: 0.45 });
-        await rvUntil(t0, hitAt);
-      } else {
-        a = app + (rnd() - 0.5) * 0.3;
-        const g = knife.gripFor(hit, a), back = { x: g.x - Math.cos(a) * 50, y: g.y - Math.sin(a) * 50 };
-        await rvUntil(t0, hitAt - 150);
-        knife.el.animate([{ transform: prev || knife.pose(back.x, back.y, a, 1) }, { transform: knife.pose(back.x - Math.cos(a) * 14, back.y - Math.sin(a) * 14, a, 1.05), offset: 0.4 }, { transform: knife.pose(g.x, g.y, a, 1), offset: 0.75, easing: 'ease-out' }, { transform: knife.pose(g.x, g.y, a, 1) }],
-          { duration: 190, easing: 'ease-in', fill: 'forwards' });
-        prev = knife.pose(back.x, back.y, a, 1.05);
-        await rvUntil(t0, hitAt);
-        setTimeout(() => knife.el.animate([{ transform: knife.pose(g.x, g.y, a, 1) }, { transform: prev }], { duration: 160, easing: 'ease-in', fill: 'forwards' }), 70);
-      }
-      // red pixel blood bursts out of the seat, and the pool under it grows
-      seatPx.splash(hit.x, hit.y, 3 + rnd() * 1.2 + i * 0.3, 1, 7);
-      seatPx.slash(hit.x, hit.y, a + Math.PI / 2 * 0.15, 12);
-      if (pool) pool.to([0.22, 0.36, 0.5, 0.62, 0.72][i], 380);
-      flash('#fff0f0', thrower ? 0.28 : 0.2, 110);
-      rvGlow(top, 'rgba(255,0,20,.9)', thrower ? 0.55 : 0.4, 320);
-      rvBits(layer, hit.x, hit.y, 10, { cls: 'rv-bpx', dist: [30, 110], size: [5, 10], grav: 150, dur: 520, spin: 0 });
-      rvJolt(seat.el, 10, 200);
-      shakeScreen(thrower ? 12 : 9, 240);
-      rvWord(top, RV_STAB_WORDS[i], wordAt.x + (i % 2 ? 10 : -10), wordAt.y + (i % 2 ? 8 : -8), 'knife', { size: 36 + (i === 4 ? 8 : 0), life: 460, rot: i % 2 ? 10 : -10 });
-      knife.bloody(i + 1);
-    }
-  }
-  // aftermath
-  if (victim) {
-    await rvUntil(t0, 2520);
-    await rvGo(knife.el, [{ transform: prev, opacity: 1 }, { transform: prev.replace(/scale\(([\d.]+)\)$/, 'scale(0.6)'), opacity: 0 }], { duration: 360, easing: 'ease-in', fill: 'forwards' });
-    knife.el.remove();
-  } else {
-    // the pool keeps leaking out across the felt until the end
-    if (pool) pool.to(1, 1100);
-    const fadeAt = Math.max(0, REVENGE_MS - (performance.now() - t0) - 440);
-    if (poolHost) poolHost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, delay: fadeAt, fill: 'forwards' });
-    seatPx.cv.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, delay: fadeAt, fill: 'forwards' });
-    await rvUntil(t0, 2650);
-    if (thrower) rvGo(knife.el, [{ transform: knife.pose(home.x, home.y, aimT) }, { transform: knife.pose(home.x + 40, home.y + H * 0.45, aimT + 0.6) }], { duration: 500, easing: 'ease-in', fill: 'forwards' });
-    else rvGo(knife.el, [{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' });
-    await rvUntil(t0, REVENGE_MS - 60);
-    if (poolHost) poolHost.remove();
-  }
-  await rvUntil(t0, REVENGE_MS - 60);
   layer.remove(); top.remove();
 }
 
@@ -5917,15 +5452,15 @@ function startRevenge(ev) {
   setTimeout(() => bigFxAfter(() => playRevenge(ev).catch(e => console.error('revenge', e))), wait);
 }
 async function playRevenge(ev) {
-  const run = { poo: playPoo, gun: playGun, hose: playHose, knife: playKnife, bin: playBin, slap: playSlap, smoke: playSmoke }[ev.kind];
+  const run = { poo: playPoo, gun: playGun, hose: playHose, bin: playBin, slap: playSlap, smoke: playSmoke }[ev.kind];
   if (!run || !S) return;
   const name = id => (S.seats.find(p => p.id === id) || {}).name || '';
   // a one-line caption so everyone knows what's happening
   const cap = document.createElement('div');
   cap.className = 'rv-caption rv-caption-' + ev.kind;
   const youDo = ev.from === S.you.id;
-  const verb = (youDo ? { poo: 'throw poo at', gun: 'unload on', hose: 'hose down', knife: 'stab', bin: 'bin', slap: 'slap', smoke: 'blow smoke at' }
-    : { poo: 'throws poo at', gun: 'unloads on', hose: 'hoses down', knife: 'stabs', bin: 'bins', slap: 'slaps', smoke: 'blows smoke at' })[ev.kind];
+  const verb = (youDo ? { poo: 'throw poo at', gun: 'unload on', hose: 'hose down', bin: 'bin', slap: 'slap', smoke: 'blow smoke at' }
+    : { poo: 'throws poo at', gun: 'unloads on', hose: 'hoses down', bin: 'bins', slap: 'slaps', smoke: 'blows smoke at' })[ev.kind];
   cap.innerHTML = `<b>${esc(youDo ? 'You' : name(ev.from))}</b> ${verb} <b>${esc(ev.to === S.you.id ? 'you' : name(ev.to))}</b>`;
   const others = document.querySelectorAll('.rv-caption').length;   // another one still showing: sit under it
   if (others) cap.style.marginTop = (others * 40) + 'px';
@@ -5933,7 +5468,7 @@ async function playRevenge(ev) {
   setTimeout(() => cap.remove(), REVENGE_MS);
   rvRunning++;
   try { await run(ev); }
-  finally { if (--rvRunning === 0) document.querySelectorAll('.rv-stage, .rv-top, .rv-wetfelt, .rv-pool').forEach(x => x.remove()); }
+  finally { if (--rvRunning === 0) document.querySelectorAll('.rv-stage, .rv-top, .rv-wetfelt').forEach(x => x.remove()); }
 }
 
 // =====================================================================

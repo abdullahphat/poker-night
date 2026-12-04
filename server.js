@@ -185,7 +185,7 @@ function driveBots(entry) {
         else setTimeout(() => {
           try {
             if (!t.revengeFor(id)) return;
-            const kinds = ['poo', 'gun', 'hose', 'knife', 'bin', 'slap', 'smoke'];
+            const kinds = ['poo', 'gun', 'hose', 'bin', 'slap', 'smoke'];
             takeRevenge(entry, id, kinds[Math.floor(Math.random() * kinds.length)]);
             broadcast(entry);
           } catch (e) { console.error('bot revenge', e); }

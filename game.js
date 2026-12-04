@@ -199,7 +199,7 @@ const TOURNEY_STACK = 10000;
 
 // Revenge for a player who loses all their chips in a hand: one of these, aimed at whoever stacked them.
 const SEVEN_TWO_BB = 5;   // the 7-2 bounty each player pays, in big blinds
-const REVENGES = { poo: 'throws poo at', gun: 'empties a revolver at', hose: 'hoses down', knife: 'stabs', bin: 'dumps a bin of rotten fruit on', slap: 'slaps', smoke: 'blows smoke at' };
+const REVENGES = { poo: 'throws poo at', gun: 'empties a revolver at', hose: 'hoses down', bin: 'dumps a bin of rotten fruit on', slap: 'slaps', smoke: 'blows smoke at' };
 
 // End-of-hand emotes (key -> emoji). One per player per hand.
 const THROWABLES = ['banana', 'cash', 'horseshoe', 'beer', 'fish'];
